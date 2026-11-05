@@ -857,7 +857,7 @@ function Settings({ config }) {
     h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 } },
       h('div', null,
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, 'Agent 设置'),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '采访者设置'),
       ),
       h('div', { style: { display: 'flex', gap: 8 } },
         h(Pill, { tone: 'gold', children: `采访者 v${interviewer.version ?? ''}` }),
