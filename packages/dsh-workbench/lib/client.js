@@ -128,6 +128,11 @@ const CSS = `
   padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position: relative; isolation: isolate; }
+.pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: start; }
+.pw-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+@media (max-width: 1000px) {
+  .pw-landing-grid, .pw-settings-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
 .pw-main::before {
   content: '理解创始人的意愿　留存传承的依据';
   position: absolute; right: 10px; top: 26px; z-index: -1;
@@ -374,7 +379,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     style: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '8px 0' },
   },
     h('div', { style: { width: '100%', maxWidth: 1160, marginTop: 'auto', marginBottom: 'auto' } },
-    h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 56, alignItems: 'start' } },
+    h('div', { className: 'pw-landing-grid' },
       h('div', { style: { minWidth: 0 } },
         h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
@@ -860,26 +865,32 @@ function Settings({ config }) {
       ),
     ),
     h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
-    h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 26px' } },
+    h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 28px' } },
       '当前版本的人设与方法由产品方维护，界面仅供查看。已经开始的访谈会保留开始时的配置快照。'),
-    h('div', { style: { marginBottom: 24 } },
-      h(Label, { hint: '只读' }, '采访者名称'),
-      h('div', {
-        style: {
-          fontFamily: T.serif, fontSize: 16, color: T.ink,
-          background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '12px 16px',
-        },
-      }, interviewer.name || '（未命名）'),
-    ),
-    block('人设 / Persona', `${(interviewer.persona ?? '').length} 字`, interviewer.persona, 340),
-    block('访谈方法 / Skills', `${(interviewer.skills ?? '').length} 字`, interviewer.skills, 280),
-    h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 20 } },
-      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.gold, marginBottom: 12 } }, '模拟受访者'),
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-        respondents.map((item) => h(Pill, { key: item.id, tone: item.corpus ? 'navy' : 'neutral', children: item.name })),
+    h('div', { className: 'pw-settings-grid' },
+      h('div', { style: { minWidth: 0 } },
+        h('div', { style: { marginBottom: 26 } },
+          h(Label, { hint: '只读' }, '采访者名称'),
+          h('div', {
+            style: {
+              fontFamily: T.serif, fontSize: 17, color: T.ink,
+              background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '13px 16px',
+            },
+          }, interviewer.name || '（未命名）'),
+        ),
+        block('人设 / Persona', `${(interviewer.persona ?? '').length} 字`, interviewer.persona, 460),
       ),
-      h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginTop: 12, lineHeight: 1.8 } },
-        '带「语料」的受访者使用本地资料作答；模拟回答由模型生成，不代表本人观点。'),
+      h('div', { style: { minWidth: 0 } },
+        block('访谈方法 / Skills', `${(interviewer.skills ?? '').length} 字`, interviewer.skills, 360),
+        h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 20 } },
+          h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.gold, marginBottom: 12 } }, '模拟受访者'),
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
+            respondents.map((item) => h(Pill, { key: item.id, tone: item.corpus ? 'navy' : 'neutral', children: item.name })),
+          ),
+          h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginTop: 12, lineHeight: 1.8 } },
+            '带「语料」的受访者使用本地资料作答；模拟回答由模型生成，不代表本人观点。'),
+        ),
+      ),
     ),
   )
 }
