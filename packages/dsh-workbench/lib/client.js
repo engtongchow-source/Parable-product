@@ -369,7 +369,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: '#D3B27F', marginBottom: 16 },
       }, '什么是 PARABLE'),
       h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.95, letterSpacing: '.03em', marginBottom: 14 } },
-        h('strong', { style: { fontWeight: 600 } }, 'Parable 家族寓言，'),
+        h('strong', { style: { fontWeight: 600 } }, 'Parable，家族寓言'),
         h('br'),
         '通过经历传承智慧。'),
       h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
