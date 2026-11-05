@@ -358,6 +358,12 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
   )
 
   const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
+    card([
+      eyebrow('什么是 PARABLE'),
+      h('div', {
+        style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.85, color: T.ink, letterSpacing: '.03em' },
+      }, '家族寓言，', h('br'), '通过经历传承智慧。'),
+    ]),
     h('div', {
       style: {
         background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '34px 28px',
@@ -372,13 +378,6 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
       }),
       h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.2em', color: 'rgba(244,238,225,.55)' } }, 'EVERY LIFE HOLDS A LESSON'),
     ),
-    card([
-      eyebrow('什么是 PARABLE'),
-      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: T.inkSoft, margin: '0 0 12px' } },
-        'Parable 意为寓言：不直接给出道理，让人物、选择与后果自己说话。'),
-      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: T.muted, margin: 0 } },
-        '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
-    ]),
     card([
       eyebrow('我们相信'),
       belief('01', '重新发现创始人的智慧', '不是复述已有的价值观，而是从具体经历里，发现连他本人都未必总结过的判断。'),
