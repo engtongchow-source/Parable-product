@@ -42,6 +42,66 @@ function userMessage(text) {
   })
 }
 
+/** 模拟访谈专用：每轮先输出一行内部标记，服务端剥离后只把正文给受访者。 */
+const TRACE_CONTRACT = [
+  '',
+  '',
+  '# 模拟访谈附加输出（受访者看不到）',
+  '',
+  '每次发言前，先单独输出一行内部标记，服务端会剥离它，受访者看不到：',
+  '<!--PARABLE-TRACE {"focus":"当前聚焦的愿景，没有则空字符串","stage":"陈述|张力|实践","visions":[{"label":"愿景名称","status":"new|discussing|clear"}],"thinking":"两三句话：这段回答里什么最关键、为什么问下一个问题"}-->',
+  '',
+  '- stage：状态一（讲清来由与经历）写「陈述」；状态二（重大张力或不同考虑）写「张力」；状态三（规则与实践）写「实践」；尚未判断时留空。',
+  '- visions：截至目前你识别到的传承愿景，按出现顺序列出；状态分别用 new（新识别）、discussing（在谈）、clear（已谈清）。',
+  '- thinking 用中文，写判断依据，不要复述原话。',
+  '- 标记之后另起一行写正文；正文里不要提到这个标记，也不要输出其他内部字段。',
+].join('\n')
+
+/** 非首轮的精简提醒，避免每轮重复整段契约。 */
+const TRACE_REMINDER = '（提醒：先输出 <!--PARABLE-TRACE …--> 标记行，再另起一行写正文。）'
+
+const TRACE_PATTERN = /<!--\s*PARABLE-TRACE\s*([\s\S]*?)-->\s*/i
+
+/**
+ * 从采访者输出里剥离内部标记。
+ * 解析失败时按「全部是正文」处理，避免吞掉这一轮发言。
+ * @param {string} raw
+ * @returns {{body: string, trace: null | {focus: string, stage: string, thinking: string, visions: {label: string, status: string}[]}}}
+ */
+export function extractTrace(raw) {
+  const text = String(raw ?? '')
+  const match = TRACE_PATTERN.exec(text)
+  if (!match) return { body: text.trim(), trace: null }
+
+  let trace = null
+  try {
+    const parsed = JSON.parse(match[1])
+    const stages = ['陈述', '张力', '实践']
+    const statuses = ['new', 'discussing', 'clear']
+    trace = {
+      focus: typeof parsed?.focus === 'string' ? parsed.focus.trim().slice(0, 120) : '',
+      stage: stages.includes(parsed?.stage) ? parsed.stage : '',
+      thinking: typeof parsed?.thinking === 'string' ? parsed.thinking.trim().slice(0, 800) : '',
+      visions: Array.isArray(parsed?.visions)
+        ? parsed.visions
+          .filter((item) => item && typeof item.label === 'string' && item.label.trim())
+          .slice(0, 20)
+          .map((item) => ({
+            label: String(item.label).trim().slice(0, 60),
+            status: statuses.includes(item.status) ? item.status : 'discussing',
+          }))
+        : [],
+    }
+  } catch {
+    trace = null
+  }
+
+  const body = `${text.slice(0, match.index)}${text.slice(match.index + match[0].length)}`
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .trim()
+  return { body, trace }
+}
+
 /**
  * 组合采访者的角色设定。
  * @param {{persona?: string, skills?: string}} interviewer
@@ -224,12 +284,19 @@ export async function runInterviewerTurn(ctx, store, interview) {
   if (!last || last.actor !== 'respondent') throw Object.assign(new Error('还没有新的回答可以回应'), { statusCode: 409 })
 
   return serialize(interview.id, async () => {
+    const simulation = interview.mode === 'simulation'
     const role = composeInterviewerPrompt(interview.snapshot.interviewer)
-    const preamble = `${role}\n\n# 已发生的对话\n\n${transcript(interview, '请以采访者身份给出下一轮发言。')}`
+    const trailing = simulation ? TRACE_CONTRACT : ''
+    const preamble = `${role}${trailing}\n\n# 已发生的对话\n\n${transcript(interview, '请以采访者身份给出下一轮发言。')}`
     const { agent, fresh } = await ensureAgent(ctx, store, interview, 'interviewer')
 
-    const text = await runTurn(ctx, agent, fresh ? preamble : last.content)
-    appendMessage(interview, 'interviewer', text)
+    const input = fresh ? preamble : simulation ? `${last.content}\n\n${TRACE_REMINDER}` : last.content
+    const raw = await runTurn(ctx, agent, input)
+    const { body, trace } = simulation ? extractTrace(raw) : { body: raw, trace: null }
+    if (!body) {
+      throw Object.assign(new Error('模型只返回了内部标记，没有正文；本轮未保存，请重试'), { statusCode: 502, code: 'EMPTY_REPLY' })
+    }
+    appendMessage(interview, 'interviewer', body, trace ? { trace } : {})
     await writeInterview(store, interview)
     return interview
   })

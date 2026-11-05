@@ -227,8 +227,8 @@ export async function createInterview(store, input) {
  * @param {'interviewer'|'respondent'} actor
  * @param {string} content
  */
-export function appendMessage(interview, actor, content) {
-  const message = { id: randomUUID(), actor, content: String(content ?? '').trim(), at: new Date().toISOString() }
+export function appendMessage(interview, actor, content, extra = {}) {
+  const message = { id: randomUUID(), actor, content: String(content ?? '').trim(), at: new Date().toISOString(), ...extra }
   if (!message.content) throw Object.assign(new Error('发言内容为空'), { statusCode: 400 })
   interview.messages.push(message)
   return message

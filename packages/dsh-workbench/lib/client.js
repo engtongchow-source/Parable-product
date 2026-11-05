@@ -137,6 +137,7 @@ const CSS = `
   padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position: relative; isolation: isolate; }
+@media (max-width: 1240px) { .pw-aside { display: none !important; } }
 .pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: stretch; }
 .pw-settings-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 @media (max-width: 1000px) {
@@ -497,6 +498,98 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
   )
 }
 
+const STAGE_TONE = { 陈述: 'neutral', 张力: 'gold', 实践: 'green' }
+
+/**
+ * 模拟访谈右侧栏：固定的传承愿景清单 + 每轮采访者思考。
+ * 整栏与左侧对话处于同一个滚动容器，天然同步移动。
+ */
+function InterviewerAside({ traces, busy }) {
+  const [openKey, setOpenKey] = useState(undefined)
+  const lastKey = traces.at(-1)?.message.id
+
+  const visions = []
+  for (const item of traces) {
+    for (const vision of item.trace.visions ?? []) {
+      const found = visions.find((entry) => entry.label === vision.label)
+      if (found) found.status = vision.status
+      else visions.push({ ...vision })
+    }
+  }
+
+  const latest = traces.at(-1)?.trace
+  const dot = (status) => ({
+    display: 'inline-block', width: 6, height: 6, borderRadius: 999, marginTop: 7, flex: '0 0 auto',
+    background: status === 'clear' ? T.green : status === 'new' ? T.gold : '#93A3B7',
+  })
+
+  return h('aside', {
+    className: 'pw-aside',
+    style: { flex: '0 0 292px', width: 292, alignSelf: 'stretch' },
+  },
+    h('div', {
+      style: {
+        position: 'sticky', top: 0, zIndex: 2, paddingBottom: 18,
+        background: 'linear-gradient(180deg, #F7F3EA 76%, rgba(247,243,234,0) 100%)',
+      },
+    },
+      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
+      h('div', { style: { fontFamily: T.serif, fontSize: 16, color: T.ink, marginBottom: 12, letterSpacing: '.02em' } }, '采访者视角'),
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 } },
+        h(Pill, { tone: STAGE_TONE[latest?.stage] ?? 'neutral', children: latest?.stage || '未判断' }),
+        latest?.focus
+          ? h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, `聚焦：${latest.focus}`)
+          : null,
+      ),
+      h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 12, marginTop: 4 } },
+        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.muted, marginBottom: 10 } }, '传承愿景'),
+        visions.length
+          ? visions.map((vision) => h('div', {
+            key: vision.label,
+            style: { display: 'flex', gap: 9, alignItems: 'flex-start', marginBottom: 7 },
+          },
+            h('span', { style: dot(vision.status) }),
+            h('span', { style: { fontFamily: T.sans, fontSize: 12.5, lineHeight: 1.6, color: T.inkSoft } }, vision.label),
+          ))
+          : h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 1.7 } }, '还没有识别出传承愿景。'),
+      ),
+    ),
+    h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+      traces.map((item) => {
+        const isOpen = openKey === undefined ? item.message.id === lastKey : openKey === item.message.id
+        return h('div', {
+          key: item.message.id,
+          style: { border: `1px solid ${T.line}`, borderRadius: 10, background: T.card, padding: '10px 12px' },
+        },
+          h('button', {
+            type: 'button',
+            onClick: () => setOpenKey(isOpen ? null : item.message.id),
+            style: {
+              display: 'flex', width: '100%', alignItems: 'baseline', justifyContent: 'space-between', gap: 8,
+              background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left',
+            },
+          },
+            h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.inkSoft } }, `第 ${item.round} 轮`),
+            h('span', { style: { fontFamily: T.sans, fontSize: 11, color: isOpen ? T.faint : T.gold } }, isOpen ? '收起' : '思考'),
+          ),
+          isOpen && item.trace.thinking
+            ? h('div', {
+              style: {
+                fontFamily: T.sans, fontSize: 12, lineHeight: 1.85, color: T.muted,
+                marginTop: 8, whiteSpace: 'pre-wrap', borderTop: `1px dashed ${T.lineSoft}`, paddingTop: 8,
+              },
+            }, item.trace.thinking)
+            : null,
+        )
+      }),
+      busy
+        ? h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, display: 'flex', gap: 8, alignItems: 'center' } },
+          h('span', { className: 'pw-dot' }, '●'), '正在思考…')
+        : null,
+    ),
+  )
+}
+
 function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
@@ -519,6 +612,10 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
     let n = 0
     return interview.messages.map((message) => (message.actor === 'interviewer' ? ++n : n))
   }, [interview.messages])
+
+  const traces = useMemo(() => interview.messages
+    .map((message, index) => ({ message, round: questionNumbers[index] }))
+    .filter((item) => item.message.actor === 'interviewer' && item.message.trace), [interview.messages, questionNumbers])
 
   const submit = async () => {
     const content = draft.trim()
@@ -671,21 +768,26 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
       ref: boxRef, className: 'pw-scroll',
       style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '30px 6px 12px' },
     },
-      h('div', { style: { position: 'relative', minHeight: '100%' } },
-        h('div', { className: 'pw-thread' }),
-        h('div', { className: 'pw-thread-top' }),
-        interview.messages.map((message, index) => h(MessageBubble, {
-          key: message.id,
-          message,
-          index,
-          questionNo: questionNumbers[index],
-          respondentName,
-        })),
-        busy ? h('div', {
-          style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
-        },
-          h('span', { className: 'pw-dot' }, '●'), h('span', null, simulation ? `${respondentName || '受访者'}正在作答…` : '采访者正在想下一个问题…'),
-        ) : null,
+      h('div', { style: { display: 'flex', gap: 28, alignItems: 'flex-start' } },
+        h('div', { style: { position: 'relative', minHeight: '100%', flex: 1, minWidth: 0 } },
+          h('div', { className: 'pw-thread' }),
+          h('div', { className: 'pw-thread-top' }),
+          interview.messages.map((message, index) => h(MessageBubble, {
+            key: message.id,
+            message,
+            index,
+            questionNo: questionNumbers[index],
+            respondentName,
+          })),
+          busy ? h('div', {
+            style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
+          },
+            h('span', { className: 'pw-dot' }, '●'), h('span', null, simulation ? `${respondentName || '受访者'}正在作答…` : '采访者正在想下一个问题…'),
+          ) : null,
+        ),
+        simulation
+          ? h(InterviewerAside, { traces, busy })
+          : null,
       ),
     ),
     ended
