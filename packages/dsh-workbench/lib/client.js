@@ -43,7 +43,9 @@ const CSS = `
 @keyframes pwPulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes pwSpin { to { transform: rotate(360deg); } }
 .pw-fade { animation: pwFade .42s cubic-bezier(.22,1,.36,1) both; }
-.pw-card { transition: box-shadow .25s ease, border-color .25s ease, transform .25s ease; }
+@keyframes pwFadeSoft { from { opacity: 0; } to { opacity: 1; } }
+.pw-fade-soft { animation: pwFadeSoft .22s ease both; }
+.pw-card { transition: box-shadow .28s ease, border-color .28s ease, background .28s ease, transform .25s ease; }
 .pw-card:hover { border-color: #D9CBAF; box-shadow: 0 10px 30px -18px rgba(27,36,50,.45); }
 .pw-row { transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .pw-row:hover { background: #FBF7EE; border-color: #DDD2BC; box-shadow: inset 3px 0 0 #C2A678; }
@@ -399,20 +401,30 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
           modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
           modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
         ),
-        mode === 'simulation'
-          ? h('div', { style: { marginBottom: 28 } },
-            h(Label, { hint: '模拟回答由模型生成，不代表本人观点' }, '模拟受访者'),
-            h('select', {
-              className: 'pw-input', value: respondentId,
-              onChange: (event) => setRespondentId(event.target.value),
-              style: {
-                width: '100%', fontFamily: T.sans, fontSize: 16, color: T.ink,
-                background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-                padding: '14px 16px', transition: 'border-color .18s ease, box-shadow .18s ease',
-              },
-            }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
-          )
-          : null,
+        h('div', {
+          style: {
+            minHeight: 54, display: 'flex', alignItems: 'center', marginBottom: 24,
+          },
+        },
+          mode === 'simulation'
+            ? h('div', { className: 'pw-fade-soft', style: { display: 'flex', alignItems: 'center', gap: 14, width: '100%' } },
+              h('span', {
+                style: { fontFamily: T.sans, fontSize: 13, color: T.muted, whiteSpace: 'nowrap' },
+                title: '模拟回答由模型生成，不代表本人观点',
+              }, '模拟受访者'),
+              h('select', {
+                className: 'pw-input', value: respondentId,
+                onChange: (event) => setRespondentId(event.target.value),
+                style: {
+                  flex: 1, minWidth: 0, fontFamily: T.sans, fontSize: 15, color: T.ink,
+                  background: T.card, border: `1px solid ${T.line}`, borderRadius: 10,
+                  padding: '11px 14px', transition: 'border-color .18s ease, box-shadow .18s ease',
+                },
+              }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
+            )
+            : h('div', { className: 'pw-fade-soft', style: { fontFamily: T.sans, fontSize: 13, color: T.faint } },
+              '真人访谈：由您本人作答。'),
+        ),
         h('div', { style: { marginBottom: 28 } },
           h(Label, { hint: '可留空' }, '访谈名称'),
           h('input', {
