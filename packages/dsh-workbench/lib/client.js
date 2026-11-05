@@ -510,14 +510,14 @@ function InterviewerAside({ traces, busy }) {
 
   const visions = []
   for (const item of traces) {
-    for (const vision of item.trace.visions ?? []) {
+    for (const vision of item.trace?.visions ?? []) {
       const found = visions.find((entry) => entry.label === vision.label)
       if (found) found.status = vision.status
       else visions.push({ ...vision })
     }
   }
 
-  const latest = traces.at(-1)?.trace
+  const latest = [...traces].reverse().find((item) => item.trace)?.trace
   const dot = (status) => ({
     display: 'inline-block', width: 6, height: 6, borderRadius: 999, marginTop: 7, flex: '0 0 auto',
     background: status === 'clear' ? T.green : status === 'new' ? T.gold : '#93A3B7',
@@ -572,14 +572,21 @@ function InterviewerAside({ traces, busy }) {
             h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.inkSoft } }, `第 ${item.round} 轮`),
             h('span', { style: { fontFamily: T.sans, fontSize: 11, color: isOpen ? T.faint : T.gold } }, isOpen ? '收起' : '思考'),
           ),
-          isOpen && item.trace.thinking
+          isOpen && item.trace?.thinking
             ? h('div', {
               style: {
                 fontFamily: T.sans, fontSize: 12, lineHeight: 1.85, color: T.muted,
                 marginTop: 8, whiteSpace: 'pre-wrap', borderTop: `1px dashed ${T.lineSoft}`, paddingTop: 8,
               },
             }, item.trace.thinking)
-            : null,
+            : isOpen
+              ? h('div', {
+                style: {
+                  fontFamily: T.sans, fontSize: 11.5, lineHeight: 1.8, color: T.faint,
+                  marginTop: 8, borderTop: `1px dashed ${T.lineSoft}`, paddingTop: 8,
+                },
+              }, '这一轮没有收到内部标记。')
+              : null,
         )
       }),
       busy
@@ -615,7 +622,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
 
   const traces = useMemo(() => interview.messages
     .map((message, index) => ({ message, round: questionNumbers[index] }))
-    .filter((item) => item.message.actor === 'interviewer' && item.message.trace), [interview.messages, questionNumbers])
+    .filter((item) => item.message.actor === 'interviewer' && item.round > 1), [interview.messages, questionNumbers])
 
   const submit = async () => {
     const content = draft.trim()
