@@ -876,7 +876,6 @@ function Settings({ config }) {
         },
       },
         h('span', { style: { fontFamily: T.serif, fontSize: 16.5, color: T.ink, letterSpacing: '.01em' } }, interviewer.name || '（未命名）'),
-        h(Pill, { tone: 'gold', children: '采访者' }),
       ),
     ),
     h('div', { className: 'pw-settings-grid' },
