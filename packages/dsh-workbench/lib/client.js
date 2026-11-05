@@ -782,7 +782,7 @@ function Records({ interviews, onOpen, onExport, onEnd }) {
     )
   }
   return h('div', { className: 'pw-fade' },
-    h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 } },
+    h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 6 } },
       h('div', null,
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
@@ -848,7 +848,7 @@ function Settings({ config }) {
     }, text || '（未填写）'),
   )
 
-  return h('div', { className: 'pw-fade', style: { maxWidth: 760, margin: '0 auto', width: '100%', padding: '4px 0 30px' } },
+  return h('div', { className: 'pw-fade', style: { padding: '0 0 30px' } },
     h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 } },
       h('div', null,
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
