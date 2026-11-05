@@ -331,9 +331,15 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
           : 'inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #F0E7D6',
       },
     },
-      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 26 } },
         h('span', { style: { fontFamily: T.serif, fontSize: 12, color: T.gold, letterSpacing: '.18em' } }, index),
-        disabled ? h(Pill, { children: '下一版' }) : (active ? h(Pill, { tone: 'gold', children: '已选择' }) : null),
+        h('div', {
+          style: {
+            display: 'flex', alignItems: 'center',
+            opacity: active || disabled ? 1 : 0,
+            transition: 'opacity .24s ease',
+          },
+        }, h(Pill, { tone: active ? 'gold' : 'neutral', children: disabled ? '下一版' : '已选择' })),
       ),
       h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, color: T.ink, letterSpacing: '.01em' } }, name),
       h('div', { style: { fontFamily: T.sans, fontSize: 14, color: T.muted, lineHeight: 1.8 } }, desc),
