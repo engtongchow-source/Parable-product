@@ -54,9 +54,8 @@
 ## 数据与语料
 
 - 访谈记录、配置都写在 `%USERPROFILE%\.dsh\parable\` 下（`config.json`、`interviews/*.json`）。
-- 模拟访谈里的「乔布斯 · Jobs」需要一个本地 Jobs 语料包：把 `jobs/0.7.0/` 放到
-  `%USERPROFILE%\.dsh\parable\jobs\0.7.0\`（本压缩包不含私有语料）。
-  没有语料时，这个受访者会退化成普通受访者，其余功能不受影响。
+- **Jobs 语料已经随插件打包**（`jobs/0.7.0/` 的 manifest、人物卡、系统提示词与 knowledge），装好即可用「乔布斯 · Jobs」模拟受访者。
+- 想换一份语料：把新版本放到 `%USERPROFILE%\.dsh\parable\jobs\<版本>\`，插件会优先用本机这份，找不到才退回自带的那份。
 
 ## 卸载
 

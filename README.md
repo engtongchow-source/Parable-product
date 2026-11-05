@@ -33,9 +33,12 @@ parable-product/
 
 ## 边界
 
-- 访谈数据与 Jobs 私有语料**不入库**（`$DSH_HOME/parable/`）。
+- **Jobs 语料随包入库**：`packages/dsh-workbench/jobs/0.7.0/` 只包含插件实际读取的部分（manifest、人物卡、系统提示词、27 个 knowledge 文件，约 180 KB）；`raw/` 与 `local-books/` 全文库（约 6 MB）不入库，需要时放本机 `$DSH_HOME/parable/jobs/`。
+- **访谈数据不入库**：`$DSH_HOME/parable/`（config 与 interviews）。
 - 部署产物、DSH 运行底座副本不入库。
 - 网站（vinext / Workers）目前仍在原仓库，待 domain 抽取后再决定是否迁入。
+
+> 语料含大量原文摘录，仓库请保持 **Private**。
 
 ## 路线
 

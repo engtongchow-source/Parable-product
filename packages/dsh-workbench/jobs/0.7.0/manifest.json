@@ -1,0 +1,9 @@
+{
+  "schema": "cognitive-worker/agent-bundle/v1",
+  "id": "cw-respondent-jobs-demo1",
+  "role": "respondent",
+  "name": "受访者 Agent · Jobs-demo1（乔布斯语料库）",
+  "version": "0.7.0",
+  "description": "访谈与经营判断：真实访谈风格及记忆检索，充分表达有依据的文化、授权、评审、资源配置与接班观点，区分历史实践和新情境制度建议；主动联想相关经历、人物与跨时期案例，回原文核对关联及边界；主题间原文导航、完整语料校验与私有迁移包",
+  "files": []
+}

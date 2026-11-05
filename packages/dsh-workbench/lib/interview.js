@@ -5,6 +5,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { appendMessage, writeInterview } from './store.js'
 import { composeRespondentPersona, loadCorpus, retrieve } from './corpus.js'
 
@@ -236,16 +237,29 @@ export async function runInterviewerTurn(ctx, store, interview) {
 
 /**
  * 读取受访者语料（带缓存）。
+ * 先找 $DSH_HOME 下的副本，没有再退回插件自带的 jobs/。
  * @param {any} store
  * @param {any} respondent
  */
 async function respondentCorpus(store, respondent) {
   if (!respondent?.corpus) return null
-  const dir = join(store.root, respondent.corpus)
-  if (corpora.has(dir)) return corpora.get(dir)
-  const loaded = await loadCorpus(dir)
-  corpora.set(dir, loaded)
-  return loaded
+  const relative = String(respondent.corpus).replace(/^jobs[\\/]/, '')
+  const candidates = [
+    join(store.root, respondent.corpus),
+    join(fileURLToPath(new URL('../jobs/', import.meta.url)), relative),
+  ]
+
+  for (const dir of candidates) {
+    if (corpora.has(dir)) return corpora.get(dir)
+  }
+  for (const dir of candidates) {
+    const loaded = await loadCorpus(dir)
+    if (loaded) {
+      corpora.set(dir, loaded)
+      return loaded
+    }
+  }
+  return null
 }
 
 /**

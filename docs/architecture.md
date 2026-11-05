@@ -52,8 +52,10 @@ DSH 的 `ctx.systemPrompt.section()` 是全局的，`complete: true` 会替换�
 $DSH_HOME/parable/
 ├─ config.json              采访者与受访者配置（含版本快照来源）
 ├─ interviews/<id>.json     每场访谈：标题、模式、状态、配置快照、消息
-└─ jobs/0.7.0/              Jobs 语料（私有，不入库）
+└─ jobs/0.7.0/              Jobs 语料（可选覆盖；缺省用插件自带的 jobs/0.7.0）
 ```
+
+语料查找顺序：先 `$DSH_HOME/parable/jobs/<版本>`，没有再退回 `packages/dsh-workbench/jobs/<版本>`。
 
 写入走「临时文件 + 原子改名」，避免半截记录。
 

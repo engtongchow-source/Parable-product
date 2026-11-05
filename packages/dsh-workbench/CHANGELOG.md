@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.0.4 — 2026-11-06
+
+- 内置 Jobs 语料（`jobs/0.7.0/` 的 manifest、人物卡、系统提示词与 27 个 knowledge 文件），装好即可用模拟受访者。
+- 语料查找顺序：先 `$DSH_HOME/parable/jobs/<版本>`，没有就退回插件自带的 `jobs/<版本>`。
+- 仓库整理为产品库结构（`docs/`、`packages/`、`domain/`、`evals/`）。
+
 ## 0.0.3 — 2026-11-06
 
 - 去掉对 DSH 内部包（`@deepseek-ai/dsh-llm`、`dsh-session`）的依赖，改为自建消息对象，便于装进不同版本的宿主。
