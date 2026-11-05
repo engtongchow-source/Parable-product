@@ -1,0 +1,58 @@
+# Parable 工作台
+
+装在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）里的家族传承访谈工作台。
+
+一场访谈 = 一个 DSH session。采访者、模拟受访者、润色助手各跑在独立会话里，问答、配置与导出都留在本机。
+
+## 能力
+
+| 模块 | 现在能做什么 |
+|---|---|
+| 访谈空间 | 新建真人/模拟访谈；固定开场不调模型；逐轮追问；结束；导出 Markdown / JSON |
+| 模拟访谈 | 本地虚构人物与 Jobs 历史人物（本地语料检索）；单步或连续 N 轮，可暂停 |
+| 语音输入 | 浏览器语音识别转写；停止后自动润色一次，可「还原」回原始转写 |
+| 记录 | 按场次列表；进行中可一键结束（带确认）；只读回看与导出 |
+| 设置 | 采访者名称 / 人设 / 方法文本；修改只影响新访谈，旧访谈保留配置快照 |
+
+## 安装
+
+见 [docs/install.md](docs/install.md)。一句话版本：在 DSH profile 里加一条 `link:` 依赖和一个 bundle 条目，`pnpm install`，重启 DSH。
+
+## 开发
+
+插件是「双面包」：`lib/index.js` 跑在 DSH 的 Node 进程里（HTTP 路由 + 会话），`lib/client.js` 跑在浏览器里（React 页面 + 侧栏图标）。纯 JS、无构建步骤，改完重启 DSH 即可。
+
+```text
+lib/index.js      服务端插件：/parable-api/*（配置、访谈、模拟、润色、导出）
+lib/interview.js  一场访谈 ↔ DSH session；采访者/受访者/润色三轮生成
+lib/store.js      本地存储（$DSH_HOME/parable，原子写）
+lib/corpus.js     Jobs 语料加载与关键词检索
+lib/client.js     客户端插件：工作台三页与侧栏图标
+prompts/          2.6.2 人设与方法文本，首次运行据此初始化配置
+scripts/          安装到 profile 的小工具
+```
+
+独立调试（不装进 DSH profile）：
+
+```powershell
+$env:DSH_HOME = '<你的 DSH_HOME>'
+dsh --profile <profile> --port 3081 --no-open
+```
+
+## 数据与隐私
+
+- 访谈记录与配置：`$DSH_HOME/parable/`（`config.json`、`interviews/*.json`）。
+- Jobs 语料：`$DSH_HOME/parable/jobs/0.7.0/`，**不随仓库分发**。
+- 插件接口只监听回环；经隧道或反向代理暴露时必须自行加鉴权。
+- 模拟回答由模型生成，不代表本人观点。
+
+## 已知限制
+
+- 界面只支持浏览器形态（`dsh web` 与桌面版窗口）。
+- 模拟访谈的关键词检索不是语义检索，抽象问题可能命中弱相关段落。
+- 长会话里人设可能随轮次漂移，尚未做周期性约束重申。
+- 愿景上下文（2.6.2 的关键词愿景与增量状态）尚未接入。
+
+## 路线图
+
+见 [docs/roadmap.md](docs/roadmap.md)。
