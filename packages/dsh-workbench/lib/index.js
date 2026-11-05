@@ -5,6 +5,9 @@
  * 配置读写、访谈创建与推进、模拟受访者、口语润色、记录列表与导出。
  */
 
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
 import {
   appendMessage,
   createInterview,
@@ -22,7 +25,7 @@ import { polishText, releaseAgent, runInterviewerTurn, runRespondentTurn } from 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.35'
+export const VERSION = '0.0.39'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
@@ -94,6 +97,16 @@ export function apply(ctx) {
 
         const root = await store()
 
+        if (route === '/assets/mural.jpg' && method === 'GET') {
+          const file = await readFile(new URL('../assets/mural.jpg', import.meta.url))
+          res.statusCode = 200
+          res.setHeader('content-type', 'image/jpeg')
+          res.setHeader('cache-control', 'public, max-age=3600')
+          res.setHeader('content-length', file.length)
+          res.end(file)
+          return
+        }
+
         if (route === '/state' && method === 'GET') {
           const [config, interviews] = await Promise.all([readConfig(root), listInterviews(root)])
           reply(res, 200, { version: VERSION, config, interviews })
@@ -130,7 +143,7 @@ export function apply(ctx) {
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
@@ -155,6 +168,20 @@ export function apply(ctx) {
           res.setHeader('content-type', format === 'json' ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8')
           res.setHeader('content-disposition', `attachment; filename="parable-${id}.${format}"`)
           res.end(body)
+          return
+        }
+
+        // 调试记录：每轮的输入、原始输出、原生推理、技能与耗时（JSONL，仅本机）。
+        if (method === 'GET' && action === 'debug') {
+          try {
+            const body = await readFile(join(root, 'interviews', `${id}.debug.jsonl`))
+            res.statusCode = 200
+            res.setHeader('content-type', 'application/x-ndjson; charset=utf-8')
+            res.setHeader('content-disposition', `attachment; filename="parable-${id}.debug.jsonl"`)
+            res.end(body)
+          } catch {
+            reply(res, 404, { error: '这场访谈还没有调试记录', code: 'NO_DEBUG_LOG' })
+          }
           return
         }
 

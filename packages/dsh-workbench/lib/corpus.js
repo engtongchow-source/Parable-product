@@ -106,15 +106,20 @@ export async function loadCorpus(dir) {
  * @param {string} query
  * @returns {string}
  */
-export function retrieve(corpus, query) {
+export function retrieve(corpus, query, options = {}) {
+  const maxChars = options.maxChars ?? MAX_CHARS
+  const maxChunks = options.maxChunks ?? MAX_CHUNKS
+  const styleChars = options.styleChars ?? STYLE_CHARS
   const keys = terms(query)
   if (corpus.docs.length === 0) return ''
 
-  const style = corpus.docs
-    .filter((doc) => doc.file === STYLE_FILE)
-    .map((doc) => doc.body)
-    .join('\n')
-    .slice(0, STYLE_CHARS)
+  const style = styleChars > 0
+    ? corpus.docs
+      .filter((doc) => doc.file === STYLE_FILE)
+      .map((doc) => doc.body)
+      .join('\n')
+      .slice(0, styleChars)
+    : ''
 
   const scored = corpus.docs
     .filter((doc) => !META_FILES.test(doc.file) && doc.file !== STYLE_FILE)
@@ -142,9 +147,9 @@ export function retrieve(corpus, query) {
     used += block.length
   }
   for (const entry of scored) {
-    if (entry.score <= 0 || picked.length >= MAX_CHUNKS) break
+    if (entry.score <= 0 || picked.length >= maxChunks) break
     const block = `【${entry.doc.file} · ${entry.doc.heading}】\n${entry.doc.body}`
-    if (used + block.length > MAX_CHARS) continue
+    if (used + block.length > maxChars) continue
     picked.push(block)
     used += block.length
   }

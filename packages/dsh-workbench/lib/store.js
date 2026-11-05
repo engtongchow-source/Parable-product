@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 const PROMPT_DIR = fileURLToPath(new URL('../prompts/', import.meta.url))
 
-/** 2.6.2 固定开场：首轮直接落库，不调用模型。 */
+/** 2.6.4 固定开场：首轮直接落库，不调用模型。 */
 export const FIXED_OPENING = [
   '让我们来设想一个场景：',
   '很多年以后，您已经不再亲自经营了，企业和后代还在往前走，时代和做事的方式可能都跟现在不一样了。到那时候，您最希望留给企业和后代的，是哪些词、哪些做事的方式或原则？',
@@ -84,7 +84,7 @@ export async function readConfig(store) {
     config = {
       interviewer: {
         name: 'Parable 采访者',
-        version: '2.6.2',
+        version: '2.6.4',
         persona: await readPrompt('interviewer.md'),
         skills: await readPrompt('skills.md'),
       },
@@ -103,6 +103,22 @@ export async function readConfig(store) {
       changed = true
     }
   }
+
+  // 迁移：产品方更新人设时跟随内置版本，已有访谈仍保留各自的快照。
+  config.interviewer ??= {}
+  const bundledPersona = await readPrompt('interviewer.md')
+  const bundledSkills = await readPrompt('skills.md')
+  const bundledVersion = /^# Parable 采访者 v([\d.]+)/m.exec(bundledPersona)?.[1] ?? ''
+  if (bundledVersion && config.interviewer.version !== bundledVersion) {
+    config.interviewer = {
+      ...config.interviewer,
+      version: bundledVersion,
+      persona: bundledPersona || config.interviewer.persona,
+      skills: bundledSkills || config.interviewer.skills,
+    }
+    changed = true
+  }
+
   if (changed) await writeJson(store.configPath, config)
   return config
 }
@@ -211,7 +227,7 @@ export async function createInterview(store, input) {
     createdAt: now,
     snapshot: {
       interviewer: { name: config.interviewer.name, version: config.interviewer.version, persona: config.interviewer.persona, skills: config.interviewer.skills },
-      respondent: respondent ? { id: respondent.id, name: respondent.name, persona: respondent.persona, skills: respondent.skills } : null,
+      respondent: respondent ? { id: respondent.id, name: respondent.name, persona: respondent.persona, skills: respondent.skills, corpus: respondent.corpus } : null,
     },
     messages: [
       { id: randomUUID(), actor: 'interviewer', content: FIXED_OPENING, at: new Date(Date.now() + 1).toISOString() },
