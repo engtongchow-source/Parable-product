@@ -1,0 +1,31 @@
+{
+  "name": "@parable/dsh-workbench",
+  "version": "0.0.3",
+  "private": true,
+  "description": "Parable 家族传承访谈工作台（DSH 插件）",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "prompts",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.1"
+  },
+  "license": "UNLICENSED"
+}

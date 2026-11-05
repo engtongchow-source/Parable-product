@@ -1,0 +1,18 @@
+# 依赖与构建产物
+node_modules/
+.pnpm-store/
+
+# 本地数据（访谈记录、语料、配置）
+data/
+*.sqlite
+*.sqlite-*
+
+# 日志与临时文件
+*.log
+*.bak
+_backup-*
+_temp-*
+
+# 系统文件
+.DS_Store
+Thumbs.db
