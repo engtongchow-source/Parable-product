@@ -129,7 +129,7 @@ const CSS = `
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position: relative; isolation: isolate; }
 .pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: start; }
-.pw-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.pw-settings-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 @media (max-width: 1000px) {
   .pw-landing-grid, .pw-settings-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
@@ -865,23 +865,24 @@ function Settings({ config }) {
       ),
     ),
     h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
-    h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 28px' } },
+    h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 26px' } },
       '当前版本的人设与方法由产品方维护，界面仅供查看。已经开始的访谈会保留开始时的配置快照。'),
+    h('div', { style: { display: 'flex', alignItems: 'center', gap: 16, marginBottom: 28 } },
+      h('span', { style: { fontFamily: T.sans, fontSize: 13.5, fontWeight: 600, color: T.inkSoft, letterSpacing: '.02em', whiteSpace: 'nowrap' } }, '采访者名称'),
+      h('span', {
+        style: {
+          fontFamily: T.serif, fontSize: 17, color: T.ink,
+          background: T.card, border: `1px solid ${T.line}`, borderRadius: 10,
+          padding: '9px 16px', minWidth: 180,
+        },
+      }, interviewer.name || '（未命名）'),
+    ),
     h('div', { className: 'pw-settings-grid' },
       h('div', { style: { minWidth: 0 } },
-        h('div', { style: { marginBottom: 26 } },
-          h(Label, { hint: '只读' }, '采访者名称'),
-          h('div', {
-            style: {
-              fontFamily: T.serif, fontSize: 17, color: T.ink,
-              background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '13px 16px',
-            },
-          }, interviewer.name || '（未命名）'),
-        ),
-        block('人设 / Persona', `${(interviewer.persona ?? '').length} 字`, interviewer.persona, 460),
+        block('人设 / Persona', `${(interviewer.persona ?? '').length} 字`, interviewer.persona, 520),
       ),
       h('div', { style: { minWidth: 0 } },
-        block('访谈方法 / Skills', `${(interviewer.skills ?? '').length} 字`, interviewer.skills, 360),
+        block('访谈方法 / Skills', `${(interviewer.skills ?? '').length} 字`, interviewer.skills, 330),
         h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 20 } },
           h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.gold, marginBottom: 12 } }, '模拟受访者'),
           h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
