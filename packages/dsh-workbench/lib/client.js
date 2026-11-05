@@ -194,7 +194,7 @@ function Pill({ children, tone = 'neutral', style }) {
   return h('span', {
     style: {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: T.sans,
-      fontSize: 12, letterSpacing: '.02em', padding: '5px 11px', lineHeight: 1.4,
+      fontSize: 12.5, letterSpacing: '.02em', padding: '5px 12px', lineHeight: 1.4,
       borderRadius: 999, border: '1px solid', ...tones[tone], ...style,
     },
   }, children)
@@ -218,7 +218,7 @@ function Label({ children, hint }) {
   return h('div', {
     style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 },
   },
-    h('span', { style: { fontFamily: T.sans, fontSize: 13, fontWeight: 600, color: T.inkSoft, letterSpacing: '.02em' } }, children),
+    h('span', { style: { fontFamily: T.sans, fontSize: 13.5, fontWeight: 600, color: T.inkSoft, letterSpacing: '.02em' } }, children),
     hint ? h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, hint) : null,
   )
 }
@@ -317,8 +317,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         flex: 1, textAlign: 'left', cursor: disabled ? 'not-allowed' : 'pointer',
         background: active ? T.goldSoft : T.card,
         border: `1px solid ${active ? '#D8BE93' : T.line}`,
-        borderRadius: 14, padding: '24px 22px 22px',
-        display: 'flex', flexDirection: 'column', gap: 11, opacity: disabled ? .55 : 1,
+        borderRadius: 14, padding: '26px 24px 24px',
+        display: 'flex', flexDirection: 'column', gap: 12, opacity: disabled ? .55 : 1,
         boxShadow: active
           ? 'inset 0 0 0 4px ' + T.goldSoft + ', inset 0 0 0 5px #E6D3B1'
           : 'inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #F0E7D6',
@@ -328,20 +328,20 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         h('span', { style: { fontFamily: T.serif, fontSize: 12, color: T.gold, letterSpacing: '.18em' } }, index),
         disabled ? h(Pill, { children: '下一版' }) : (active ? h(Pill, { tone: 'gold', children: '已选择' }) : null),
       ),
-      h('div', { style: { fontFamily: T.serif, fontSize: 18, fontWeight: 600, color: T.ink, letterSpacing: '.01em' } }, name),
-      h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.8 } }, desc),
+      h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, color: T.ink, letterSpacing: '.01em' } }, name),
+      h('div', { style: { fontFamily: T.sans, fontSize: 14, color: T.muted, lineHeight: 1.8 } }, desc),
     )
   }
 
-  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
+  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 22 } },
     h('div', {
       style: {
-        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '30px 26px',
+        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '34px 28px',
         boxShadow: '0 24px 48px -34px rgba(30,46,72,.8)',
         border: '1px solid rgba(168,130,76,.35)',
       },
     },
-      h('div', { style: { fontFamily: T.serif, fontSize: 18, lineHeight: 2.05, letterSpacing: '.12em' } },
+      h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 2.1, letterSpacing: '.12em' } },
         '理解创始人的意愿，', h('br'), '留存传承的依据。'),
       h('div', {
         style: { height: 1, margin: '18px 0 14px', background: 'linear-gradient(90deg, rgba(168,130,76,.7), transparent)' },
@@ -350,34 +350,38 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     ),
     h('div', {
       style: {
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '28px 24px',
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '32px 26px',
       },
     },
-      h('div', { style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: T.gold, marginBottom: 14 } }, '访谈说明'),
-      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.9, color: T.muted, margin: '0 0 18px' } },
+      h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.24em', color: T.gold, marginBottom: 16 } }, '访谈说明'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.muted, margin: '0 0 20px' } },
         '围绕亲身经历、判断依据与传承期待，逐步澄清重要议题。'),
       h('div', { style: { borderTop: `1px solid ${T.lineSoft}` } },
         [['01', '回到重要的经历'], ['02', '理解选择背后的原因'], ['03', '探索想留给下一代的东西']].map(([index, text]) =>
           h('div', {
             key: index,
-            style: { display: 'flex', gap: 14, alignItems: 'baseline', padding: '16px 0', borderBottom: `1px solid ${T.lineSoft}` },
+            style: { display: 'flex', gap: 16, alignItems: 'baseline', padding: '18px 0', borderBottom: `1px solid ${T.lineSoft}` },
           },
-            h('span', { style: { fontFamily: T.serif, fontSize: 12, color: T.gold, letterSpacing: '.1em' } }, index),
-            h('span', { style: { fontFamily: T.sans, fontSize: 14, color: T.inkSoft } }, text),
+            h('span', { style: { fontFamily: T.serif, fontSize: 12.5, color: T.gold, letterSpacing: '.1em' } }, index),
+            h('span', { style: { fontFamily: T.sans, fontSize: 15, color: T.inkSoft } }, text),
           )),
       ),
     ),
   )
 
-  return h('div', { className: 'pw-fade', style: { maxWidth: 1080, margin: '0 auto', padding: '6px 0 56px' } },
-    h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 336px', gap: 48, alignItems: 'start' } },
+  return h('div', {
+    className: 'pw-fade',
+    style: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '8px 0' },
+  },
+    h('div', { style: { width: '100%', maxWidth: 1160, marginTop: 'auto', marginBottom: 'auto' } },
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 56, alignItems: 'start' } },
       h('div', { style: { minWidth: 0 } },
-        h('div', { style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 12 } }, 'Pre-Interview'),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 30, fontWeight: 600, margin: '0 0 14px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
-        h('p', { style: { fontFamily: T.sans, fontSize: 14.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 540 } },
+        h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
+        h('p', { style: { fontFamily: T.sans, fontSize: 15.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 560 } },
           '记录创始人的经历与判断，为后续家族宪章讨论提供依据。'),
-        h(OrnamentRule, { style: { margin: '26px 0 30px' } }),
-        h('div', { style: { display: 'flex', gap: 16, marginBottom: 30 } },
+        h(OrnamentRule, { style: { margin: '32px 0 36px' } }),
+        h('div', { style: { display: 'flex', gap: 18, marginBottom: 36 } },
           modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
           modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
         ),
@@ -388,9 +392,9 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
               className: 'pw-input', value: respondentId,
               onChange: (event) => setRespondentId(event.target.value),
               style: {
-                width: '100%', fontFamily: T.sans, fontSize: 15, color: T.ink,
+                width: '100%', fontFamily: T.sans, fontSize: 16, color: T.ink,
                 background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-                padding: '13px 15px', transition: 'border-color .18s ease, box-shadow .18s ease',
+                padding: '14px 16px', transition: 'border-color .18s ease, box-shadow .18s ease',
               },
             }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
           )
@@ -402,9 +406,9 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
             onChange: (event) => setTitle(event.target.value),
             placeholder: '例如：我的创业经历与传承期待',
             style: {
-              width: '100%', fontFamily: T.sans, fontSize: 15, color: T.ink,
+              width: '100%', fontFamily: T.sans, fontSize: 16, color: T.ink,
               background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-              padding: '13px 15px', transition: 'border-color .18s ease, box-shadow .18s ease',
+              padding: '14px 16px', transition: 'border-color .18s ease, box-shadow .18s ease',
             },
           }),
         ),
@@ -415,6 +419,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         ),
       ),
       guide,
+    ),
     ),
   )
 }
