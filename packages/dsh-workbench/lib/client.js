@@ -358,25 +358,21 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
   )
 
   const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
-    card([
-      eyebrow('什么是 PARABLE'),
-      h('div', {
-        style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.85, color: T.ink, letterSpacing: '.03em' },
-      }, '家族寓言，', h('br'), '通过经历传承智慧。'),
-    ]),
     h('div', {
       style: {
-        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '34px 28px',
+        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '32px 28px',
         boxShadow: '0 24px 48px -34px rgba(30,46,72,.8)',
         border: '1px solid rgba(168,130,76,.35)',
       },
     },
-      h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 2.1, letterSpacing: '.12em' } },
-        '一生有所悟，', h('br'), '故事传后人。'),
       h('div', {
-        style: { height: 1, margin: '18px 0 14px', background: 'linear-gradient(90deg, rgba(168,130,76,.7), transparent)' },
-      }),
-      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.2em', color: 'rgba(244,238,225,.55)' } }, 'EVERY LIFE HOLDS A LESSON'),
+        style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: '#D3B27F', marginBottom: 16 },
+      }, '什么是 PARABLE'),
+      h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.95, letterSpacing: '.03em', marginBottom: 14 } },
+        h('strong', { style: { fontWeight: 600 } }, 'Parable，家族寓言'),
+        '，通过经历传承智慧。'),
+      h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
+        '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
     ),
     card([
       eyebrow('我们相信'),
