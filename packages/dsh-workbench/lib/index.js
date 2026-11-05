@@ -22,7 +22,7 @@ import { polishText, releaseAgent, runInterviewerTurn, runRespondentTurn } from 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.7'
+export const VERSION = '0.0.8'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']

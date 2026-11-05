@@ -354,8 +354,6 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
       },
     },
       h('div', { style: { fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.24em', color: T.gold, marginBottom: 14 } }, '访谈说明'),
-      h('div', { style: { fontFamily: T.serif, fontSize: 21, lineHeight: 1.6, color: T.ink, marginBottom: 14 } },
-        '从经营经历，', h('br'), '理解传承意愿。'),
       h('p', { style: { fontFamily: T.sans, fontSize: 12.5, lineHeight: 1.9, color: T.muted, margin: '0 0 18px' } },
         '围绕亲身经历、判断依据与传承期待，逐步澄清重要议题。'),
       h('div', { style: { borderTop: `1px solid ${T.lineSoft}` } },
@@ -368,8 +366,6 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
             h('span', { style: { fontFamily: T.sans, fontSize: 13, color: T.inkSoft } }, text),
           )),
       ),
-      h('p', { style: { fontFamily: T.sans, fontSize: 11.5, lineHeight: 1.85, color: T.faint, margin: '16px 0 0' } },
-        '您可以跳过问题，也可以随时停下。AI 的理解可以被纠正，您的表达由您决定。'),
     ),
   )
 
