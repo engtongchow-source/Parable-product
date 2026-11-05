@@ -867,16 +867,9 @@ function Settings({ config }) {
     h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
     h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 26px' } },
       '当前版本的人设与方法由产品方维护，界面仅供查看。已经开始的访谈会保留开始时的配置快照。'),
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 16, marginBottom: 30 } },
+    h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 26 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, whiteSpace: 'nowrap' } }, '采访者名称'),
-      h('div', {
-        style: {
-          display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px',
-          background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-        },
-      },
-        h('span', { style: { fontFamily: T.serif, fontSize: 16.5, color: T.ink, letterSpacing: '.01em' } }, interviewer.name || '（未命名）'),
-      ),
+      h('span', { style: { fontFamily: T.serif, fontSize: 15, color: T.inkSoft, letterSpacing: '.02em' } }, interviewer.name || '（未命名）'),
     ),
     h('div', { className: 'pw-settings-grid' },
       h('div', { style: { minWidth: 0 } },
