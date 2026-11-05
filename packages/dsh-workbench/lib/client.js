@@ -127,6 +127,16 @@ const CSS = `
 .pw-colophon { display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: 14px 34px 16px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
+.pw-main { position: relative; isolation: isolate; }
+.pw-main::before {
+  content: '理解创始人的意愿　留存传承的依据';
+  position: absolute; right: 10px; top: 26px; z-index: -1;
+  writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 15px; letter-spacing: .46em;
+  color: rgba(30, 46, 72, .06);
+  pointer-events: none; user-select: none;
+}
 .pw-card-deco { position: relative; overflow: hidden; }
 .pw-card-deco::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -323,52 +333,97 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     )
   }
 
-  return h('div', { className: 'pw-fade', style: { maxWidth: 720, margin: '0 auto', padding: '12px 0 40px' } },
+  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+    h('div', {
+      style: {
+        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '26px 24px',
+        boxShadow: '0 24px 48px -34px rgba(30,46,72,.8)',
+        border: '1px solid rgba(168,130,76,.35)',
+      },
+    },
+      h('div', { style: { fontFamily: T.serif, fontSize: 17, lineHeight: 2.1, letterSpacing: '.12em' } },
+        '理解创始人的意愿，', h('br'), '留存传承的依据。'),
+      h('div', {
+        style: { height: 1, margin: '18px 0 14px', background: 'linear-gradient(90deg, rgba(168,130,76,.7), transparent)' },
+      }),
+      h('div', { style: { fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.24em', color: 'rgba(244,238,225,.55)' } }, 'PARABLE'),
+    ),
+    h('div', {
+      style: {
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '24px 22px',
+      },
+    },
+      h('div', { style: { fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.24em', color: T.gold, marginBottom: 14 } }, '访谈说明'),
+      h('div', { style: { fontFamily: T.serif, fontSize: 21, lineHeight: 1.6, color: T.ink, marginBottom: 14 } },
+        '从经营经历，', h('br'), '理解传承意愿。'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 12.5, lineHeight: 1.9, color: T.muted, margin: '0 0 18px' } },
+        '围绕亲身经历、判断依据与传承期待，逐步澄清重要议题。'),
+      h('div', { style: { borderTop: `1px solid ${T.lineSoft}` } },
+        [['01', '回到重要的经历'], ['02', '理解选择背后的原因'], ['03', '探索想留给下一代的东西']].map(([index, text]) =>
+          h('div', {
+            key: index,
+            style: { display: 'flex', gap: 14, alignItems: 'baseline', padding: '13px 0', borderBottom: `1px solid ${T.lineSoft}` },
+          },
+            h('span', { style: { fontFamily: T.serif, fontSize: 11.5, color: T.gold, letterSpacing: '.1em' } }, index),
+            h('span', { style: { fontFamily: T.sans, fontSize: 13, color: T.inkSoft } }, text),
+          )),
+      ),
+      h('p', { style: { fontFamily: T.sans, fontSize: 11.5, lineHeight: 1.85, color: T.faint, margin: '16px 0 0' } },
+        '您可以跳过问题，也可以随时停下。AI 的理解可以被纠正，您的表达由您决定。'),
+    ),
+  )
+
+  return h('div', { className: 'pw-fade', style: { maxWidth: 1020, margin: '0 auto', padding: '12px 0 40px' } },
     h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 28 } },
       h('div', null,
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 12 } }, 'Pre-Interview'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 28, fontWeight: 600, margin: '0 0 12px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 520 } },
-          '访谈会围绕您亲历的事情展开，由采访者逐轮提问。所有问答都会完整保存，可随时停下、稍后继续。'),
+          '记录创始人的经历与判断，为后续家族宪章讨论提供依据。'),
       ),
       h(Seal, { children: '访谈', size: 86 }),
     ),
     h(OrnamentRule, { style: { margin: '22px 0 24px' } }),
-    h('div', { style: { display: 'flex', gap: 14, marginBottom: 22 } },
-      modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
-      modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
-    ),
-    mode === 'simulation'
-      ? h('div', { style: { marginBottom: 22 } },
-        h(Label, { hint: '模拟回答由模型生成，不代表本人观点' }, '模拟受访者'),
-        h('select', {
-          className: 'pw-input', value: respondentId,
-          onChange: (event) => setRespondentId(event.target.value),
-          style: {
-            width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink,
-            background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-            padding: '12px 14px', transition: 'border-color .18s ease, box-shadow .18s ease',
-          },
-        }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
-      )
-      : null,
-    h('div', { style: { marginBottom: 22 } },
-      h(Label, { hint: '可留空' }, '访谈名称'),
-      h('input', {
-        className: 'pw-input', value: title, maxLength: 120,
-        onChange: (event) => setTitle(event.target.value),
-        placeholder: '例如：我的创业经历与传承期待',
-        style: {
-          width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink,
-          background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-          padding: '12px 14px', transition: 'border-color .18s ease, box-shadow .18s ease',
-        },
-      }),
-    ),
-    h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 } },
-      h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint } }, `模型路由：${modelLabel}`),
-      h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId }) },
-        busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 312px', gap: 34, alignItems: 'start' } },
+      h('div', { style: { minWidth: 0 } },
+        h('div', { style: { display: 'flex', gap: 14, marginBottom: 22 } },
+          modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
+          modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
+        ),
+        mode === 'simulation'
+          ? h('div', { style: { marginBottom: 22 } },
+            h(Label, { hint: '模拟回答由模型生成，不代表本人观点' }, '模拟受访者'),
+            h('select', {
+              className: 'pw-input', value: respondentId,
+              onChange: (event) => setRespondentId(event.target.value),
+              style: {
+                width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink,
+                background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
+                padding: '12px 14px', transition: 'border-color .18s ease, box-shadow .18s ease',
+              },
+            }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
+          )
+          : null,
+        h('div', { style: { marginBottom: 22 } },
+          h(Label, { hint: '可留空' }, '访谈名称'),
+          h('input', {
+            className: 'pw-input', value: title, maxLength: 120,
+            onChange: (event) => setTitle(event.target.value),
+            placeholder: '例如：我的创业经历与传承期待',
+            style: {
+              width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink,
+              background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
+              padding: '12px 14px', transition: 'border-color .18s ease, box-shadow .18s ease',
+            },
+          }),
+        ),
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 } },
+          h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint } }, `模型路由：${modelLabel}`),
+          h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId }) },
+            busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
+        ),
+      ),
+      guide,
     ),
   )
 }
@@ -781,51 +836,54 @@ function Records({ interviews, onOpen, onExport, onEnd }) {
  * Agent 设置
  * ------------------------------------------------------------------ */
 
-function Settings({ config, onSave, busy, saved }) {
-  const [draft, setDraft] = useState(config)
-  useEffect(() => setDraft(config), [config])
-  const interviewer = draft?.interviewer ?? { name: '', persona: '', skills: '' }
+function Settings({ config }) {
+  const interviewer = config?.interviewer ?? { name: '', persona: '', skills: '', version: '' }
+  const respondents = config?.respondents ?? []
 
-  const field = (label, hint, key, rows) => h('div', { style: { marginBottom: 22 } },
+  const block = (label, hint, text, maxHeight) => h('div', { style: { marginBottom: 26 } },
     h(Label, { hint }, label),
-    h('textarea', {
-      className: 'pw-textarea pw-input', rows, value: interviewer[key] ?? '',
-      onChange: (event) => setDraft({ ...draft, interviewer: { ...interviewer, [key]: event.target.value } }),
+    h('div', {
+      className: 'pw-scroll',
       style: {
-        width: '100%', fontFamily: key === 'persona' || key === 'skills' ? T.sans : T.sans,
-        fontSize: key === 'skills' ? 12.5 : 13, lineHeight: 1.85, color: T.ink,
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '13px 15px',
+        maxHeight, overflowY: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+        fontFamily: T.sans, fontSize: 13, lineHeight: 1.95, color: T.inkSoft,
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '16px 18px',
       },
-    }),
+    }, text || '（未填写）'),
   )
 
-  return h('div', { className: 'pw-fade', style: { maxWidth: 780 } },
-    h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 } },
+  return h('div', { className: 'pw-fade', style: { maxWidth: 720, margin: '0 auto', width: '100%', padding: '4px 0 30px' } },
+    h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 } },
       h('div', null,
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, 'Agent 设置'),
       ),
-      h(Pill, { tone: 'gold', children: `采访者 v${interviewer.version ?? ''}` }),
+      h('div', { style: { display: 'flex', gap: 8 } },
+        h(Pill, { tone: 'gold', children: `采访者 v${interviewer.version ?? ''}` }),
+        h(Pill, { children: '只读' }),
+      ),
     ),
-    h(OrnamentRule, { style: { margin: '16px 0 22px' } }),
-    h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, margin: '10px 0 26px', lineHeight: 1.8 } },
-      '修改只影响新开始的访谈；已经开始的访谈会保留当时的配置快照。'),
+    h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
+    h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 26px' } },
+      '当前版本的人设与方法由产品方维护，界面仅供查看。已经开始的访谈会保留开始时的配置快照。'),
     h('div', { style: { marginBottom: 24 } },
-      h(Label, {}, '采访者名称'),
-      h('input', {
-        className: 'pw-input', value: interviewer.name ?? '',
-        onChange: (event) => setDraft({ ...draft, interviewer: { ...interviewer, name: event.target.value } }),
+      h(Label, { hint: '只读' }, '采访者名称'),
+      h('div', {
         style: {
-          width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink,
-          background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '12px 15px',
+          fontFamily: T.serif, fontSize: 16, color: T.ink,
+          background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '12px 16px',
         },
-      }),
+      }, interviewer.name || '（未命名）'),
     ),
-    field('人设 / Persona', `${(interviewer.persona ?? '').length} 字`, 'persona', 12),
-    field('访谈方法 / Skills', `${(interviewer.skills ?? '').length} 字`, 'skills', 10),
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, borderTop: `1px solid ${T.line}`, paddingTop: 20 } },
-      h(Button, { variant: 'primary', disabled: busy, onClick: () => onSave(draft) }, busy ? '保存中…' : '保存配置', h('span', { 'aria-hidden': true }, '↗')),
-      saved ? h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.green } }, '已保存，新访谈生效') : null,
+    block('人设 / Persona', `${(interviewer.persona ?? '').length} 字`, interviewer.persona, 340),
+    block('访谈方法 / Skills', `${(interviewer.skills ?? '').length} 字`, interviewer.skills, 280),
+    h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 20 } },
+      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.gold, marginBottom: 12 } }, '模拟受访者'),
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
+        respondents.map((item) => h(Pill, { key: item.id, tone: item.corpus ? 'navy' : 'neutral', children: item.name })),
+      ),
+      h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginTop: 12, lineHeight: 1.8 } },
+        '带「语料」的受访者使用本地资料作答；模拟回答由模型生成，不代表本人观点。'),
     ),
   )
 }
@@ -896,7 +954,7 @@ function Shell({ children, tab, onTab, status, version }) {
       )),
     ),
     h('main', {
-      className: 'pw-scroll',
+      className: 'pw-scroll pw-main',
       style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '26px 34px 10px', display: 'flex', flexDirection: 'column' },
     }, children),
     h('div', { className: 'pw-colophon' },
