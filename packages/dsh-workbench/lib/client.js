@@ -125,7 +125,7 @@ const CSS = `
   border: 1px solid #CDBB97; background: #FBF7EE; }
 .pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #C2A678; display: inline-block; }
 .pw-colophon { display: flex; align-items: center; justify-content: center; gap: 12px;
-  padding: 14px 34px 16px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
+  padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position: relative; isolation: isolate; }
 .pw-main::before {
@@ -317,8 +317,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         flex: 1, textAlign: 'left', cursor: disabled ? 'not-allowed' : 'pointer',
         background: active ? T.goldSoft : T.card,
         border: `1px solid ${active ? '#D8BE93' : T.line}`,
-        borderRadius: 14, padding: '20px 20px 18px',
-        display: 'flex', flexDirection: 'column', gap: 9, opacity: disabled ? .55 : 1,
+        borderRadius: 14, padding: '24px 22px 22px',
+        display: 'flex', flexDirection: 'column', gap: 11, opacity: disabled ? .55 : 1,
         boxShadow: active
           ? 'inset 0 0 0 4px ' + T.goldSoft + ', inset 0 0 0 5px #E6D3B1'
           : 'inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #F0E7D6',
@@ -333,10 +333,10 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     )
   }
 
-  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
     h('div', {
       style: {
-        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '26px 24px',
+        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '30px 26px',
         boxShadow: '0 24px 48px -34px rgba(30,46,72,.8)',
         border: '1px solid rgba(168,130,76,.35)',
       },
@@ -350,7 +350,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     ),
     h('div', {
       style: {
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '24px 22px',
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '28px 24px',
       },
     },
       h('div', { style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: T.gold, marginBottom: 14 } }, '访谈说明'),
@@ -360,7 +360,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         [['01', '回到重要的经历'], ['02', '理解选择背后的原因'], ['03', '探索想留给下一代的东西']].map(([index, text]) =>
           h('div', {
             key: index,
-            style: { display: 'flex', gap: 14, alignItems: 'baseline', padding: '13px 0', borderBottom: `1px solid ${T.lineSoft}` },
+            style: { display: 'flex', gap: 14, alignItems: 'baseline', padding: '16px 0', borderBottom: `1px solid ${T.lineSoft}` },
           },
             h('span', { style: { fontFamily: T.serif, fontSize: 12, color: T.gold, letterSpacing: '.1em' } }, index),
             h('span', { style: { fontFamily: T.sans, fontSize: 14, color: T.inkSoft } }, text),
@@ -369,20 +369,20 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     ),
   )
 
-  return h('div', { className: 'pw-fade', style: { maxWidth: 1020, margin: '0 auto', padding: '8px 0 40px' } },
-    h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 312px', gap: 36, alignItems: 'start' } },
+  return h('div', { className: 'pw-fade', style: { maxWidth: 1080, margin: '0 auto', padding: '6px 0 56px' } },
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 336px', gap: 48, alignItems: 'start' } },
       h('div', { style: { minWidth: 0 } },
         h('div', { style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 12 } }, 'Pre-Interview'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 30, fontWeight: 600, margin: '0 0 14px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 14.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 540 } },
           '记录创始人的经历与判断，为后续家族宪章讨论提供依据。'),
-        h(OrnamentRule, { style: { margin: '18px 0 22px' } }),
-        h('div', { style: { display: 'flex', gap: 14, marginBottom: 22 } },
+        h(OrnamentRule, { style: { margin: '26px 0 30px' } }),
+        h('div', { style: { display: 'flex', gap: 16, marginBottom: 30 } },
           modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
           modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
         ),
         mode === 'simulation'
-          ? h('div', { style: { marginBottom: 22 } },
+          ? h('div', { style: { marginBottom: 28 } },
             h(Label, { hint: '模拟回答由模型生成，不代表本人观点' }, '模拟受访者'),
             h('select', {
               className: 'pw-input', value: respondentId,
@@ -395,7 +395,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
             }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
           )
           : null,
-        h('div', { style: { marginBottom: 22 } },
+        h('div', { style: { marginBottom: 28 } },
           h(Label, { hint: '可留空' }, '访谈名称'),
           h('input', {
             className: 'pw-input', value: title, maxLength: 120,
@@ -423,7 +423,7 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
   const isInterviewer = message.actor === 'interviewer'
   return h('article', {
     className: 'pw-fade',
-    style: { display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 22 },
+    style: { display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 26 },
   },
     h('div', {
       style: {
@@ -445,7 +445,7 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
         style: {
           background: isInterviewer ? T.card : '#FBF7EE',
           border: `1px solid ${isInterviewer ? T.line : T.lineSoft}`,
-          borderRadius: 14, padding: '15px 17px',
+          borderRadius: 14, padding: '18px 20px',
           fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.ink,
           whiteSpace: 'pre-wrap', wordBreak: 'break-word',
         },
@@ -626,7 +626,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
     ),
     h('div', {
       ref: boxRef, className: 'pw-scroll',
-      style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 4px 8px' },
+      style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '30px 6px 12px' },
     },
       h('div', { style: { position: 'relative', minHeight: '100%' } },
         h('div', { className: 'pw-thread' }),
@@ -785,12 +785,12 @@ function Records({ interviews, onOpen, onExport, onEnd }) {
       h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, letterSpacing: '.06em' } }, `共 ${interviews.length} 场`),
     ),
     h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
-    h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+    h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
       interviews.map((item) => h('div', {
         key: item.id, className: 'pw-row',
         style: {
           display: 'flex', alignItems: 'center', gap: 16,
-          background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '16px 18px',
+          background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '18px 20px',
         },
       },
         h('div', {
@@ -831,19 +831,19 @@ function Settings({ config }) {
   const interviewer = config?.interviewer ?? { name: '', persona: '', skills: '', version: '' }
   const respondents = config?.respondents ?? []
 
-  const block = (label, hint, text, maxHeight) => h('div', { style: { marginBottom: 26 } },
+  const block = (label, hint, text, maxHeight) => h('div', { style: { marginBottom: 30 } },
     h(Label, { hint }, label),
     h('div', {
       className: 'pw-scroll',
       style: {
         maxHeight, overflowY: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-        fontFamily: T.sans, fontSize: 13, lineHeight: 1.95, color: T.inkSoft,
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '16px 18px',
+        fontFamily: T.sans, fontSize: 13.5, lineHeight: 2, color: T.inkSoft,
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 12, padding: '18px 20px',
       },
     }, text || '（未填写）'),
   )
 
-  return h('div', { className: 'pw-fade', style: { maxWidth: 720, margin: '0 auto', width: '100%', padding: '4px 0 30px' } },
+  return h('div', { className: 'pw-fade', style: { maxWidth: 760, margin: '0 auto', width: '100%', padding: '4px 0 30px' } },
     h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 } },
       h('div', null,
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
@@ -901,7 +901,7 @@ function Shell({ children, tab, onTab, status, version }) {
     h('header', {
       style: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: 20, padding: '22px 34px 0',
+        gap: 20, padding: '26px 44px 0',
       },
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 18 } },
@@ -925,7 +925,7 @@ function Shell({ children, tab, onTab, status, version }) {
     ),
     h('nav', {
       style: {
-        display: 'flex', gap: 4, padding: '18px 34px 0', borderBottom: `1px solid ${T.line}`, marginTop: 16,
+        display: 'flex', gap: 4, padding: '22px 44px 0', borderBottom: `1px solid ${T.line}`, marginTop: 18,
       },
     },
       TABS.map((item) => h('button', {
@@ -934,7 +934,7 @@ function Shell({ children, tab, onTab, status, version }) {
         style: {
           display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer',
           background: 'transparent', border: 'none', borderBottom: `2px solid ${tab === item.id ? T.gold : 'transparent'}`,
-          padding: '0 16px 12px', fontFamily: T.sans, fontSize: 13.5,
+          padding: '0 18px 14px', fontFamily: T.sans, fontSize: 13.5,
           fontWeight: tab === item.id ? 600 : 500, color: tab === item.id ? T.ink : T.muted,
           marginBottom: -1,
         },
@@ -946,7 +946,7 @@ function Shell({ children, tab, onTab, status, version }) {
     ),
     h('main', {
       className: 'pw-scroll pw-main',
-      style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '26px 34px 10px', display: 'flex', flexDirection: 'column' },
+      style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '34px 44px 14px', display: 'flex', flexDirection: 'column' },
     }, children),
     h('div', { className: 'pw-colophon' },
       h('span', null, 'Parable'),
