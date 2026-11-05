@@ -45,8 +45,8 @@ const CSS = `
 .pw-fade { animation: pwFade .42s cubic-bezier(.22,1,.36,1) both; }
 .pw-card { transition: box-shadow .25s ease, border-color .25s ease, transform .25s ease; }
 .pw-card:hover { border-color: #D9CBAF; box-shadow: 0 10px 30px -18px rgba(27,36,50,.45); }
-.pw-row { transition: background .18s ease, border-color .18s ease; }
-.pw-row:hover { background: #FBF7EE; border-color: #DDD2BC; }
+.pw-row { transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.pw-row:hover { background: #FBF7EE; border-color: #DDD2BC; box-shadow: inset 3px 0 0 #C2A678; }
 .pw-btn { transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease, box-shadow .18s ease; }
 .pw-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .pw-btn:active:not(:disabled) { transform: translateY(0); }
@@ -85,6 +85,55 @@ const CSS = `
 }
 @keyframes pwOverlayIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pwDialogIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* ---- 装饰层 ---- */
+.pw-root {
+  background-color: #F7F3EA;
+  background-image:
+    radial-gradient(1100px 520px at 50% -18%, rgba(168, 130, 76, .11), transparent 62%),
+    radial-gradient(700px 420px at 88% 108%, rgba(30, 46, 72, .05), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(122, 104, 74, .026) 0 1px, transparent 1px 5px);
+}
+.pw-topline {
+  height: 3px; width: 100%;
+  background: linear-gradient(90deg, transparent, #D8C39C 18%, #A8824C 50%, #D8C39C 82%, transparent);
+  opacity: .55;
+}
+.pw-rule { display: flex; align-items: center; gap: 12px; }
+.pw-rule::before, .pw-rule::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, transparent, #DFD3BC, transparent);
+}
+.pw-rule-mark { color: #C2A678; font-size: 9px; letter-spacing: .3em; transform: translateY(-1px); }
+.pw-frame {
+  box-shadow: inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #EDE3CF;
+}
+.pw-seal {
+  width: 76px; height: 76px; border-radius: 50%;
+  border: 1px solid rgba(168, 130, 76, .45);
+  box-shadow: inset 0 0 0 3px #F9F4E9, inset 0 0 0 4px rgba(168, 130, 76, .35);
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  color: rgba(150, 108, 52, .62); font-size: 26px; letter-spacing: .08em;
+  transform: rotate(-6deg); user-select: none;
+}
+.pw-thread { position: absolute; left: 16px; top: 10px; bottom: 0; width: 1px;
+  background: linear-gradient(180deg, #E0D5BE, #E0D5BE 70%, transparent); }
+.pw-thread-top { position: absolute; left: 12px; top: 2px; width: 9px; height: 9px;
+  border: 1px solid #D8C39C; transform: rotate(45deg); background: #F7F3EA; }
+.pw-node { position: absolute; left: 13px; width: 7px; height: 7px; transform: rotate(45deg);
+  border: 1px solid #CDBB97; background: #FBF7EE; }
+.pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #C2A678; display: inline-block; }
+.pw-colophon { display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 14px 34px 16px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
+  font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
+.pw-card-deco { position: relative; overflow: hidden; }
+.pw-card-deco::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(168, 130, 76, .07), transparent 38%),
+    radial-gradient(240px 120px at 100% 0%, rgba(168, 130, 76, .07), transparent 70%);
+}
 @media (prefers-reduced-motion: reduce) {
   .pw-fade, .pw-dot, .pw-spin { animation: none !important; }
   .pw-card, .pw-btn, .pw-row { transition: none !important; }
@@ -138,6 +187,20 @@ function Pill({ children, tone = 'neutral', style }) {
       fontSize: 11.5, letterSpacing: '.02em', padding: '4px 10px', lineHeight: 1.4,
       borderRadius: 999, border: '1px solid', ...tones[tone], ...style,
     },
+  }, children)
+}
+
+function OrnamentRule({ width, style }) {
+  return h('div', { className: 'pw-rule', style: { width: width ?? '100%', margin: '18px 0', ...style } },
+    h('span', { className: 'pw-rule-mark' }, '❖'),
+  )
+}
+
+function Seal({ children = '传', size = 76 }) {
+  return h('div', {
+    className: 'pw-seal',
+    style: { width: size, height: size, fontSize: Math.round(size * 0.34) },
+    'aria-hidden': true,
   }, children)
 }
 
@@ -244,8 +307,11 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         flex: 1, textAlign: 'left', cursor: disabled ? 'not-allowed' : 'pointer',
         background: active ? T.goldSoft : T.card,
         border: `1px solid ${active ? '#D8BE93' : T.line}`,
-        borderRadius: 14, padding: '18px 18px 16px',
-        display: 'flex', flexDirection: 'column', gap: 8, opacity: disabled ? .55 : 1,
+        borderRadius: 14, padding: '20px 20px 18px',
+        display: 'flex', flexDirection: 'column', gap: 9, opacity: disabled ? .55 : 1,
+        boxShadow: active
+          ? 'inset 0 0 0 4px ' + T.goldSoft + ', inset 0 0 0 5px #E6D3B1'
+          : 'inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #F0E7D6',
       },
     },
       h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
@@ -258,10 +324,17 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
   }
 
   return h('div', { className: 'pw-fade', style: { maxWidth: 720, margin: '0 auto', padding: '12px 0 40px' } },
-    h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: '0 0 10px', color: T.ink } }, '开始一场预访谈'),
-    h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.9, margin: '0 0 26px', maxWidth: 560 } },
-      '访谈会围绕您亲历的事情展开，由采访者逐轮提问。所有问答都会完整保存，可随时停下、稍后继续。'),
-    h('div', { style: { display: 'flex', gap: 14, marginBottom: 20 } },
+    h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 28 } },
+      h('div', null,
+        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 12 } }, 'Pre-Interview'),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 28, fontWeight: 600, margin: '0 0 12px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
+        h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 520 } },
+          '访谈会围绕您亲历的事情展开，由采访者逐轮提问。所有问答都会完整保存，可随时停下、稍后继续。'),
+      ),
+      h(Seal, { children: '访谈', size: 86 }),
+    ),
+    h(OrnamentRule, { style: { margin: '22px 0 24px' } }),
+    h('div', { style: { display: 'flex', gap: 14, marginBottom: 22 } },
       modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
       modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
     ),
@@ -509,18 +582,22 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
       ref: boxRef, className: 'pw-scroll',
       style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 4px 8px' },
     },
-      interview.messages.map((message, index) => h(MessageBubble, {
-        key: message.id,
-        message,
-        index,
-        questionNo: questionNumbers[index],
-        respondentName,
-      })),
-      busy ? h('div', {
-        style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
-      },
-        h('span', { className: 'pw-dot' }, '●'), h('span', null, simulation ? `${respondentName || '受访者'}正在作答…` : '采访者正在想下一个问题…'),
-      ) : null,
+      h('div', { style: { position: 'relative', minHeight: '100%' } },
+        h('div', { className: 'pw-thread' }),
+        h('div', { className: 'pw-thread-top' }),
+        interview.messages.map((message, index) => h(MessageBubble, {
+          key: message.id,
+          message,
+          index,
+          questionNo: questionNumbers[index],
+          respondentName,
+        })),
+        busy ? h('div', {
+          style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
+        },
+          h('span', { className: 'pw-dot' }, '●'), h('span', null, simulation ? `${respondentName || '受访者'}正在作答…` : '采访者正在想下一个问题…'),
+        ) : null,
+      ),
     ),
     ended
       ? h('div', {
@@ -646,17 +723,22 @@ function ConfirmDialog({ open, title, body, confirmLabel = '确认', busy, onCan
 
 function Records({ interviews, onOpen, onExport, onEnd }) {
   if (interviews.length === 0) {
-    return h('div', { className: 'pw-fade', style: { textAlign: 'center', padding: '90px 0', color: T.muted } },
-      h('div', { style: { fontFamily: T.serif, fontSize: 30, color: T.gold, marginBottom: 14 } }, '❧'),
-      h('div', { style: { fontFamily: T.sans, fontSize: 14 } }, '还没有访谈记录。'),
-      h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint, marginTop: 6 } }, '从「访谈」开始第一场对话。'),
+    return h('div', { className: 'pw-fade', style: { textAlign: 'center', padding: '72px 0', color: T.muted } },
+      h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(Seal, { children: '藏', size: 92 })),
+      h('div', { style: { fontFamily: T.serif, fontSize: 17, color: T.inkSoft, marginTop: 22 } }, '还没有访谈记录'),
+      h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint, marginTop: 8 } }, '从「访谈」开始第一场对话。'),
+      h(OrnamentRule, { style: { width: 220, margin: '26px auto 0' } }),
     )
   }
   return h('div', { className: 'pw-fade' },
-    h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 } },
-      h('h2', { style: { fontFamily: T.serif, fontSize: 24, fontWeight: 600, margin: 0, color: T.ink } }, '访谈记录'),
-      h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint } }, `共 ${interviews.length} 场`),
+    h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 } },
+      h('div', null,
+        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
+      ),
+      h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, letterSpacing: '.06em' } }, `共 ${interviews.length} 场`),
     ),
+    h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
     h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
       interviews.map((item) => h('div', {
         key: item.id, className: 'pw-row',
@@ -719,9 +801,13 @@ function Settings({ config, onSave, busy, saved }) {
 
   return h('div', { className: 'pw-fade', style: { maxWidth: 780 } },
     h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 } },
-      h('h2', { style: { fontFamily: T.serif, fontSize: 24, fontWeight: 600, margin: 0, color: T.ink } }, 'Agent 设置'),
+      h('div', null,
+        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, 'Agent 设置'),
+      ),
       h(Pill, { tone: 'gold', children: `采访者 v${interviewer.version ?? ''}` }),
     ),
+    h(OrnamentRule, { style: { margin: '16px 0 22px' } }),
     h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, margin: '10px 0 26px', lineHeight: 1.8 } },
       '修改只影响新开始的访谈；已经开始的访谈会保留当时的配置快照。'),
     h('div', { style: { marginBottom: 24 } },
@@ -759,57 +845,67 @@ function Shell({ children, tab, onTab, status, version }) {
     className: 'pw-root',
     style: {
       display: 'flex', flexDirection: 'column', height: '100%', minHeight: 560,
-      background: T.paper, color: T.ink, fontFamily: T.sans,
+      color: T.ink, fontFamily: T.sans,
     },
   },
+    h('div', { className: 'pw-topline' }),
     h('header', {
       style: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: 20, padding: '20px 34px 0',
+        gap: 20, padding: '22px 34px 0',
       },
     },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 16 } },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 18 } },
         h('div', {
           style: {
-            width: 40, height: 40, borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: T.navy, color: '#F7F1E4', fontFamily: T.serif, fontSize: 18, fontWeight: 600,
-            letterSpacing: '.02em', boxShadow: '0 8px 20px -14px rgba(30,46,72,.9)',
+            width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: T.navy, color: '#F7F1E4', fontFamily: T.serif, fontSize: 19, fontWeight: 600,
+            letterSpacing: '.02em',
+            boxShadow: '0 0 0 1px rgba(168,130,76,.55), 0 0 0 5px #F9F4E9, 0 0 0 6px rgba(168,130,76,.3), 0 12px 26px -18px rgba(30,46,72,.9)',
           },
         }, 'P'),
         h('div', null,
-          h('div', { style: { fontFamily: T.serif, fontSize: 18, fontWeight: 600, letterSpacing: '.02em' } }, 'PARABLE'),
-          h('div', { style: { fontFamily: T.sans, fontSize: 11, color: T.muted, letterSpacing: '.16em', textTransform: 'uppercase', marginTop: 2 } }, '家族传承 · 预访谈工作台'),
+          h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.22em' } }, 'PARABLE'),
+          h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.muted, letterSpacing: '.2em', marginTop: 3 } }, '家族传承 · 预访谈工作台'),
         ),
       ),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-        h(Pill, { tone: status === 'ok' ? 'green' : status === 'error' ? 'neutral' : 'neutral', children: status === 'ok' ? '服务端已连接' : status === 'error' ? '服务端未响应' : '连接中' }),
+        h(Pill, { tone: status === 'ok' ? 'green' : 'neutral', children: status === 'ok' ? '服务端已连接' : status === 'error' ? '服务端未响应' : '连接中' }),
         h(Pill, { children: `插件 v${version}` }),
       ),
     ),
     h('nav', {
       style: {
-        display: 'flex', gap: 6, padding: '18px 34px 0', borderBottom: `1px solid ${T.line}`, marginTop: 14,
+        display: 'flex', gap: 4, padding: '18px 34px 0', borderBottom: `1px solid ${T.line}`, marginTop: 16,
       },
     },
       TABS.map((item) => h('button', {
         key: item.id, type: 'button', onClick: () => onTab(item.id),
         className: 'pw-btn',
         style: {
-          display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer',
           background: 'transparent', border: 'none', borderBottom: `2px solid ${tab === item.id ? T.gold : 'transparent'}`,
-          padding: '0 14px 12px', fontFamily: T.sans, fontSize: 13.5,
+          padding: '0 16px 12px', fontFamily: T.sans, fontSize: 13.5,
           fontWeight: tab === item.id ? 600 : 500, color: tab === item.id ? T.ink : T.muted,
           marginBottom: -1,
         },
       },
-        h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : T.faint, letterSpacing: '.08em' } }, item.index),
+        tab === item.id ? h('span', { className: 'pw-nav-dot' }) : null,
+        h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : T.faint, letterSpacing: '.1em' } }, item.index),
         item.label,
       )),
     ),
     h('main', {
       className: 'pw-scroll',
-      style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '26px 34px 30px', display: 'flex', flexDirection: 'column' },
+      style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '26px 34px 10px', display: 'flex', flexDirection: 'column' },
     }, children),
+    h('div', { className: 'pw-colophon' },
+      h('span', null, 'Parable'),
+      h('span', { style: { color: '#C9B993' } }, '·'),
+      h('span', null, '家族传承预访谈'),
+      h('span', { style: { color: '#C9B993' } }, '·'),
+      h('span', null, `v${version}`),
+    ),
   )
 }
 
