@@ -134,7 +134,7 @@ const CSS = `
   .pw-landing-grid, .pw-settings-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
 .pw-main::before {
-  content: '理解创始人的意愿　留存传承的依据';
+  content: '一生有所悟　故事传后人';
   position: absolute; right: 10px; top: 26px; z-index: -1;
   writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
   font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
@@ -347,11 +347,11 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
       },
     },
       h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 2.1, letterSpacing: '.12em' } },
-        '理解创始人的意愿，', h('br'), '留存传承的依据。'),
+        '一生有所悟，', h('br'), '故事传后人。'),
       h('div', {
         style: { height: 1, margin: '18px 0 14px', background: 'linear-gradient(90deg, rgba(168,130,76,.7), transparent)' },
       }),
-      h('div', { style: { fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.24em', color: 'rgba(244,238,225,.55)' } }, 'PARABLE'),
+      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.2em', color: 'rgba(244,238,225,.55)' } }, 'EVERY LIFE HOLDS A LESSON'),
     ),
     h('div', {
       style: {
@@ -360,7 +360,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     },
       h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.24em', color: T.gold, marginBottom: 16 } }, '访谈说明'),
       h('p', { style: { fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.muted, margin: '0 0 20px' } },
-        '围绕亲身经历、判断依据与传承期待，逐步澄清重要议题。'),
+        '从亲历的故事开始，理解你为什么这样选择，以及真正想留下的是什么。'),
       h('div', { style: { borderTop: `1px solid ${T.lineSoft}` } },
         [['01', '回到重要的经历'], ['02', '理解选择背后的原因'], ['03', '探索想留给下一代的东西']].map(([index, text]) =>
           h('div', {
@@ -384,7 +384,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
         h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 15.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 560 } },
-          '记录创始人的经历与判断，为后续家族宪章讨论提供依据。'),
+          '陪家族企业创始人回望走过的路，把一生积累的经验、判断与精神，留给下一代。'),
         h(OrnamentRule, { style: { margin: '32px 0 36px' } }),
         h('div', { style: { display: 'flex', gap: 18, marginBottom: 36 } },
           modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
@@ -932,7 +932,7 @@ function Shell({ children, tab, onTab, status, version }) {
         }, 'P'),
         h('div', null,
           h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.22em' } }, 'PARABLE'),
-          h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.muted, letterSpacing: '.2em', marginTop: 3 } }, '家族传承 · 预访谈工作台'),
+          h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.muted, letterSpacing: '.2em', marginTop: 3 } }, '一生的故事 · 世代的智慧'),
         ),
       ),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
@@ -968,7 +968,7 @@ function Shell({ children, tab, onTab, status, version }) {
     h('div', { className: 'pw-colophon' },
       h('span', null, 'Parable'),
       h('span', { style: { color: '#C9B993' } }, '·'),
-      h('span', null, '家族传承预访谈'),
+      h('span', null, '一生的故事，世代的智慧'),
       h('span', { style: { color: '#C9B993' } }, '·'),
       h('span', null, `v${version}`),
     ),
