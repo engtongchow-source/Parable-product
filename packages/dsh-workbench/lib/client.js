@@ -128,7 +128,7 @@ const CSS = `
   padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position: relative; isolation: isolate; }
-.pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: start; }
+.pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: stretch; }
 .pw-settings-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 @media (max-width: 1000px) {
   .pw-landing-grid, .pw-settings-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -389,7 +389,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
   },
     h('div', { style: { width: '100%', maxWidth: 1160, marginTop: 'auto', marginBottom: 'auto' } },
     h('div', { className: 'pw-landing-grid' },
-      h('div', { style: { minWidth: 0 } },
+      h('div', { style: { minWidth: 0, display: 'flex', flexDirection: 'column' } },
         h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
         h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 15.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 560 } },
@@ -426,7 +426,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
             },
           }),
         ),
-        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 } },
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 'auto', paddingTop: 24 } },
           h('span', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint } }, `模型路由：${modelLabel}`),
           h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId }) },
             busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
