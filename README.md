@@ -8,9 +8,10 @@
 parable-product/
 ├─ docs/                  需求、架构、安装、路线图、验收记录
 │  ├─ architecture.md
+│  ├─ brand.md            品牌叙事与界面文案落点
 │  ├─ install.md
 │  ├─ roadmap.md
-│  └─ reports/            P1–P4 阶段验证记录
+│  └─ reports/            P1–P4.5 阶段验证记录
 ├─ packages/
 │  └─ dsh-workbench/      DeepSeek Harness 插件（当前唯一交付形态）
 │     ├─ lib/             服务端 · 会话 · 存储 · 语料 · 客户端
@@ -23,7 +24,7 @@ parable-product/
 
 ## 现在能做什么
 
-装在 DSH 里的访谈工作台：真人/模拟访谈、语音输入与自动润色、记录与导出、采访者配置。
+装在 DSH 里的访谈工作台：真人/模拟访谈、语音输入与自动润色、记录与导出、采访者设置（只读查看）。
 
 详见 [packages/dsh-workbench/README.md](packages/dsh-workbench/README.md)。
 
