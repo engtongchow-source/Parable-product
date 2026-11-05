@@ -338,7 +338,26 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     )
   }
 
-  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 22 } },
+  const card = (children, padding = '30px 26px') => h('div', {
+    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding },
+  }, children)
+
+  const eyebrow = (text) => h('div', {
+    style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: T.gold, marginBottom: 14 },
+  }, text)
+
+  const belief = (index, title, text) => h('div', {
+    key: index,
+    style: { padding: '16px 0', borderTop: `1px solid ${T.lineSoft}` },
+  },
+    h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
+      h('span', { style: { fontFamily: T.serif, fontSize: 12.5, color: T.gold, letterSpacing: '.1em' } }, index),
+      h('span', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.inkSoft } }, title),
+    ),
+    h('div', { style: { fontFamily: T.sans, fontSize: 12.5, lineHeight: 1.9, color: T.muted, margin: '6px 0 0 26px' } }, text),
+  )
+
+  const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
     h('div', {
       style: {
         background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '34px 28px',
@@ -353,25 +372,19 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
       }),
       h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.2em', color: 'rgba(244,238,225,.55)' } }, 'EVERY LIFE HOLDS A LESSON'),
     ),
-    h('div', {
-      style: {
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '32px 26px',
-      },
-    },
-      h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.24em', color: T.gold, marginBottom: 16 } }, '访谈说明'),
-      h('p', { style: { fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.muted, margin: '0 0 20px' } },
-        '从亲历的故事开始，理解你为什么这样选择，以及真正想留下的是什么。'),
-      h('div', { style: { borderTop: `1px solid ${T.lineSoft}` } },
-        [['01', '回到重要的经历'], ['02', '理解选择背后的原因'], ['03', '探索想留给下一代的东西']].map(([index, text]) =>
-          h('div', {
-            key: index,
-            style: { display: 'flex', gap: 16, alignItems: 'baseline', padding: '18px 0', borderBottom: `1px solid ${T.lineSoft}` },
-          },
-            h('span', { style: { fontFamily: T.serif, fontSize: 12.5, color: T.gold, letterSpacing: '.1em' } }, index),
-            h('span', { style: { fontFamily: T.sans, fontSize: 15, color: T.inkSoft } }, text),
-          )),
-      ),
-    ),
+    card([
+      eyebrow('什么是 PARABLE'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: T.inkSoft, margin: '0 0 12px' } },
+        'Parable 意为寓言：不直接给出道理，让人物、选择与后果自己说话。'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: T.muted, margin: 0 } },
+        '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
+    ]),
+    card([
+      eyebrow('我们相信'),
+      belief('01', '重新发现创始人的智慧', '不是复述已有的价值观，而是从具体经历里，发现连他本人都未必总结过的判断。'),
+      belief('02', '让故事承担教化', '保留困境、犹豫与错误，不把故事压缩成「诚信、勤奋」这样的标签。'),
+      belief('03', '走向家族共同的未来', '让「为什么珍视这些原则」成为家族对话与治理的起点。'),
+    ], '26px 26px 22px'),
   )
 
   return h('div', {
