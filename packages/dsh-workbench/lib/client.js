@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 必须与 package.json / lib/index.js 的 VERSION 一致；tools/package.ps1 会在打包前校验。 */
-const CLIENT_VERSION = '0.0.66'
+const CLIENT_VERSION = '0.0.67'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -565,8 +565,6 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, onOpenImport
                 },
               }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
             ),
-            h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, paddingBottom: 24 } },
-              `记录里记为「${respondentLabel || '受访者'}」，可在记录页改名。`),
           ),
         ),
         h('div', { style: { marginBottom: 28 } },
