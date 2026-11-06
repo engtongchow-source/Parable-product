@@ -314,7 +314,7 @@ function Pill({ children, tone = 'neutral', style }) {
   return h('span', {
     style: {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: T.sans,
-      fontSize: 12.5, letterSpacing: '.02em', padding: '5px 12px', lineHeight: 1.4,
+      fontSize: 12.5, letterSpacing: '.02em', padding: '5px 12px', lineHeight: 1.4, whiteSpace: 'nowrap', flexShrink: 0,
       borderRadius: 999, border: '1px solid', ...tones[tone], ...style,
     },
   }, children)
@@ -749,11 +749,14 @@ function TraceCard({ item }) {
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
       trace.stage ? h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage }) : null,
-      trace.skill && trace.skill !== 'core_vision_sensing'
-        ? h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.muted } }, SKILL_LABEL[trace.skill] ?? trace.skill)
+      !trace.stage && trace.skill && trace.skill !== 'core_vision_sensing'
+        ? h('span', {
+          style: { fontFamily: T.sans, fontSize: 11, color: T.muted },
+        }, `方法：${SKILL_LABEL[trace.skill] ?? trace.skill}`)
         : null,
       trace.coreVisionSensing
         ? h('span', {
+          title: trace.visionAdded ? '本轮新识别或加深了愿景' : '本轮顺带更新了愿景理解',
           style: {
             fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.04em',
             color: trace.visionAdded ? T.gold : '#B9AF9C',
