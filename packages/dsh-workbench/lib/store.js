@@ -98,7 +98,7 @@ export async function readConfig(store) {
     config = {
       interviewer: {
         name: 'Parable 采访者',
-        version: bundledVersion || '2.6.4',
+        version: bundledVersion || '2.6.5.1',
         persona: bundledPersona,
         skills: bundledSkills,
         textHash: bundledHash,
