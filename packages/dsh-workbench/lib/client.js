@@ -606,7 +606,10 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
   )
 }
 
-const STAGE_TONE = { 陈述: 'neutral', 张力: 'gold', 实践: 'green' }
+const STAGE_TONE = { 经历探询: 'neutral', 张力挑战: 'gold', 实践取舍: 'green' }
+/** 旧记录里的阶段名，只做显示兼容。 */
+const STAGE_ALIAS = { 陈述: '经历探询', 张力: '张力挑战', 实践: '实践取舍' }
+const stageName = (value) => STAGE_ALIAS[value] ?? value
 const ACTION_LABEL = {
   summarize: '小结',
   switch: '收束转向',
@@ -650,7 +653,7 @@ function VisionPanel({ state, stage }) {
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, '采访者'),
-        stage ? h(Pill, { tone: STAGE_TONE[stage] ?? 'neutral', children: stage }) : null,
+        stage ? h(Pill, { tone: STAGE_TONE[stageName(stage)] ?? 'neutral', children: stageName(stage) }) : null,
         h('span', {
           style: {
             fontFamily: T.sans, fontSize: 11.5, color: T.muted, minWidth: 0,
@@ -754,7 +757,7 @@ function TraceCard({ item }) {
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
-      trace.stage ? h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage }) : null,
+      trace.stage ? h(Pill, { tone: STAGE_TONE[stageName(trace.stage)] ?? 'neutral', children: stageName(trace.stage) }) : null,
       !trace.stage && (ACTION_LABEL[trace.action] || (trace.skill && trace.skill !== 'core_vision_sensing'))
         ? h('span', {
           style: { fontFamily: T.sans, fontSize: 11, color: T.muted },

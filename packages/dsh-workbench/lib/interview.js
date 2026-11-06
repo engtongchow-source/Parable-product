@@ -53,11 +53,11 @@ function userMessage(text) {
   })
 }
 
-/** skill → 阶段：前三个技能分别对应 陈述 / 张力 / 实践。 */
+/** skill → 阶段：三个提问技能分别对应 经历探询 / 张力挑战 / 实践取舍。 */
 const SKILL_STAGE = {
-  experience_probing: '陈述',
-  contradiction_testing: '张力',
-  rule_formulation: '实践',
+  experience_probing: '经历探询',
+  contradiction_testing: '张力挑战',
+  rule_formulation: '实践取舍',
 }
 
 /**
