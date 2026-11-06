@@ -17,7 +17,7 @@
 
 ## 安装
 
-见 [docs/install.md](docs/install.md)。一句话版本：在 DSH profile 里加一条 `link:` 依赖和一个 bundle 条目，`pnpm install`，重启 DSH。
+见仓库的 `docs/install.md`（压缩包里是同内容的 `INSTALL.md`）。一句话版本：解压后双击 `install.cmd`（或执行 `dsh plugin --profile desktop add link:<目录>`），重启 DSH。
 
 ## 开发
 
@@ -30,7 +30,13 @@ lib/store.js      本地存储（$DSH_HOME/parable，原子写）
 lib/corpus.js     Jobs 语料加载与关键词检索
 lib/client.js     客户端插件：工作台三页与侧栏图标
 prompts/          2.6.5 人设与方法文本，首次运行据此初始化配置
-scripts/          安装到 profile 的小工具
+scripts/          install.cmd：装进 DSH profile 的入口
+```
+
+打包分发件（zip 内含 `install.cmd` 与 `INSTALL.md`）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\package.ps1
 ```
 
 独立调试（不装进 DSH profile）：

@@ -1,5 +1,13 @@
 # 变更记录
 
+## 0.0.57 — 2026-11-06
+
+- 安装收敛为一条命令：`dsh plugin --profile desktop add link:<目录>` 会同时写 `dependencies` 与 `dsh.profile.bundles`，不再手改 profile 的 `package.json`。
+- 新增 `scripts/install.cmd`：双击安装，自动定位 DSH 启动器（`DSH_CLI_PATH`、PATH、常见安装目录），找不到时提示传参。
+- 删除 `scripts/install.mjs`：与 `install.cmd` 重复，且引导用户手改 JSON 与执行 `pnpm install`。
+- 新增 `tools/package.ps1`：打包时把 `docs/install.md` 复制为 zip 内 `INSTALL.md`，安装说明单一来源，不再出现压缩包里的过期版本。
+- 安装文档重写：2 步安装、升级、卸载各一条命令，补 `/parable-api/ping` 版本校验。
+
 ## 0.0.56 — 2026-11-06
 
 - 修复卡片重复显示「愿景察觉」：当本轮主要 skill 就是核心愿景察觉时，只保留右侧状态标记，不再重复技能名。
