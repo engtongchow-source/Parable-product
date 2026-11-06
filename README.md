@@ -15,7 +15,7 @@ parable-product/
 ├─ packages/
 │  └─ dsh-workbench/      DeepSeek Harness 插件（当前唯一交付形态）
 │     ├─ lib/             服务端 · 会话 · 存储 · 语料 · 客户端
-│     ├─ prompts/         采访者 2.6.7.1 人设与方法（产品资产的代码侧来源）
+│     ├─ prompts/         采访者 2.6.8 人设与方法（产品资产的代码侧来源）
 │     ├─ scripts/         安装到 DSH profile 的小工具
 │     └─ package.json     dsh.bundle.patch / dsh.client
 ├─ domain/                领域模块（愿景上下文、证据校验）—— 从插件与网站抽取的共享实现
