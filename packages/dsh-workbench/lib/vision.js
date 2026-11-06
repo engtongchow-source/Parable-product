@@ -377,6 +377,7 @@ export const VISION_CONTRACT = [
   '- tension 只在存在真实张力时填写，写「什么新信息会改变这条理解」；不确定就留空，不猜测。',
   '- 没有变化的愿景不写进 changes；本轮无新增或修改时 changes 可以是空数组。',
   '- 固定取值：status 取 pending / discussing / clear / paused / withdrawn；kind 取 explicit 或 hypothesis；impact 取所列六个之一；action 取所列八个之一。不要自造取值。',
+  '- 一次写定：正文只写一版，不反复重写措辞；选题最多比较两个候选，选定一个就写，不再回头换。',
   '- 正文与标记互不影响：承接、解释与追问照常写，不要为了标记压缩正文。',
   '- 正文里不要出现标记、字段名或阶段编号。',
 ].join('\n')
@@ -385,7 +386,7 @@ export const VISION_CONTRACT = [
 export const VISION_REMINDER = [
   '（本轮格式要求，优先于其他约定：先扫一眼其他愿景有没有被这段回答明确涉及，再输出一行',
   '<!--PARABLE-VISION {"changes":[…],"relation":{…},"focus":{"id":"…","action":"…","purpose":"…"},"thinking":"…"}-->',
-  '然后空一行写正文；标记会被服务端删除。没有涉及就不写。）',
+  '然后空一行写正文；标记会被服务端删除。没有涉及就不写。正文一次写定，不反复改写。）',
 ].join('\n')
 
 const PATTERNS = [
