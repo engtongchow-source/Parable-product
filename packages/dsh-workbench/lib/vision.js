@@ -19,9 +19,6 @@ const KINDS = ['explicit', 'hypothesis']
 const IMPACTS = ['adds', 'changes', 'clarifies', 'no_change', 'new_vision', 'pause']
 const ACTIONS = ['core_vision', 'experience', 'major_question', 'rule', 'switch', 'clarify', 'pause', 'end']
 
-/** 树的上限：只做记录与提示，不拦截输出。 */
-const TREE = { depth: 3, facets: 4, nodes: 12, nodeText: 120, claimText: 80 }
-
 /** skill 由 action 推出，阶段再由 skill 推出；三处保持一致。 */
 export const ACTION_SKILL = {
   core_vision: 'core_vision_sensing',
@@ -66,13 +63,12 @@ function normalizeUnderstanding(entry, known, visionId) {
     id,
     text,
     kind: KINDS.includes(entry?.kind) ? entry.kind : 'hypothesis',
-    parent: clean(entry?.parent, 60),
     sources,
     ...(dropped ? { droppedSources: dropped } : {}),
   }
 }
 
-/** 合并两个理解列表：同 id 覆盖文本，新 id 追加，旧 id 不删；未给 parent 时保留原挂点。 */
+/** 合并两个理解列表：同 id 覆盖文本，新 id 追加，旧 id 不删。 */
 function mergeUnderstanding(current, incoming, known, visionId, problems) {
   const next = list(current).map((item) => ({ ...item }))
   for (const raw of list(incoming)) {
@@ -83,49 +79,9 @@ function mergeUnderstanding(current, incoming, known, visionId, problems) {
     }
     const index = next.findIndex((item) => item.id === entry.id)
     if (index === -1) next.push(entry)
-    else next[index] = { ...next[index], ...entry, parent: entry.parent || next[index].parent || '' }
+    else next[index] = entry
   }
   return next
-}
-
-/**
- * 校验并修正树结构：父节点必须存在、深度 ≤3、顶层方面 ≤4、节点 ≤12。
- * 只记录问题并做最小修复（悬空 parent 归为顶层），不拒绝本轮输出。
- * @param {any} vision
- * @param {string[]} problems
- */
-function validateTree(vision, problems) {
-  const nodes = list(vision.understanding)
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  for (const node of nodes) {
-    if (node.parent && !byId.has(node.parent)) {
-      problems.push(`父节点不存在，已归为顶层：${node.id}`)
-      node.parent = ''
-    }
-    if (node.text.length > TREE.nodeText) problems.push(`理解超过 ${TREE.nodeText} 字：${node.id}`)
-  }
-  const roots = nodes.filter((node) => !node.parent)
-  if (roots.length > TREE.facets) problems.push(`顶层方面超过 ${TREE.facets} 个：${vision.id}`)
-  if (nodes.length > TREE.nodes) problems.push(`节点超过 ${TREE.nodes} 个：${vision.id}`)
-  for (const node of nodes) {
-    let depth = 1
-    let cursor = node
-    const seen = new Set([node.id])
-    while (cursor?.parent) {
-      if (seen.has(cursor.parent)) {
-        problems.push(`父节点成环，已归为顶层：${node.id}`)
-        node.parent = ''
-        break
-      }
-      seen.add(cursor.parent)
-      cursor = byId.get(cursor.parent)
-      depth += 1
-      if (depth > TREE.depth) {
-        problems.push(`层级超过 ${TREE.depth} 层：${node.id}`)
-        break
-      }
-    }
-  }
 }
 
 /**
@@ -163,7 +119,6 @@ export function applyVisionDelta(previous, delta, context) {
       vision = {
         id: clean(patch.id, 60) || `v_${state.visions.length + 1}`,
         keyword,
-        claim: clean(patch.claim, TREE.claimText),
         status: 'pending',
         understanding: [],
         tension: '',
@@ -180,13 +135,6 @@ export function applyVisionDelta(previous, delta, context) {
     if (patch.keyword && patch.keyword !== vision.keyword && vision.history.length === 0) {
       vision.keyword = clean(patch.keyword, 8)
     }
-    if (typeof patch.claim === 'string' && patch.claim.trim()) {
-      const claim = clean(patch.claim, TREE.claimText)
-      if (claim !== vision.claim) {
-        vision.claim = claim
-        changed.push(vision.id)
-      }
-    }
     if (STATUSES.includes(patch.status)) vision.status = patch.status
     if (Array.isArray(patch.understanding)) {
       const before = JSON.stringify(vision.understanding)
@@ -196,34 +144,6 @@ export function applyVisionDelta(previous, delta, context) {
         changed.push(vision.id)
       }
     }
-
-    // 并入：节点自身带 mergeInto 指向同愿景内的目标；子孙挂到目标下，自身移除，留一条 history。
-    let merged = false
-    for (const raw of list(patch.understanding)) {
-      const mergeInto = clean(raw?.mergeInto, 60)
-      if (!mergeInto) continue
-      const sourceId = clean(raw?.id, 60)
-      const source = list(vision.understanding).find((item) => item.id === sourceId)
-      const target = list(vision.understanding).find((item) => item.id === mergeInto)
-      if (!source || !target || source.id === target.id) {
-        problems.push(`并入目标不存在：${mergeInto}`)
-        continue
-      }
-      vision.understanding = vision.understanding
-        .filter((item) => item.id !== source.id)
-        .map((item) => (item.parent === source.id ? { ...item, parent: target.id } : item))
-      vision.history = list(vision.history)
-      vision.history.push({
-        at: context.at,
-        messageId: context.messageId,
-        change: 'merged',
-        basis: clean(patch.basis, 240),
-        reason: clean(patch.reason, 240) || `${source.id} 并入 ${target.id}`,
-      })
-      changed.push(vision.id)
-      merged = true
-    }
-
     if (typeof patch.tension === 'string') vision.tension = clean(patch.tension, 300)
     for (const field of ['openQuestions', 'resolvedQuestions']) {
       if (!Array.isArray(patch[field])) continue
@@ -237,11 +157,9 @@ export function applyVisionDelta(previous, delta, context) {
       }
     }
 
-    validateTree(vision, problems)
-
     const basis = clean(patch.basis, 240)
     const reason = clean(patch.reason, 240)
-    if ((basis || reason) && !merged) {
+    if (basis || reason) {
       vision.history = list(vision.history)
       vision.history.push({
         at: context.at,
@@ -288,13 +206,7 @@ export function checkVisionState(state, known) {
   for (const vision of list(state.visions)) {
     if (!vision?.id) problems.push('愿景缺少 id')
     if (!vision?.keyword) problems.push(`愿景缺少 keyword（${vision?.id ?? '?'}）`)
-    if (!vision?.claim) problems.push(`愿景缺少 claim（${vision?.id ?? '?'}）`)
-    const nodes = list(vision?.understanding)
-    const ids = new Set(nodes.map((node) => node?.id))
-    if (nodes.filter((node) => !node?.parent).length > TREE.facets) problems.push(`顶层方面超过 ${TREE.facets} 个（${vision?.id}）`)
-    if (nodes.length > TREE.nodes) problems.push(`节点超过 ${TREE.nodes} 个（${vision?.id}）`)
-    for (const entry of nodes) {
-      if (entry?.parent && !ids.has(entry.parent)) problems.push(`父节点不存在：${entry?.id}`)
+    for (const entry of list(vision?.understanding)) {
       for (const id of list(entry?.sources)) if (!known.has(id)) problems.push(`来源不存在：${id}`)
     }
   }
@@ -327,11 +239,9 @@ export function visionContextText(state) {
         active: {
           id: active.id,
           keyword: active.keyword,
-          claim: active.claim || '',
           status: active.status,
           understanding: list(active.understanding).map((entry) => ({
             id: entry.id,
-            parent: entry.parent || '',
             text: entry.text,
             kind: entry.kind,
             sources: list(entry.sources),
@@ -346,7 +256,6 @@ export function visionContextText(state) {
       .map((item) => ({
         id: item.id,
         keyword: item.keyword,
-        claim: item.claim || '',
         status: item.status,
         understandingCount: list(item.understanding).length,
         tension: item.tension || '',
@@ -362,15 +271,11 @@ export const VISION_CONTRACT = [
   '# 本轮输出格式（与上文冲突时以本节为准；标记会被服务端删除，受访者看不到）',
   '',
   '先输出一行内部标记，空一行，再写正文：',
-  '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","claim":"一句 30–60 字的主张：他要留下什么。","status":"discussing","understanding":[{"id":"u1","parent":"","text":"顶层方面（120字内）","kind":"hypothesis","sources":["消息ID"]},{"id":"u2","parent":"u1","text":"挂在 u1 下的细节或例子","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改","mergeInto":""}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|core_vision|switch|clarify|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
+  '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|core_vision|switch|clarify|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
   '',
   '规则：',
   '- 先快速扫视其他愿景：这段回答明确涉及哪条，就更新那条；没有涉及就不写，不必逐条检查。',
   '- 首轮建立 1 到 5 条传承愿景，只有一条也正常；之后基本不新增，只有受访者主动提出与既有愿景相对独立的重要关切时，才新增一条并带 keyword。',
-  '- 每条愿景必须有 claim：一句 30 到 60 字的主张，说清他要留下什么；新建时就要给，修订时同步更新。',
-  '- 理解是树：顶层方面 parent 留空，细节用 parent 指向父节点；顶层方面 1 到 4 个，最多 3 层，单愿景节点不超过 12 个。',
-  '- 新信息先找挂点：能挂到已有方面下就挂；例子、事件、条件不占顶层；找不到落点才新增方面。',
-  '- 每轮结构操作上限：新增 1 个节点、改写 4 个、并入 2 个；并入用 mergeInto 指向同愿景内的目标节点。',
   '- keyword 是 2 到 8 个字的日常说法（如「专注」「技术观」「怎么带人」），要让人一眼看懂；不要自造生僻缩写或四字黑话（反例：「案例与重吵」）。',
   '- 理解随身可改：有新依据就更新同一条 understanding 的 text，并在 basis 里写依据、reason 里写为什么改；不要为了保留旧说法另建条目。',
   '- sources 填这条理解依据的受访者消息 ID（正文里「受访者消息ID：」之后的那段），可以多条；没有单一出处可以留空，但理解本身要能从对话里成立。',
