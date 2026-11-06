@@ -11,10 +11,10 @@ parable-product/
 │  ├─ brand.md            品牌叙事与界面文案落点
 │  ├─ install.md
 │  ├─ roadmap.md
-│  └─ reports/            P1–P4.5 阶段验证记录
+│  └─ reports/            P1–P5.5 阶段验证记录
 ├─ packages/
 │  └─ dsh-workbench/      DeepSeek Harness 插件（当前唯一交付形态）
-│     ├─ lib/             服务端 · 会话 · 存储 · 语料 · 客户端
+│     ├─ lib/             服务端 · 会话 · 存储 · 语料 · 导入 · 客户端
 │     ├─ prompts/         采访者 2.6.5 人设与方法（产品资产的代码侧来源）
 │     ├─ scripts/         安装到 DSH profile 的小工具
 │     └─ package.json     dsh.bundle.patch / dsh.client
@@ -25,6 +25,8 @@ parable-product/
 ## 现在能做什么
 
 装在 DSH 里的访谈工作台：真人/模拟访谈、语音输入与自动润色、记录与导出、采访者设置（只读查看）。
+
+记录页支持文件夹分组与筛选，每份纪要可生成三档总结（整体梳理 / 受访者要点 / 采访者复盘）；已有的 Word（`.docx`）或文本纪要可以直接导入。
 
 详见 [packages/dsh-workbench/README.md](packages/dsh-workbench/README.md)。
 

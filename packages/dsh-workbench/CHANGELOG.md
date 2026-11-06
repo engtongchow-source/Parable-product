@@ -1,5 +1,16 @@
 # 变更记录
 
+## 0.0.58 — 2026-11-06
+
+- 记录页加入文件夹：左侧文件夹栏（全部 / 未分类 / 各文件夹），可新建、删除（里面的纪要自动移回未分类）；右侧按文件夹 + 受访者两个维度筛选，每行可直接把纪要移到别的文件夹。
+- 每份纪要的展示页顶部加入「纪要总结」：三档口径——整体梳理（默认）、受访者要点、采访者复盘；手动生成、可换口径重做，随记录保存并写进 Markdown 导出。
+- 新增导入：支持 Word（`.docx`）与纯文本（`.txt` / `.md`）。服务端自己解 zip 取 `word/document.xml`，不引入第三方包；按「问：/答：」「采访者：/受访者：」「Q:/A:」「主持人：/嘉宾：」拆成逐轮，认不出说话人时整篇作为一份原始纪要。导入前先回预览（说话人、轮数、前几段），再补名称 / 受访者 / 文件夹。
+- 导入的纪要是只读的：不再生成问答（`answer` / `step` / `simulate` 返回 409），但可以总结、移动文件夹、导出。
+- 数据模型：访谈记录新增 `folder` / `respondentName` / `source` / `summary` 四个字段，新增 `$DSH_HOME/parable/folders.json`；老记录不需要迁移，缺字段按未分类处理。
+- 新增接口：`POST /folders`、`DELETE /folders/:id`、`POST /import/document`、`POST /interviews/:id/meta`、`POST /interviews/:id/summary`；`/state` 一并返回 `folders`。
+- 记录页与纪要页的导出补上受访者、来源与总结。
+- 版本对齐提示：服务端进程仍是旧版本时，界面会提示「完全退出 DSH 再打开」；导入接口返回 404 时给出同样的说明。
+
 ## 0.0.57 — 2026-11-06
 
 - 安装收敛为一条命令：`dsh plugin --profile desktop add link:<目录>` 会同时写 `dependencies` 与 `dsh.profile.bundles`，不再手改 profile 的 `package.json`。
