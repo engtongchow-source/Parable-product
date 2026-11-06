@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 必须与 package.json / lib/index.js 的 VERSION 一致；tools/package.ps1 会在打包前校验。 */
-const CLIENT_VERSION = '0.0.67'
+const CLIENT_VERSION = '0.0.68'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -540,8 +540,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, onOpenImport
         h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 15.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 560 } },
           '陪家族企业创始人回望走过的路，把一生积累的经验、判断与精神，留给下一代。'),
-        h(OrnamentRule, { style: { margin: '32px 0 36px' } }),
-        h('div', { style: { display: 'flex', gap: 18, marginBottom: 36 } },
+        h(OrnamentRule, { style: { margin: '20px 0 24px' } }),
+        h('div', { style: { display: 'flex', gap: 18, marginBottom: 30 } },
           modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
           modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
         ),
