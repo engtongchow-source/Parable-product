@@ -84,7 +84,7 @@ export async function readConfig(store) {
     config = {
       interviewer: {
         name: 'Parable 采访者',
-        version: '2.6.4.1',
+        version: '2.6.4',
         persona: await readPrompt('interviewer.md'),
         skills: await readPrompt('skills.md'),
       },
