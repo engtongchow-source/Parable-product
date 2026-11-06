@@ -42,11 +42,6 @@ DSH 的 `ctx.systemPrompt.section()` 是全局的，`complete: true` 会替换�
 | POST | `/parable-api/interviews/:id/simulate` | 模拟受访者生成回答 |
 | POST | `/parable-api/interviews/:id/finish` | 结束访谈 |
 | GET | `/parable-api/interviews/:id/export?format=md\|json` | 导出 |
-| POST | `/parable-api/interviews/:id/meta` | 改文件夹 / 受访者 / 标题 |
-| POST | `/parable-api/interviews/:id/summary` | 生成纪要总结（三档口径） |
-| POST | `/parable-api/folders` | 新建文件夹 |
-| DELETE | `/parable-api/folders/:id` | 删除文件夹（里面的纪要移回未分类） |
-| POST | `/parable-api/import/document` | 解析导入的 .docx / 文本，返回预览 |
 | POST | `/parable-api/polish` | 口语转写润色 |
 
 除 `ping` 外，请求先过 DSH 的连接校验（`ctx.get('connection').requestRejection`），经隧道或反代暴露时不会变成匿名接口。
@@ -56,19 +51,9 @@ DSH 的 `ctx.systemPrompt.section()` 是全局的，`complete: true` 会替换�
 ```text
 $DSH_HOME/parable/
 ├─ config.json              采访者与受访者配置（含版本快照来源）
-├─ folders.json             记录页文件夹（id、名称、创建时间）
-├─ interviews/<id>.json     每场访谈：标题、模式、状态、配置快照、消息、文件夹、总结
+├─ interviews/<id>.json     每场访谈：标题、模式、状态、配置快照、消息
 └─ jobs/0.7.0/              Jobs 语料（可选覆盖；缺省用插件自带的 jobs/0.7.0）
 ```
-
-访谈记录里与记录页相关的字段：
-
-| 字段 | 含义 |
-|---|---|
-| `folder` | 所属文件夹 id；空串表示未分类 |
-| `respondentName` | 记录页筛选用；模拟访谈取快照，导入时由用户填 |
-| `source` | `interview`（现场问答）或 `import`（导入的纪要，只读） |
-| `summary` | `{ text, mode, at, messages }`，最近一次生成的纪要总结 |
 
 语料查找顺序：先 `$DSH_HOME/parable/jobs/<版本>`，没有再退回 `packages/dsh-workbench/jobs/<版本>`。
 
