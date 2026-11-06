@@ -9,7 +9,6 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import {
-  appendMessage,
   createInterview,
   listInterviews,
   openStore,
@@ -20,12 +19,12 @@ import {
   writeConfig,
   writeInterview,
 } from './store.js'
-import { polishText, releaseAgent, runInterviewerTurn, runRespondentTurn } from './interview.js'
+import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, withInterviewLock } from './interview.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.62'
+export const VERSION = '0.0.63'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
@@ -192,10 +191,8 @@ export function apply(ctx) {
 
         if (action === 'answer') {
           const body = await readBody(req)
-          if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
-          appendMessage(interview, 'respondent', body?.content)
-          await writeInterview(root, interview)
-          reply(res, 200, interview)
+          const updated = await appendAnswer(root, interview.id, body?.content)
+          reply(res, 200, updated)
           return
         }
 
@@ -212,11 +209,16 @@ export function apply(ctx) {
         }
 
         if (action === 'finish') {
-          interview.status = 'ended'
-          interview.endedAt = new Date().toISOString()
-          await writeInterview(root, interview)
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.status = 'ended'
+            fresh.endedAt = new Date().toISOString()
+            await writeInterview(root, fresh)
+            return fresh
+          })
           releaseAgent(interview.id)
-          reply(res, 200, summarize(interview))
+          reply(res, 200, summarize(updated))
           return
         }
 

@@ -283,8 +283,35 @@ async function runTurn(ctx, agent, input) {
 async function serialize(id, task) {
   const previous = locks.get(id) ?? Promise.resolve()
   const job = previous.then(task)
-  locks.set(id, job.catch(() => {}))
+  const settled = job.catch(() => {})
+  locks.set(id, settled)
+  settled.finally(() => {
+    if (locks.get(id) === settled) locks.delete(id)
+  })
   return job
+}
+
+/** 在访谈的串行锁内执行一次读改写；供路由层复用。 */
+export async function withInterviewLock(id, task) {
+  return serialize(id, task)
+}
+
+/**
+ * 人工回答：锁内重新读盘、追加受访者消息并落盘。
+ * 与采访者生成共用同一把锁，避免生成期间写入的回答被覆盖。
+ * @param {any} store
+ * @param {string} id
+ * @param {string} content
+ */
+export async function appendAnswer(store, id, content) {
+  return serialize(id, async () => {
+    const interview = await readInterview(store, id)
+    if (!interview) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+    if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
+    appendMessage(interview, 'respondent', content ?? '')
+    await writeInterview(store, interview)
+    return interview
+  })
 }
 
 /**
@@ -296,7 +323,9 @@ async function serialize(id, task) {
 export async function runInterviewerTurn(ctx, store, interview) {
   return serialize(interview.id, async () => {
     // 并发或重试时重新读盘：以最新消息为准，避免基于过期快照重复生成。
-    interview = (await readInterview(store, interview.id)) ?? interview
+    const latest = await readInterview(store, interview.id)
+    if (!latest) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+    interview = latest
     if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
     const last = interview.messages.at(-1)
     if (!last || last.actor !== 'respondent') return interview
@@ -421,7 +450,9 @@ async function respondentCorpus(store, respondent) {
 export async function runRespondentTurn(ctx, store, interview) {
   return serialize(interview.id, async () => {
     // 并发或重试时重新读盘：以最新消息为准，避免同一条问题被答两次。
-    interview = (await readInterview(store, interview.id)) ?? interview
+    const latest = await readInterview(store, interview.id)
+    if (!latest) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+    interview = latest
     if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
     const respondent = interview.snapshot?.respondent
     if (!respondent) throw Object.assign(new Error('这场访谈没有配置模拟受访者'), { statusCode: 409 })
