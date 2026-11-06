@@ -1456,7 +1456,11 @@ function WorkbenchPage() {
     return () => clearTimeout(timer)
   }, [notice])
 
+  // 同步锁：同一 tick 内的重复点击不会各自发起请求（setBusy 是异步的，拦不住连点）。
+  const inFlightRef = useRef(false)
   const guard = async (fn) => {
+    if (inFlightRef.current) return
+    inFlightRef.current = true
     setError(''); setNotice('')
     setBusy(true)
     try {
@@ -1471,6 +1475,7 @@ function WorkbenchPage() {
         setError(String(err.message || err))
       }
     } finally {
+      inFlightRef.current = false
       setBusy(false)
     }
   }

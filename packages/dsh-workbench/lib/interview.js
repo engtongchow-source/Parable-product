@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { appendFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { appendMessage, readConfig, writeInterview } from './store.js'
+import { appendMessage, readConfig, readInterview, writeInterview } from './store.js'
 import {
   ACTION_SKILL,
   applyVisionDelta,
@@ -294,11 +294,13 @@ async function serialize(id, task) {
  * @param {any} interview
  */
 export async function runInterviewerTurn(ctx, store, interview) {
-  if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
-  const last = interview.messages.at(-1)
-  if (!last || last.actor !== 'respondent') throw Object.assign(new Error('还没有新的回答可以回应'), { statusCode: 409 })
-
   return serialize(interview.id, async () => {
+    // 并发或重试时重新读盘：以最新消息为准，避免基于过期快照重复生成。
+    interview = (await readInterview(store, interview.id)) ?? interview
+    if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
+    const last = interview.messages.at(-1)
+    if (!last || last.actor !== 'respondent') return interview
+
     const role = composeInterviewerPrompt(interview.snapshot.interviewer)
     const previous = restoreVisionState(interview.messages)
     const known = new Set(
@@ -417,13 +419,15 @@ async function respondentCorpus(store, respondent) {
  * @param {any} interview
  */
 export async function runRespondentTurn(ctx, store, interview) {
-  if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
-  const respondent = interview.snapshot?.respondent
-  if (!respondent) throw Object.assign(new Error('这场访谈没有配置模拟受访者'), { statusCode: 409 })
-  const last = interview.messages.at(-1)
-  if (!last || last.actor !== 'interviewer') throw Object.assign(new Error('请先让采访者提问'), { statusCode: 409 })
-
   return serialize(interview.id, async () => {
+    // 并发或重试时重新读盘：以最新消息为准，避免同一条问题被答两次。
+    interview = (await readInterview(store, interview.id)) ?? interview
+    if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
+    const respondent = interview.snapshot?.respondent
+    if (!respondent) throw Object.assign(new Error('这场访谈没有配置模拟受访者'), { statusCode: 409 })
+    const last = interview.messages.at(-1)
+    if (!last || last.actor !== 'interviewer') return interview
+
     // 老访谈快照里没有 corpus：按 id 从配置补回，避免受访者丢人设与语料。
     if (!respondent.corpus) {
       const config = await readConfig(store)
