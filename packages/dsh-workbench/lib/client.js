@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 必须与 package.json / lib/index.js 的 VERSION 一致；tools/package.ps1 会在打包前校验。 */
-const CLIENT_VERSION = '0.0.68'
+const CLIENT_VERSION = '0.0.69'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -521,12 +521,14 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, onOpenImport
       h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
         '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
     ),
-    card([
-      eyebrow('我们期待'),
-      belief('01', '重新发现创始人的智慧', '从具体经历里，发现传承愿景的本质。'),
-      belief('02', '让故事承担教化', '保留困境、犹豫与教训，不把故事标签化。'),
-      belief('03', '走向家族共同的未来', '让「为什么珍视这些原则」成为家族对话与治理的起点。'),
-    ], '26px 26px 22px'),
+    // 右栏随左栏一起被拉伸；模拟模式左栏更高时，把下方这张卡推到栏底。
+    h('div', { style: { marginTop: 'auto' } },
+      card([
+        eyebrow('我们期待'),
+        belief('01', '重新发现创始人的智慧', '从具体经历里，发现传承愿景的本质。'),
+        belief('02', '让故事承担教化', '保留困境、犹豫与教训，不把故事标签化。'),
+        belief('03', '走向家族共同的未来', '让「为什么珍视这些原则」成为家族对话与治理的起点。'),
+      ], '26px 26px 22px')),
   )
 
   return h('div', {
