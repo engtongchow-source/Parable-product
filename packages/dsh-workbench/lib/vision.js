@@ -274,7 +274,7 @@ export const VISION_CONTRACT = [
   '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|core_vision|switch|clarify|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
   '',
   '规则：',
-  '- 写 changes 之前先做一次快速扫视：这段回答有没有改变**其他**愿景的含义、优先级、适用条件或反例？扫视是必须的动作；扫视结果不作强制要求——没有影响就不写，确有影响就更新那一条，即使本轮不聚焦它。',
+  '- 先快速扫视其他愿景：这段回答明确涉及哪条，就更新那条；没有涉及就不写，不必逐条检查。',
   '- 首轮建立 2 到 5 条传承愿景；之后基本不新增，只有受访者主动提出与既有愿景相对独立的重要关切时，才新增一条并带 keyword。',
   '- keyword 是 2 到 8 个字的日常说法（如「专注」「技术观」「怎么带人」），要让人一眼看懂；不要自造生僻缩写或四字黑话（反例：「案例与重吵」）。',
   '- 理解随身可改：有新依据就更新同一条 understanding 的 text，并在 basis 里写依据、reason 里写为什么改；不要为了保留旧说法另建条目。',
@@ -287,9 +287,9 @@ export const VISION_CONTRACT = [
 
 /** 非首轮的提醒：保留最小骨架，避免模型忘记字段。 */
 export const VISION_REMINDER = [
-  '（本轮格式要求，优先于其他约定：先扫一遍其他愿景有无被这段回答改变，再输出一行',
+  '（本轮格式要求，优先于其他约定：先扫一眼其他愿景有没有被这段回答明确涉及，再输出一行',
   '<!--PARABLE-VISION {"changes":[…],"relation":{…},"focus":{"id":"…","action":"…","purpose":"…"},"thinking":"…"}-->',
-  '然后空一行写正文；标记会被服务端删除。扫视是动作，不要求一定有改动。）',
+  '然后空一行写正文；标记会被服务端删除。没有涉及就不写。）',
 ].join('\n')
 
 const PATTERNS = [
