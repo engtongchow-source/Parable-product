@@ -700,15 +700,45 @@ function VisionPanel({ state, stage }) {
               ),
               isOpen
                 ? h('div', { style: { padding: '0 0 10px 14px' } },
+                  vision.claim
+                    ? h('div', {
+                      style: {
+                        borderLeft: `2px solid ${T.gold}`, paddingLeft: 8, marginBottom: 8,
+                        fontFamily: T.serif, fontSize: 12.5, lineHeight: 1.85, color: T.ink,
+                      },
+                    }, vision.claim)
+                    : null,
                   vision.tension
                     ? h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, lineHeight: 1.7, marginBottom: 8 } }, `张力：${vision.tension}`)
                     : null,
                   count
-                    ? (vision.understanding ?? []).map((entry) => h('div', { key: entry.id, style: { marginBottom: 8 } },
-                      h('div', { style: { fontFamily: T.sans, fontSize: 11.5, lineHeight: 1.75, color: T.inkSoft } }, entry.text),
-                      h('div', { style: { fontFamily: T.sans, fontSize: 10, color: T.faint, marginTop: 3 } },
-                        `来源 ${(entry.sources ?? []).length} 条 · ${entry.kind === 'explicit' ? '他明确说过' : '采访者推断'}`),
-                    ))
+                    ? (() => {
+                      const nodes = vision.understanding ?? []
+                      const childrenOf = (parentId) => nodes.filter((node) => (node.parent || '') === parentId)
+                      const ordered = []
+                      const walk = (parentId, depth) => {
+                        for (const node of childrenOf(parentId)) {
+                          ordered.push({ node, depth })
+                          walk(node.id, depth + 1)
+                        }
+                      }
+                      walk('', 0)
+                      const shown = new Set(ordered.map((item) => item.node.id))
+                      for (const node of nodes) if (!shown.has(node.id)) ordered.push({ node, depth: 0 })
+                      return ordered.map(({ node: entry, depth }) => h('div', {
+                        key: entry.id,
+                        style: { marginBottom: 8, paddingLeft: depth * 14 },
+                      },
+                        h('div', {
+                          style: {
+                            fontFamily: T.sans, fontSize: depth ? 11 : 11.5, lineHeight: 1.75,
+                            color: depth ? T.muted : T.inkSoft,
+                          },
+                        }, depth ? `· ${entry.text}` : entry.text),
+                        h('div', { style: { fontFamily: T.sans, fontSize: 10, color: T.faint, marginTop: 3 } },
+                          `来源 ${(entry.sources ?? []).length} 条 · ${entry.kind === 'explicit' ? '他明确说过' : '采访者推断'}`),
+                      ))
+                    })()
                     : h('div', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, '还没有成形理解。'),
                 )
                 : null,
