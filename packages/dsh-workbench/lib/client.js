@@ -613,7 +613,7 @@ const SKILL_LABEL = {
   contradiction_testing: '张力检验',
   rule_formulation: '规则探索',
   switch: '收束转向',
-  clarify: '澄清',
+  clarify: '澄清', // 仅为旧记录显示；action 已取消，新对话不会再产生
   pause: '暂停',
   end: '结束',
 }
