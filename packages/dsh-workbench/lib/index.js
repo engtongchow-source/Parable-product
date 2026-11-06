@@ -31,7 +31,7 @@ import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.65'
+export const VERSION = '0.0.66'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
@@ -276,13 +276,18 @@ export function apply(ctx) {
         if (action === 'meta') {
           const body = await readBody(req)
           const folders = await readFolders(root)
-          if (typeof body?.folder === 'string') interview.folder = pickFolder(folders, body.folder)
-          if (typeof body?.respondentName === 'string') {
-            interview.respondentName = body.respondentName.replace(/\s+/g, ' ').trim().slice(0, 40)
-          }
-          if (typeof body?.title === 'string' && body.title.trim()) interview.title = body.title.trim().slice(0, 120)
-          await writeInterview(root, interview)
-          reply(res, 200, interview)
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            if (typeof body?.folder === 'string') fresh.folder = pickFolder(folders, body.folder)
+            if (typeof body?.respondentName === 'string') {
+              fresh.respondentName = body.respondentName.replace(/\s+/g, ' ').trim().slice(0, 40)
+            }
+            if (typeof body?.title === 'string' && body.title.trim()) fresh.title = body.title.trim().slice(0, 120)
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, updated)
           return
         }
 

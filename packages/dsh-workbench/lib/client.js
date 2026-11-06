@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 必须与 package.json / lib/index.js 的 VERSION 一致；tools/package.ps1 会在打包前校验。 */
-const CLIENT_VERSION = '0.0.65'
+const CLIENT_VERSION = '0.0.66'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -445,12 +445,11 @@ const fmtTime = (iso) => {
  * 访谈空间
  * ------------------------------------------------------------------ */
 
-function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = [], onOpenImport }) {
+function InterviewLanding({ onStart, busy, modelLabel, respondents, onOpenImport }) {
   const [title, setTitle] = useState('')
   const [mode, setMode] = useState('human')
   const [respondentId, setRespondentId] = useState(respondents[0]?.id ?? '')
-  const [folderId, setFolderId] = useState('')
-  const [respondentName, setRespondentName] = useState('')
+  const respondentLabel = respondents.find((item) => item.id === respondentId)?.name ?? ''
 
   const modeCard = (value, index, name, desc, disabled) => {
     const active = mode === value
@@ -566,6 +565,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = []
                 },
               }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
             ),
+            h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, paddingBottom: 24 } },
+              `记录里记为「${respondentLabel || '受访者'}」，可在记录页改名。`),
           ),
         ),
         h('div', { style: { marginBottom: 28 } },
@@ -581,35 +582,17 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = []
             },
           }),
         ),
-        mode === 'human'
-          ? h('div', { style: { marginBottom: 28 } },
-            h(Label, { hint: '记录页可按受访者筛选' }, '受访者'),
-            h('input', {
-              className: 'pw-input', value: respondentName, maxLength: 40,
-              placeholder: '例如：林先生',
-              onChange: (event) => setRespondentName(event.target.value),
-              style: {
-                width: '100%', fontFamily: T.sans, fontSize: 15, color: T.ink,
-                background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-                padding: '12px 14px',
-              },
-            }))
-          : null,
-        h('div', { style: { marginBottom: 28 } },
-          h(Label, { hint: '记录页可按文件夹筛选' }, '所属文件夹'),
-          h('select', {
-            className: 'pw-input', value: folderId,
-            onChange: (event) => setFolderId(event.target.value),
-            style: formatSelectStyle(),
-          },
-            h('option', { value: '' }, '未分类'),
-            folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name))),
-        ),
         h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 'auto', paddingTop: 24 } },
           h('span', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint } }, `模型路由：${modelLabel}`),
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
             h(Button, { variant: 'ghost', disabled: busy, onClick: () => onOpenImport?.() }, '导入纪要'),
-            h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId, folder: folderId, respondentName }) },
+            h(Button, {
+              variant: 'primary', disabled: busy,
+              onClick: () => onStart({
+                title, mode, respondentId, folder: '',
+                respondentName: mode === 'simulation' ? respondentLabel : '',
+              }),
+            },
               busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗'))),
         ),
       ),
@@ -1222,7 +1205,7 @@ function TraceCard({ item }) {
 
 function Conversation({
   interview, busy, running, summaryBusy, folders = [],
-  onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onGenerateSummary, onMoveFolder,
+  onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onGenerateSummary, onMoveFolder, onRenameRespondent,
 }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
@@ -1233,7 +1216,7 @@ function Conversation({
   const ended = interview.status === 'ended'
   const simulation = interview.mode === 'simulation'
   const imported = interview.source === 'import'
-  const respondentName = interview.snapshot?.respondent?.name ?? interview.respondentName ?? ''
+  const respondentName = interview.respondentName ?? interview.snapshot?.respondent?.name ?? ''
   const last = interview.messages.at(-1)
   const waiting = !ended && last?.actor === 'interviewer'
 
@@ -1413,9 +1396,24 @@ function Conversation({
           },
             h('option', { value: '' }, '未分类'),
             folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name))),
-          respondentName
-            ? h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, `受访者：${respondentName}`)
-            : null,
+          h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, '受访者'),
+          h('input', {
+            key: interview.id,
+            defaultValue: respondentName,
+            placeholder: '未填写',
+            maxLength: 40,
+            title: '改完按回车或点到别处保存（只影响记录里的称呼）',
+            onKeyDown: (event) => { if (event.key === 'Enter') event.currentTarget.blur() },
+            onBlur: (event) => {
+              const next = event.currentTarget.value.replace(/\s+/g, ' ').trim()
+              if (next !== respondentName) onRenameRespondent?.(interview.id, next)
+            },
+            style: {
+              fontFamily: T.sans, fontSize: 11.5, color: T.muted, width: 96,
+              background: '#FBF8F1', border: `1px solid ${T.line}`, borderRadius: 999,
+              padding: '4px 8px', transition: 'border-color .18s ease',
+            },
+          }),
         ),
       ),
       h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
@@ -2238,6 +2236,16 @@ function WorkbenchPage() {
     await refresh()
   })
 
+  // 真人访谈创建时不填受访者，这里在记录详情里补一个可改的称呼。
+  const renameRespondent = (id, name) => guard(async () => {
+    const updated = await api(`/interviews/${id}/meta`, {
+      method: 'POST',
+      body: JSON.stringify({ respondentName: name }),
+    })
+    if (current?.id === id) setCurrent(updated)
+    await refresh()
+  })
+
   // 总结可能跑一两分钟：单独一个 busy，避免整页的「正在生成」提示串味。
   const generateSummary = async (mode) => {
     if (!current || summarizing) return
@@ -2298,12 +2306,12 @@ function WorkbenchPage() {
         onBack: leave,
         onGenerateSummary: generateSummary,
         onMoveFolder: moveRecord,
+        onRenameRespondent: renameRespondent,
       })
       : h(InterviewLanding, {
         busy,
         modelLabel: 'DSH 默认模型',
         respondents: config?.respondents ?? [],
-        folders,
         onStart: start,
         onOpenImport: () => setImportOpen(true),
       })
