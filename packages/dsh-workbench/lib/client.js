@@ -747,7 +747,7 @@ function TraceCard({ item }) {
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
       trace.stage ? h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage }) : null,
-      trace.skill
+      trace.skill && trace.skill !== 'core_vision_sensing'
         ? h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.muted } }, SKILL_LABEL[trace.skill] ?? trace.skill)
         : null,
       trace.coreVisionSensing
