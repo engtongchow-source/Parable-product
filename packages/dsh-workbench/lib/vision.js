@@ -56,7 +56,7 @@ function sourcesOf(value, known) {
 
 function normalizeUnderstanding(entry, known, visionId) {
   const id = clean(entry?.id, 60) || `${visionId}_u${Math.random().toString(36).slice(2, 7)}`
-  const text = clean(entry?.text, 400)
+  const text = clean(entry?.text, 900)
   if (!text) return null
   const { sources, dropped } = sourcesOf(entry?.sources, known)
   return {
@@ -101,6 +101,7 @@ export function applyVisionDelta(previous, delta, context) {
   }
   const known = context.known ?? new Set()
   const changed = []
+  const added = []
   const patches = list(delta?.changes).slice(0, 20)
 
   for (const patch of patches) {
@@ -110,7 +111,7 @@ export function applyVisionDelta(previous, delta, context) {
     }
     let vision = state.visions.find((item) => item.id === clean(patch.id, 60))
     if (!vision) {
-      const keyword = clean(patch.keyword, 60)
+      const keyword = clean(patch.keyword, 8)
       if (!keyword) {
         problems.push('新愿景缺少 keyword，已忽略')
         continue
@@ -127,11 +128,12 @@ export function applyVisionDelta(previous, delta, context) {
         createdAt: context.at,
       }
       state.visions.push(vision)
+      added.push(vision.id)
       changed.push(vision.id)
     }
 
     if (patch.keyword && patch.keyword !== vision.keyword && vision.history.length === 0) {
-      vision.keyword = clean(patch.keyword, 60)
+      vision.keyword = clean(patch.keyword, 8)
     }
     if (STATUSES.includes(patch.status)) vision.status = patch.status
     if (Array.isArray(patch.understanding)) {
@@ -142,7 +144,7 @@ export function applyVisionDelta(previous, delta, context) {
         changed.push(vision.id)
       }
     }
-    if (typeof patch.tension === 'string') vision.tension = clean(patch.tension, 240)
+    if (typeof patch.tension === 'string') vision.tension = clean(patch.tension, 300)
     for (const field of ['openQuestions', 'resolvedQuestions']) {
       if (!Array.isArray(patch[field])) continue
       vision[field] = list(vision[field])
@@ -189,7 +191,7 @@ export function applyVisionDelta(previous, delta, context) {
   }
   state.updatedAt = context.at
 
-  return { state, changed: [...new Set(changed)], problems }
+  return { state, changed: [...new Set(changed)], added, problems }
 }
 
 /**
@@ -273,6 +275,7 @@ export const VISION_CONTRACT = [
   '',
   '规则：',
   '- 首轮建立 2 到 5 条传承愿景；之后基本不新增，只有受访者主动提出与既有愿景相对独立的重要关切时，才新增一条并带 keyword。',
+  '- keyword 是 2 到 8 个字的日常说法（如「专注」「技术观」「怎么带人」），要让人一眼看懂；不要自造生僻缩写或四字黑话（反例：「案例与重吵」）。',
   '- 理解随身可改：有新依据就更新同一条 understanding 的 text，并在 basis 里写依据、reason 里写为什么改；不要为了保留旧说法另建条目。',
   '- sources 填这条理解依据的受访者消息 ID（正文里「受访者消息ID：」之后的那段），可以多条；没有单一出处可以留空，但理解本身要能从对话里成立。',
   '- tension 只在存在真实张力时填写，写「什么新信息会改变这条理解」；不确定就留空，不猜测。',

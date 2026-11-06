@@ -624,6 +624,7 @@ const IMPACT_LABEL = {
 /** 右侧固定的采访者状态：默认一条窄栏，点开才展开愿景清单。 */
 function VisionPanel({ state, stage }) {
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(null)
 
   const visions = Array.isArray(state?.visions) ? state.visions.filter((item) => item.status !== 'withdrawn') : []
   const active = visions.find((item) => item.id === state?.activeVisionId)
@@ -641,13 +642,13 @@ function VisionPanel({ state, stage }) {
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, '采访者'),
-        h(Pill, { tone: STAGE_TONE[stage] ?? 'neutral', children: stage || '未判断' }),
+        stage ? h(Pill, { tone: STAGE_TONE[stage] ?? 'neutral', children: stage }) : null,
         h('span', {
           style: {
             fontFamily: T.sans, fontSize: 11.5, color: T.muted, minWidth: 0,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           },
-        }, active ? `聚焦：${active.keyword}` : '尚未聚焦'),
+        }, active ? `当前聚焦：${active.keyword}` : '当前聚焦：未定'),
       ),
       h('button', {
         type: 'button',
@@ -663,31 +664,54 @@ function VisionPanel({ state, stage }) {
         style: {
           position: 'absolute', zIndex: 6, left: 0, right: 0, top: '100%', marginTop: 8,
           border: `1px solid ${T.line}`, borderRadius: 12, background: '#FBF8F0',
-          padding: '14px 16px', boxShadow: '0 22px 44px -28px rgba(27,36,50,.45)',
+          padding: '12px 14px', boxShadow: '0 22px 44px -28px rgba(27,36,50,.45)',
+          maxHeight: 420, overflowY: 'auto',
         },
       },
-        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.muted, marginBottom: 10 } }, '传承愿景'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.muted, marginBottom: 6 } }, '传承愿景'),
         visions.length
-          ? visions.map((vision) => h('div', {
-            key: vision.id,
-            style: {
-              padding: '7px 0', borderTop: `1px solid ${T.lineSoft}`,
-              ...(vision.id === state?.activeVisionId ? { boxShadow: `inset 2px 0 0 ${T.gold}`, paddingLeft: 8 } : {}),
+          ? visions.map((vision) => {
+            const isOpen = expanded === vision.id
+            const count = (vision.understanding ?? []).length
+            const edits = (vision.history ?? []).length
+            return h('div', {
+              key: vision.id,
+              style: {
+                borderTop: `1px solid ${T.lineSoft}`,
+                ...(vision.id === state?.activeVisionId ? { boxShadow: `inset 2px 0 0 ${T.gold}`, paddingLeft: 8 } : {}),
+              },
             },
-          },
-            h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
-              h('span', { style: dot(vision.status) }),
-              h('span', { style: { fontFamily: T.serif, fontSize: 13.5, color: T.ink } }, vision.keyword),
-              h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint } }, STATUS_LABEL[vision.status] ?? vision.status),
-              h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } },
-                `${(vision.understanding ?? []).length} 理解`),
-            ),
-            vision.tension
-              ? h('div', {
-                style: { fontFamily: T.sans, fontSize: 11, color: T.faint, lineHeight: 1.6, marginTop: 3, paddingLeft: 14 },
-              }, `张力：${vision.tension}`)
-              : null,
-          ))
+              h('button', {
+                type: 'button',
+                onClick: () => setExpanded(isOpen ? null : vision.id),
+                style: {
+                  display: 'flex', alignItems: 'baseline', gap: 8, width: '100%',
+                  background: 'transparent', border: 'none', padding: '8px 0', cursor: 'pointer', textAlign: 'left',
+                },
+              },
+                h('span', { style: dot(vision.status) }),
+                h('span', { style: { fontFamily: T.serif, fontSize: 13.5, color: T.ink } }, vision.keyword),
+                h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint } }, STATUS_LABEL[vision.status] ?? vision.status),
+                h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } },
+                  `${count} 理解 · 改 ${edits}`),
+                h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.gold } }, isOpen ? '−' : '+'),
+              ),
+              isOpen
+                ? h('div', { style: { padding: '0 0 10px 14px' } },
+                  vision.tension
+                    ? h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, lineHeight: 1.7, marginBottom: 8 } }, `张力：${vision.tension}`)
+                    : null,
+                  count
+                    ? (vision.understanding ?? []).map((entry) => h('div', { key: entry.id, style: { marginBottom: 8 } },
+                      h('div', { style: { fontFamily: T.sans, fontSize: 11.5, lineHeight: 1.75, color: T.inkSoft } }, entry.text),
+                      h('div', { style: { fontFamily: T.sans, fontSize: 10, color: T.faint, marginTop: 3 } },
+                        `来源 ${(entry.sources ?? []).length} 条 · ${entry.kind === 'explicit' ? '他明确说过' : '采访者推断'}`),
+                    ))
+                    : h('div', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, '还没有成形理解。'),
+                )
+                : null,
+            )
+          })
           : h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 1.7 } }, '还没有识别出传承愿景。'),
       )
       : null,
@@ -715,12 +739,17 @@ function TraceCard({ item }) {
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
-      h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage || '未判断' }),
+      trace.stage ? h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage }) : null,
       trace.skill
         ? h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.muted } }, SKILL_LABEL[trace.skill] ?? trace.skill)
         : null,
       trace.coreVisionSensing
-        ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.gold, letterSpacing: '.04em' } }, '◈ 愿景察觉')
+        ? h('span', {
+          style: {
+            fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.04em',
+            color: trace.visionAdded ? T.gold : '#B9AF9C',
+          },
+        }, trace.visionAdded ? '◈ 愿景察觉' : '◇ 愿景察觉')
         : null,
       trace.stale
         ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } }, '待更新')
@@ -973,7 +1002,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
               respondentName,
             })),
           simulation
-            ? h('div', { className: 'pw-trace-cell', style: { width: 292, flex: '0 0 292px' } },
+            ? h('div', { className: 'pw-trace-cell', style: { width: 292, flex: '0 0 292px', paddingTop: 26 } },
               message.actor === 'interviewer' && questionNumbers[index] > 1
                 ? h(TraceCard, { item: { message, round: questionNumbers[index], trace: message.trace } })
                 : null)

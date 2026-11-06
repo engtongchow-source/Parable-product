@@ -60,15 +60,6 @@ const SKILL_STAGE = {
   rule_formulation: '实践',
 }
 
-/** 取最近一轮的阶段，供不改变阶段的动作沿用。 */
-function lastStage(messages) {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const stage = messages?.[index]?.trace?.stage
-    if (stage) return stage
-  }
-  return ''
-}
-
 /**
  * 组合采访者的角色设定。
  * @param {{persona?: string, skills?: string}} interviewer
@@ -346,10 +337,12 @@ export async function runInterviewerTurn(ctx, store, interview) {
     let stale = !parsed.delta
     let problems = [...parsed.problems]
     let changed = []
+    let added = []
     if (parsed.delta) {
       const applied = applyVisionDelta(previous, parsed.delta, { messageId: last.id, at, known })
       visionState = applied.state
       changed = applied.changed
+      added = applied.added ?? []
       problems = problems.concat(applied.problems)
       const check = checkVisionState(visionState, known)
       problems = problems.concat(check.problems)
@@ -358,11 +351,13 @@ export async function runInterviewerTurn(ctx, store, interview) {
 
     const action = parsed.delta?.focus?.action
     const skill = ACTION_SKILL[action] ?? ''
-    const stage = SKILL_STAGE[skill] ?? lastStage(interview.messages)
+    // 只有三个提问技能对应阶段；收束/澄清/暂停沿用上一阶段，但界面不再显示阶段标签。
+    const stage = SKILL_STAGE[skill] ?? ''
     const trace = {
       skill,
       stage,
       coreVisionSensing: visionState.coreVisionSensing === true,
+      visionAdded: added.length > 0,
       thinking: typeof parsed.delta?.thinking === 'string' ? parsed.delta.thinking.trim().slice(0, 800) : '',
       relation: visionState.latestRelation ?? null,
       changed,
