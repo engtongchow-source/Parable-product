@@ -8,6 +8,16 @@ import { appendFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { appendMessage, readConfig, writeInterview } from './store.js'
+import {
+  ACTION_SKILL,
+  applyVisionDelta,
+  checkVisionState,
+  parseVisionReply,
+  restoreVisionState,
+  visionContextText,
+  VISION_CONTRACT,
+  VISION_REMINDER,
+} from './vision.js'
 import { composeRespondentPersona, loadCorpus, retrieve } from './corpus.js'
 
 /** 单轮生成预算，与线上站保持一致。 */
@@ -43,18 +53,6 @@ function userMessage(text) {
   })
 }
 
-/** 本轮实际选用的主要方法，决定显示的访谈阶段。 */
-const TRACE_SKILLS = {
-  core_vision_sensing: '愿景察觉',
-  experience_probing: '经历追问',
-  contradiction_testing: '张力检验',
-  rule_formulation: '规则探索',
-  switch: '收束转向',
-  clarify: '澄清',
-  pause: '暂停',
-  end: '结束',
-}
-
 /** skill → 阶段：前三个技能分别对应 陈述 / 张力 / 实践。 */
 const SKILL_STAGE = {
   experience_probing: '陈述',
@@ -62,101 +60,13 @@ const SKILL_STAGE = {
   rule_formulation: '实践',
 }
 
-/** 模拟访谈专用：每轮先输出一行内部标记，服务端剥离后只把正文给受访者。 */
-const TRACE_CONTRACT = [
-  '',
-  '',
-  '# 本轮输出格式（优先于上文「只输出这个角色要说的话」的约定）',
-  '',
-  '必须先输出一行内部标记，空一行，再写正文。标记会被服务端删除，受访者看不到，也不要解释它：',
-  '<!--PARABLE-TRACE {"focus":"当前聚焦的愿景，没有则空字符串","skill":"experience_probing","coreVisionSensing":false,"visions":[{"label":"眼力","status":"new|discussing|clear"}],"thinking":"两三句中文，说明这轮判断依据与提问意图"}-->',
-  '',
-  '- skill：本轮实际选用的主要方法，只能取 experience_probing（经历与认识）、contradiction_testing（重大张力）、rule_formulation（规则探索）、core_vision_sensing（核心愿景察觉）之一；需要时可以加 switch / clarify / pause / end。',
-  '- coreVisionSensing：本轮是否同时启用了核心愿景察觉，布尔值；单独主导时 skill 写 core_vision_sensing。',
-  '- 阶段由 skill 推出，不要另写：experience_probing＝陈述；contradiction_testing＝张力；rule_formulation＝实践；core_vision_sensing 单独主导时不改变当前阶段。',
-  '- focus：当前聚焦的愿景；还没有就留空字符串。',
-  '- visions：你目前识别到的传承愿景，按出现顺序，最多 6 条；label 用简短名称（2 到 6 字，如「眼力」「技术观」「人才观」），只用于记录与侧栏，细节写进 thinking，不要塞进 label；正文仍按解释性的短说法表达；状态用 new / discussing / clear。',
-  '- thinking：不要复述原话，写你为什么这样判断、为什么问这一句。',
-  '- 正文与标记互不影响：该有的承接、解释与追问照常写，不要为了标记压缩正文。',
-  '- 正文里不要出现这个标记，也不要输出其他内部字段。',
-].join('\n')
-
-/** 非首轮的提醒：仍带完整骨架，避免模型忘掉字段。 */
-const TRACE_REMINDER = [
-  '（本轮格式要求，优先于其他约定：先输出一行',
-  '<!--PARABLE-TRACE {"focus":"…","skill":"experience_probing|contradiction_testing|rule_formulation|core_vision_sensing","coreVisionSensing":false,"visions":[{"label":"…","status":"new|discussing|clear"}],"thinking":"…"}-->',
-  '再空一行写正文。阶段由 skill 决定，不用另写。标记会被服务端删除。）',
-].join('\n')
-
-/** 依次尝试几种模型可能写出的形式，取第一个能解析出 JSON 对象的。 */
-const TRACE_CANDIDATES = [
-  /<!--\s*PARABLE-TRACE\s*([\s\S]*?)-->/i,
-  /PARABLE-TRACE\s*[:：]?\s*(\{[\s\S]*?\})\s*(?:\n|$)/i,
-  /^\s*```(?:json)?\s*(\{[\s\S]*?\})\s*```/i,
-  /^\s*(\{[\s\S]*?\})\s*(?:\n\n|\n)/,
-]
-
-/**
- * 从采访者输出里剥离内部标记。
- * 解析失败时按「全部是正文」处理，避免吞掉这一轮发言。
- * @param {string} raw
- * @returns {{body: string, trace: null | {focus: string, stage: string, thinking: string, visions: {label: string, status: string}[]}}}
- */
-export function extractTrace(raw) {
-  const text = String(raw ?? '')
-  let match = null
-  for (const pattern of TRACE_CANDIDATES) {
-    const found = pattern.exec(text)
-    if (!found) continue
-    try {
-      JSON.parse(found[1])
-      match = found
-      break
-    } catch {
-      // 换下一种形式继续试。
-    }
+/** 取最近一轮的阶段，供不改变阶段的动作沿用。 */
+function lastStage(messages) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const stage = messages?.[index]?.trace?.stage
+    if (stage) return stage
   }
-  if (!match) {
-    // 标记存在但 JSON 解析不了：仍把标记从正文里剔掉，避免漏到受访者眼前。
-    const stray = /<!--\s*PARABLE-TRACE[\s\S]*?-->/i.exec(text)
-    const cleaned = stray
-      ? `${text.slice(0, stray.index)}${text.slice(stray.index + stray[0].length)}`.trim()
-      : text.trim()
-    return { body: cleaned, trace: null }
-  }
-
-  let trace = null
-  try {
-    const parsed = JSON.parse(match[1])
-    const stages = ['陈述', '张力', '实践']
-    const statuses = ['new', 'discussing', 'clear']
-    const skill = TRACE_SKILLS[parsed?.skill] ? parsed.skill : ''
-    // 阶段由技能推出；模型若仍显式给了 stage，则作为兜底。
-    const stage = SKILL_STAGE[skill] ?? (stages.includes(parsed?.stage) ? parsed.stage : '')
-    trace = {
-      focus: typeof parsed?.focus === 'string' ? parsed.focus.trim().slice(0, 120) : '',
-      skill,
-      stage,
-      coreVisionSensing: parsed?.coreVisionSensing === true,
-      thinking: typeof parsed?.thinking === 'string' ? parsed.thinking.trim().slice(0, 800) : '',
-      visions: Array.isArray(parsed?.visions)
-        ? parsed.visions
-          .filter((item) => item && typeof item.label === 'string' && item.label.trim())
-          .slice(0, 20)
-          .map((item) => ({
-            label: String(item.label).trim().slice(0, 60),
-            status: statuses.includes(item.status) ? item.status : 'discussing',
-          }))
-        : [],
-    }
-  } catch {
-    trace = null
-  }
-
-  const body = `${text.slice(0, match.index)}${text.slice(match.index + match[0].length)}`
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .trim()
-  return { body, trace }
+  return ''
 }
 
 /**
@@ -208,13 +118,16 @@ export function composeRespondentRole(persona, excerpts) {
  * @param {string} instruction
  * @returns {string}
  */
-function transcript(interview, instruction) {
+function transcript(interview, instruction, options = {}) {
   const lines = []
   let round = 0
   for (const message of interview.messages) {
     if (message.actor === 'interviewer') {
       round += 1
       lines.push(`采访者（第 ${round} 轮）：${message.content}`)
+    } else if (options.ids) {
+      // 给受访者消息带上 ID，采访者才能在愿景里引用来源。
+      lines.push(`受访者：\n[受访者消息ID：${message.id}]\n${message.content}`)
     } else {
       lines.push(`受访者：${message.content}`)
     }
@@ -395,22 +308,68 @@ export async function runInterviewerTurn(ctx, store, interview) {
   if (!last || last.actor !== 'respondent') throw Object.assign(new Error('还没有新的回答可以回应'), { statusCode: 409 })
 
   return serialize(interview.id, async () => {
-    const simulation = interview.mode === 'simulation'
     const role = composeInterviewerPrompt(interview.snapshot.interviewer)
-    // 契约放在最后：紧邻模型要输出的位置，避免被前面的“只输出发言”盖过。
-    const trailing = simulation ? `\n${TRACE_CONTRACT}` : ''
-    const preamble = `${role}\n\n# 已发生的对话\n\n${transcript(interview, '请以采访者身份给出下一轮发言。')}${trailing}`
+    const previous = restoreVisionState(interview.messages)
+    const known = new Set(
+      interview.messages.filter((message) => message.actor === 'respondent' && message.id).map((message) => message.id),
+    )
+    const context = visionContextText(previous)
+    const stateBlock = context ? `\n\n# 上一轮愿景上下文（工作理解，允许纠正）\n${context}` : ''
+    const round = interview.messages.filter((message) => message.actor === 'interviewer').length + 1
+
+    const preamble = `${role}\n\n# 已发生的对话\n\n${transcript(interview, '请以采访者身份给出下一轮发言。', { ids: true })}\n${VISION_CONTRACT}${stateBlock}`
     const { agent, fresh } = await ensureAgent(ctx, store, interview, 'interviewer')
 
-    const input = fresh ? preamble : simulation ? `${last.content}\n\n${TRACE_REMINDER}` : last.content
-    const round = interview.messages.filter((message) => message.actor === 'interviewer').length + 1
-    const { text: raw, reasoning, durationMs } = await runTurn(ctx, agent, input)
-    const { body, trace } = simulation ? extractTrace(raw) : { body: raw, trace: null }
-    if (!body) {
+    const input = fresh
+      ? preamble
+      : `[受访者消息ID：${last.id}]\n${last.content}\n\n${VISION_REMINDER}${stateBlock}`
+
+    let { text: raw, reasoning, durationMs } = await runTurn(ctx, agent, input)
+    let parsed = parseVisionReply(raw)
+
+    // 只有标记没有正文：补一次正文，仍然失败才报错（访谈本身不中断在上一条消息上）。
+    if (!parsed.body) {
+      const retry = await runTurn(ctx, agent, '请直接输出这一轮要对受访者说的话。不要只输出内部标记，也不要空着。')
+      durationMs += retry.durationMs
+      raw = retry.text
+      reasoning = retry.reasoning || reasoning
+      parsed = parseVisionReply(raw)
+    }
+    if (!parsed.body) {
       await logTurn(store, interview, { role: 'interviewer', round, input, raw, reasoning, durationMs, error: 'EMPTY_BODY' })
       throw Object.assign(new Error('模型只返回了内部标记，没有正文；本轮未保存，请重试'), { statusCode: 502, code: 'EMPTY_REPLY' })
     }
-    appendMessage(interview, 'interviewer', body, trace ? { trace } : {})
+
+    // 状态更新永远是尽力而为：失败只让状态停在上一版，不影响这条回复。
+    const at = new Date().toISOString()
+    let visionState = previous
+    let stale = !parsed.delta
+    let problems = [...parsed.problems]
+    let changed = []
+    if (parsed.delta) {
+      const applied = applyVisionDelta(previous, parsed.delta, { messageId: last.id, at, known })
+      visionState = applied.state
+      changed = applied.changed
+      problems = problems.concat(applied.problems)
+      const check = checkVisionState(visionState, known)
+      problems = problems.concat(check.problems)
+      if (!check.ok) stale = true
+    }
+
+    const action = parsed.delta?.focus?.action
+    const skill = ACTION_SKILL[action] ?? ''
+    const stage = SKILL_STAGE[skill] ?? lastStage(interview.messages)
+    const trace = {
+      skill,
+      stage,
+      coreVisionSensing: visionState.coreVisionSensing === true,
+      thinking: typeof parsed.delta?.thinking === 'string' ? parsed.delta.thinking.trim().slice(0, 800) : '',
+      relation: visionState.latestRelation ?? null,
+      changed,
+      stale,
+    }
+
+    appendMessage(interview, 'interviewer', parsed.body, { trace, visionState, visionStale: stale })
     await writeInterview(store, interview)
     await logTurn(store, interview, {
       role: 'interviewer',
@@ -418,9 +377,11 @@ export async function runInterviewerTurn(ctx, store, interview) {
       fresh,
       input,
       raw,
-      body,
+      body: parsed.body,
       reasoning,
       trace,
+      visionStateRevision: visionState.revision,
+      problems,
       durationMs,
     })
     return interview

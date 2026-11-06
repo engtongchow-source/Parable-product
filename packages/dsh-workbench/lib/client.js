@@ -134,7 +134,85 @@ const CSS = `
     rgba(247, 243, 234, .99) 340px,
     #F7F3EA 364px);
 }
-.pw-root > header, .pw-root > nav, .pw-root > .pw-topline { position: relative; z-index: 1; }
+.pw-root > header { position: relative; z-index: 3; }
+.pw-root > nav, .pw-root > .pw-topline { position: relative; z-index: 1; }
+/* ---- 封面图说明 ---- */
+.pw-note { position: relative; display: inline-flex; }
+.pw-note-btn {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(251, 245, 232, .26); border: 1px solid rgba(255, 253, 246, .48); color: #4A3A2A;
+  font-family: Georgia, "Times New Roman", serif; font-size: 12.5px; line-height: 1;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px -6px rgba(40, 20, 12, .4);
+  transition: opacity .3s ease .1s, background .2s ease, border-color .2s ease, color .2s ease;
+}
+.pw-note-btn:hover, .pw-note-btn:focus-visible {
+  background: rgba(251, 245, 232, .5); border-color: rgba(255, 253, 246, .8); color: #221A12; outline: none;
+}
+.pw-note.is-open .pw-note-btn {
+  opacity: 0; pointer-events: none;
+  transition: opacity .12s ease, background .2s ease, border-color .2s ease, color .2s ease;
+}
+.pw-note-card {
+  position: absolute; top: -26px; right: -10px; z-index: 20;
+  width: min(430px, calc(100vw - 96px));
+  padding: 18px 26px 16px;
+  isolation: isolate;
+  background: none;
+  border: none; border-radius: 0; box-shadow: none;
+  transform-origin: top right;
+  will-change: opacity, transform;
+  opacity: 0; visibility: hidden; transform: scale(.965) translate3d(0, -8px, 0); pointer-events: none;
+  transition:
+    opacity .18s ease,
+    transform .22s cubic-bezier(.32, 0, .67, 0),
+    visibility 0s linear .22s;
+}
+.pw-note-card::before {
+  content: ''; position: absolute; inset: -80px; z-index: -1; pointer-events: none;
+  background: radial-gradient(52% 58% at 62% 40%,
+    rgba(247, 243, 234, .58) 0%,
+    rgba(247, 243, 234, .34) 42%,
+    rgba(247, 243, 234, .12) 66%,
+    rgba(247, 243, 234, 0) 86%);
+}
+.pw-note.is-open .pw-note-card {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition:
+    opacity .28s cubic-bezier(.22, 1, .36, 1),
+    transform .44s cubic-bezier(.16, 1, .3, 1),
+    visibility 0s linear;
+}
+.pw-note-card > * {
+  opacity: 0; transform: translate3d(0, 7px, 0);
+  transition: opacity .14s ease, transform .16s cubic-bezier(.32, 0, .67, 0);
+}
+.pw-note.is-open .pw-note-card > * {
+  opacity: 1; transform: none;
+  transition: opacity .32s cubic-bezier(.22, 1, .36, 1), transform .44s cubic-bezier(.16, 1, .3, 1);
+}
+.pw-note.is-open .pw-note-card > *:nth-child(1) { transition-delay: .04s; }
+.pw-note.is-open .pw-note-card > *:nth-child(2) { transition-delay: .07s; }
+.pw-note.is-open .pw-note-card > *:nth-child(3) { transition-delay: .1s; }
+.pw-note.is-open .pw-note-card > *:nth-child(4) { transition-delay: .13s; }
+.pw-note-title {
+  font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
+  font-size: 13px; font-weight: 600; letter-spacing: .14em; color: #221C15; margin-bottom: 10px;
+  text-shadow: 0 0 2px rgba(247, 243, 234, .95), 0 0 9px rgba(247, 243, 234, .8);
+}
+.pw-note-body {
+  font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
+  font-size: 12.2px; font-weight: 400; line-height: 1.95; color: #2A241C; margin: 0 0 8px;
+  letter-spacing: .01em;
+  text-shadow: 0 0 2px rgba(247, 243, 234, .95), 0 0 9px rgba(247, 243, 234, .78);
+}
+.pw-note-foot {
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 9px; letter-spacing: .14em; color: rgba(58, 48, 37, .8);
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(247, 243, 234, .45);
+  text-shadow: 0 0 2px rgba(247, 243, 234, .95), 0 0 9px rgba(247, 243, 234, .75);
+}
 .pw-rule { display: flex; align-items: center; gap: 12px; }
 .pw-rule::before, .pw-rule::after {
   content: ''; flex: 1; height: 1px;
@@ -493,8 +571,9 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
 function MessageBubble({ message, index, questionNo, respondentName }) {
   const isInterviewer = message.actor === 'interviewer'
   return h('article', {
+    id: `msg-${message.id}`,
     className: 'pw-fade',
-    style: { display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 26 },
+    style: { display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 26, scrollMarginTop: 12 },
   },
     h('div', {
       style: {
@@ -537,23 +616,20 @@ const SKILL_LABEL = {
   end: '结束',
 }
 
+const STATUS_LABEL = { pending: '待谈', discussing: '在谈', clear: '清晰', paused: '暂停', withdrawn: '撤回' }
+const IMPACT_LABEL = {
+  adds: '补充', changes: '修正', clarifies: '澄清', no_change: '无变化', new_vision: '新主线', pause: '暂停',
+}
+
 /** 右侧固定的采访者状态：默认一条窄栏，点开才展开愿景清单。 */
-function VisionPanel({ traces }) {
+function VisionPanel({ state, stage }) {
   const [open, setOpen] = useState(false)
 
-  const visions = []
-  for (const item of traces) {
-    for (const vision of item.trace?.visions ?? []) {
-      const found = visions.find((entry) => entry.label === vision.label)
-      if (found) found.status = vision.status
-      else visions.push({ ...vision })
-    }
-  }
-
-  const latest = [...traces].reverse().find((item) => item.trace)?.trace
+  const visions = Array.isArray(state?.visions) ? state.visions.filter((item) => item.status !== 'withdrawn') : []
+  const active = visions.find((item) => item.id === state?.activeVisionId)
   const dot = (status) => ({
     display: 'inline-block', width: 6, height: 6, borderRadius: 999, marginTop: 8, flex: '0 0 auto',
-    background: status === 'clear' ? T.green : status === 'new' ? T.gold : '#93A3B7',
+    background: status === 'clear' ? T.green : status === 'discussing' ? T.gold : '#93A3B7',
   })
 
   return h('div', { style: { width: 292, position: 'relative' } },
@@ -565,13 +641,13 @@ function VisionPanel({ traces }) {
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, '采访者'),
-        h(Pill, { tone: STAGE_TONE[latest?.stage] ?? 'neutral', children: latest?.stage || '未判断' }),
+        h(Pill, { tone: STAGE_TONE[stage] ?? 'neutral', children: stage || '未判断' }),
         h('span', {
           style: {
             fontFamily: T.sans, fontSize: 11.5, color: T.muted, minWidth: 0,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           },
-        }, latest?.focus ? `聚焦：${latest.focus}` : '尚未聚焦'),
+        }, active ? `聚焦：${active.keyword}` : '尚未聚焦'),
       ),
       h('button', {
         type: 'button',
@@ -593,11 +669,24 @@ function VisionPanel({ traces }) {
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.muted, marginBottom: 10 } }, '传承愿景'),
         visions.length
           ? visions.map((vision) => h('div', {
-            key: vision.label,
-            style: { display: 'flex', gap: 9, alignItems: 'flex-start', marginBottom: 7 },
+            key: vision.id,
+            style: {
+              padding: '7px 0', borderTop: `1px solid ${T.lineSoft}`,
+              ...(vision.id === state?.activeVisionId ? { boxShadow: `inset 2px 0 0 ${T.gold}`, paddingLeft: 8 } : {}),
+            },
           },
-            h('span', { style: dot(vision.status) }),
-            h('span', { style: { fontFamily: T.sans, fontSize: 12.5, lineHeight: 1.6, color: T.inkSoft } }, vision.label),
+            h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
+              h('span', { style: dot(vision.status) }),
+              h('span', { style: { fontFamily: T.serif, fontSize: 13.5, color: T.ink } }, vision.keyword),
+              h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint } }, STATUS_LABEL[vision.status] ?? vision.status),
+              h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } },
+                `${(vision.understanding ?? []).length} 理解`),
+            ),
+            vision.tension
+              ? h('div', {
+                style: { fontFamily: T.sans, fontSize: 11, color: T.faint, lineHeight: 1.6, marginTop: 3, paddingLeft: 14 },
+              }, `张力：${vision.tension}`)
+              : null,
           ))
           : h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 1.7 } }, '还没有识别出传承愿景。'),
       )
@@ -619,6 +708,8 @@ function TraceCard({ item }) {
     }, '这一轮没有收到内部标记。')
   }
 
+  const relation = trace.relation
+
   return h('div', {
     style: { border: `1px solid ${T.line}`, borderRadius: 10, background: T.card, padding: '10px 12px' },
   },
@@ -631,19 +722,13 @@ function TraceCard({ item }) {
       trace.coreVisionSensing
         ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.gold, letterSpacing: '.04em' } }, '◈ 愿景察觉')
         : null,
+      trace.stale
+        ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } }, '待更新')
+        : null,
     ),
-    trace.focus
-      ? h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, lineHeight: 1.6, marginBottom: 6 } }, `聚焦：${trace.focus}`)
-      : null,
-    trace.visions?.length
-      ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 6 } },
-        trace.visions.map((vision) => h('span', {
-          key: vision.label,
-          style: {
-            fontFamily: T.sans, fontSize: 10.5, color: T.muted, lineHeight: 1.5,
-            background: '#F7F2E6', border: `1px solid ${T.lineSoft}`, borderRadius: 6, padding: '1px 6px',
-          },
-        }, vision.label)))
+    relation?.summary
+      ? h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, lineHeight: 1.6, marginBottom: 6 } },
+        `${IMPACT_LABEL[relation.impact] ?? '变化'}：${relation.summary}`)
       : null,
     trace.thinking
       ? h('div', null,
@@ -691,9 +776,21 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
     return interview.messages.map((message) => (message.actor === 'interviewer' ? ++n : n))
   }, [interview.messages])
 
-  const traces = useMemo(() => interview.messages
-    .map((message, index) => ({ message, round: questionNumbers[index] }))
-    .filter((item) => item.message.actor === 'interviewer' && item.round > 1), [interview.messages, questionNumbers])
+  const visionState = useMemo(() => {
+    for (let index = interview.messages.length - 1; index >= 0; index -= 1) {
+      const state = interview.messages[index]?.visionState
+      if (state && Array.isArray(state.visions)) return state
+    }
+    return null
+  }, [interview.messages])
+
+  const stage = useMemo(() => {
+    for (let index = interview.messages.length - 1; index >= 0; index -= 1) {
+      const value = interview.messages[index]?.trace?.stage
+      if (value) return value
+    }
+    return ''
+  }, [interview.messages])
 
   const submit = async () => {
     const content = draft.trim()
@@ -855,7 +952,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
     ),
     simulation
       ? h('div', { className: 'pw-vision-slot', style: { display: 'flex', justifyContent: 'flex-end', padding: '0 6px 10px', position: 'relative', zIndex: 6 } },
-        h(VisionPanel, { traces }))
+        h(VisionPanel, { state: visionState, stage }))
       : null,
     h('div', {
       ref: boxRef, className: 'pw-scroll',
@@ -1143,6 +1240,53 @@ const TABS = [
   { id: 'settings', label: '设置', index: '03' },
 ]
 
+/**
+ * 封面图说明：悬停时问号收进卡片，卡片右上角落在问号原来的位置。
+ * 点击钉住，Esc 或点击别处收起；只在有壁画的页面渲染。
+ */
+function CoverNote() {
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const boxRef = useRef(null)
+  const open = hovered || focused || pinned
+
+  useEffect(() => {
+    if (!pinned) return undefined
+    const onKey = (event) => { if (event.key === 'Escape') setPinned(false) }
+    const onDown = (event) => { if (boxRef.current && !boxRef.current.contains(event.target)) setPinned(false) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+    }
+  }, [pinned])
+
+  return h('div', {
+    className: open ? 'pw-note is-open' : 'pw-note',
+    ref: boxRef,
+    onMouseEnter: () => setHovered(true),
+    onMouseLeave: () => setHovered(false),
+  },
+    h('button', {
+      type: 'button',
+      className: 'pw-note-btn',
+      'aria-label': '关于封面图',
+      'aria-expanded': open ? 'true' : 'false',
+      onFocus: () => setFocused(true),
+      onBlur: () => setFocused(false),
+      onClick: () => setPinned((value) => !value),
+    }, '?'),
+    h('div', { className: 'pw-note-card' },
+      h('div', { className: 'pw-note-title' }, '鹿王本生图 · 北魏'),
+      h('p', { className: 'pw-note-body' }, '佛教的本生故事，讲述佛陀前世的修行与善行。慈悲、信义与人生的智慧，被寄托在一个个故事之中，供世人领悟，代代传述。'),
+      h('p', { className: 'pw-note-body' }, '九色鹿救人，却遭背弃。它在国王面前陈情，令其醒悟。古人将这段故事绘于敦煌石壁，使其中的教诲穿越千年，至今仍能启迪观者。'),
+      h('div', { className: 'pw-note-foot' }, '敦煌莫高窟第257窟 · 北魏 · 画面为局部'),
+    ),
+  )
+}
+
 function Shell({ children, tab, onTab, status, version, wall = false }) {
   const walled = wall
   return h('div', {
@@ -1178,6 +1322,7 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
         ),
       ),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+        walled ? h(CoverNote) : null,
         h(Pill, { tone: status === 'ok' ? 'green' : 'neutral', children: status === 'ok' ? '服务端已连接' : status === 'error' ? '服务端未响应' : '连接中' }),
         h(Pill, { children: `插件 v${version}` }),
       ),
