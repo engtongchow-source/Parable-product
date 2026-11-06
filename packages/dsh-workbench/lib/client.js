@@ -733,6 +733,13 @@ function TraceCard({ item }) {
   }
 
   const relation = trace.relation
+  const state = item.message?.visionState
+  const keywordOf = (id) => (state?.visions ?? []).find((vision) => vision.id === id)?.keyword ?? ''
+  const focus = keywordOf(state?.activeVisionId)
+  const offFocus = (trace.changed ?? [])
+    .filter((id) => id !== state?.activeVisionId)
+    .map(keywordOf)
+    .filter(Boolean)
 
   return h('div', {
     style: { border: `1px solid ${T.line}`, borderRadius: 10, background: T.card, padding: '10px 12px' },
@@ -755,6 +762,14 @@ function TraceCard({ item }) {
         ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } }, '待更新')
         : null,
     ),
+    focus
+      ? h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, lineHeight: 1.6, marginBottom: 4 } },
+        `聚焦：${focus}`)
+      : null,
+    offFocus.length
+      ? h('div', { style: { fontFamily: T.sans, fontSize: 11, color: '#A9925F', lineHeight: 1.6, marginBottom: 4 } },
+        `顺带更新：${offFocus.join('、')}`)
+      : null,
     relation?.summary
       ? h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, lineHeight: 1.6, marginBottom: 6 } },
         `${IMPACT_LABEL[relation.impact] ?? '变化'}：${relation.summary}`)
