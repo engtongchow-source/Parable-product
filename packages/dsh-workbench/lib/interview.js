@@ -257,14 +257,14 @@ async function attempt(ctx, agent, input) {
  * @param {string} input
  * @returns {Promise<{text: string, reasoning: string, durationMs: number}>}
  */
-async function runTurn(ctx, agent, input) {
+async function runTurn(ctx, agent, input, retryInput = '请直接输出你这一段发言本身，不要输出思考过程，也不要空着。') {
   const startedAt = Date.now()
   const first = await attempt(ctx, agent, input)
   if (!first.empty) {
     return { text: first.text, reasoning: first.reasoning, durationMs: Date.now() - startedAt }
   }
 
-  const retry = await attempt(ctx, agent, '请直接输出你这一段发言本身，不要输出思考过程，也不要空着。')
+  const retry = await attempt(ctx, agent, retryInput)
   if (!retry.empty) {
     return { text: retry.text, reasoning: retry.reasoning, durationMs: Date.now() - startedAt }
   }
@@ -509,10 +509,140 @@ export async function runRespondentTurn(ctx, store, interview) {
   })
 }
 
+/* ------------------------------------------------------------------ *
+ * 纪要总结
+ * ------------------------------------------------------------------ */
+
+/** 总结口径。whole = 整体梳理（默认），respondent = 受访者要点，interviewer = 采访者复盘。 */
+export const SUMMARY_MODES = ['whole', 'respondent', 'interviewer']
+
+/** 交给模型的记录上限，超长时保留开头与结尾。 */
+const SUMMARY_LIMIT = 45_000
+const SUMMARY_HEAD = 32_000
+const SUMMARY_TAIL = 12_000
+
+/** 三种口径的整理要求。 */
+const SUMMARY_INSTRUCTIONS = {
+  whole: [
+    '你是访谈纪要的整理者。下面是一场家族传承预访谈的完整记录。',
+    '把它整理成一份可以独立阅读的纪要梳理：',
+    '',
+    '1. 按主题分段，不要按轮次逐条复述。每段先用一句话点明这一段在谈什么，再写关键内容。',
+    '2. 单列「传承愿景」：受访者希望留下的东西，用 2 到 8 个字的短词，每条跟一句解释。',
+    '3. 单列「关键经历与依据」：支撑这些愿景的具体事情——时间、人物、做了什么、结果如何。',
+    '4. 单列「尚未解决的张力」：前后不一致、犹豫、附加条件、他自己也还没想清楚的地方。',
+    '5. 单列「规则的苗头」：出现过的做法或规则设想，标明是受访者提出的，还是采访者提议的。',
+    '6. 有分量的原话可以逐字引用，最多 5 处，用引号标出；引的是原话，不要改写。',
+    '7. 记录里没谈清的地方如实写「记录里没有谈清」，不要补全、不要替双方推演。',
+    '',
+    '输出 Markdown 纯文本，可以用小标题和短列表。不要开场白，不要结尾总结语，不要评价这次访谈做得好不好。',
+  ].join('\n'),
+  respondent: [
+    '你是访谈纪要的整理者。下面是一场家族传承预访谈的完整记录。',
+    '请只针对受访者，整理一份「人物与主张」的要点：',
+    '',
+    '1. 他重视什么、希望留下什么（短词 + 一句解释）；',
+    '2. 这些看法的来由：关键经历、当时的选择与代价；',
+    '3. 他的边界与条件：在什么情况下会松、会改、会拒绝；',
+    '4. 他说话的方式：常用的说法、比喻、回避的话题（用事实描述，不做心理推断）；',
+    '5. 还有哪些对他的理解是建立在推断之上的，逐条标出。',
+    '',
+    '只写记录里能支持的内容，材料不足就写「记录里没有谈清」。不要评价他，也不要替他总结人生。',
+    '输出 Markdown 纯文本，不要开场白与结尾套话。',
+  ].join('\n'),
+  interviewer: [
+    '你是访谈方法的复盘者。下面是一场家族传承预访谈的完整记录。',
+    '请只针对采访者，写一份提问复盘：',
+    '',
+    '1. 提问脉络：按轮次归纳采访者在推进哪条线，每轮的目的用一句话写；',
+    '2. 有效的追问：哪几处追问让受访者讲出了新的、具体的材料，为什么有效；',
+    '3. 错过的机会：哪些回答里出现了值得深挖的线索，采访者却转向了别处；',
+    '4. 没问到的地方：按重要性列出 3 到 5 个还应该问、但整个记录里没有出现的问题；',
+    '5. 三条可执行的改进建议，每条都要指向具体轮次。',
+    '',
+    '以记录为依据，不臆测采访者的动机，不做人格评价。输出 Markdown 纯文本，不要开场白与结尾套话。',
+  ].join('\n'),
+}
+
+/**
+ * 把整场访谈拼成带轮次的文本，供总结使用。
+ * @param {any} interview
+ * @returns {string}
+ */
+function dialogueText(interview) {
+  const lines = []
+  let round = 0
+  for (const message of interview.messages) {
+    if (message.actor === 'interviewer') {
+      round += 1
+      lines.push(`【采访者 · 第 ${round} 轮】\n${message.content}`)
+    } else {
+      lines.push(`【受访者】\n${message.content}`)
+    }
+  }
+  const text = lines.join('\n\n')
+  if (text.length <= SUMMARY_LIMIT) return text
+  const omitted = text.length - SUMMARY_HEAD - SUMMARY_TAIL
+  return `${text.slice(0, SUMMARY_HEAD)}\n\n（中间省略约 ${omitted} 字）\n\n${text.slice(-SUMMARY_TAIL)}`
+}
+
+/**
+ * 生成（或重新生成）一份纪要总结，写回访谈记录。
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ * @param {any} store
+ * @param {any} interview
+ * @param {'whole'|'respondent'|'interviewer'} [mode]
+ */
+export async function runSummary(ctx, store, interview, mode = 'whole') {
+  const chosen = SUMMARY_MODES.includes(mode) ? mode : 'whole'
+  const content = dialogueText(interview)
+  if (!content.trim()) throw Object.assign(new Error('这份记录还没有内容可以总结'), { statusCode: 400 })
+
+  const selection = ctx.agentDefaultModel.currentSelection()
+  const options = { provider: selection.provider, model: selection.model }
+  if (selection.reasoningEffort) options.reasoningEffort = selection.reasoningEffort
+  const agent = await ctx.agentLoop.create(
+    `parable-summary-${interview.id.slice(0, 8)}-${randomUUID().slice(0, 6)}`,
+    options,
+    { cwd: store.root },
+  )
+
+  try {
+    const input = `${SUMMARY_INSTRUCTIONS[chosen]}\n\n# 访谈记录：${interview.title}\n\n${content}`
+    const { text, reasoning, durationMs } = await runTurn(
+      ctx,
+      agent,
+      input,
+      '请直接输出整理好的纪要正文，不要输出思考过程，也不要空着。',
+    )
+    const summary = text.trim()
+    if (summary.length < 40) {
+      throw Object.assign(new Error('模型没有给出可用的总结，请重试'), { statusCode: 502, code: 'EMPTY_SUMMARY' })
+    }
+    interview.summary = {
+      text: summary,
+      mode: chosen,
+      at: new Date().toISOString(),
+      messages: interview.messages.length,
+    }
+    await writeInterview(store, interview)
+    await logTurn(store, interview, {
+      role: 'summary',
+      mode: chosen,
+      input: input.slice(0, 8000),
+      text: summary,
+      reasoning,
+      durationMs,
+    })
+    return interview
+  } finally {
+    try { agent.cancel({ kind: 'disposed' }) } catch { /* 已释放 */ }
+  }
+}
+
 /** 润色专用 agent：跨请求复用，积累过多时重建。 */
 let polishAgent = null
 let polishTurns = 0
-
 /**
  * 把口语转写润色成通顺的书面表达。
  * @param {import('@deepseek-ai/cordis').Context} ctx
