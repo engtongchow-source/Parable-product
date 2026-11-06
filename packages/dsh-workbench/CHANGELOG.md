@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.0.58 — 2026-11-06
+
+- 回退 2.6.5 的运行时契约瘦身：恢复每轮的「操作清单」（扫视、首轮 1–5 条、keyword、就地改写、sources、tension、无变化不记、正文与标记互不影响），模型不再每轮重新推导格式与规则。
+- 契约补充固定枚举：`status`（pending/discussing/clear/paused/withdrawn）、`kind`（explicit/hypothesis）、`impact`、`action`，避免模型自造取值（此前出现过 `kind: "stated"`）。
+- 人设版本记为 **2.6.4.1**：人设与 skill 的方法层改动保留，仅契约回到每轮提醒形态。
+
 ## 0.0.57 — 2026-11-06
 
 - 安装收敛为一条命令：`dsh plugin --profile desktop add link:<目录>` 会同时写 `dependencies` 与 `dsh.profile.bundles`，不再手改 profile 的 `package.json`。

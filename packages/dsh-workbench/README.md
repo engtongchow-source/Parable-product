@@ -29,7 +29,7 @@ lib/interview.js  一场访谈 ↔ DSH session；采访者/受访者/润色三�
 lib/store.js      本地存储（$DSH_HOME/parable，原子写）
 lib/corpus.js     Jobs 语料加载与关键词检索
 lib/client.js     客户端插件：工作台三页与侧栏图标
-prompts/          2.6.5 人设与方法文本，首次运行据此初始化配置
+prompts/          2.6.4.1 人设与方法文本，首次运行据此初始化配置
 scripts/          install.cmd：装进 DSH profile 的入口
 ```
 

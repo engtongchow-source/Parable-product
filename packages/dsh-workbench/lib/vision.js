@@ -264,24 +264,33 @@ export function visionContextText(state) {
   return JSON.stringify(compact)
 }
 
-/** 采访者每轮的输出契约：只规定格式；方法与记录规则在 core-vision-sensing 里。 */
+/** 采访者每轮的输出契约：格式 + 操作清单（2.6.4.1 恢复）。 */
 export const VISION_CONTRACT = [
   '',
   '',
   '# 本轮输出格式（优先于上文「只输出这个角色要说的话」的约定；标记会被服务端删除，受访者看不到）',
   '',
-  '先按 core-vision-sensing 的「每轮维护」过一遍愿景（先焦点、后其他），再输出一行内部标记，空一行，写正文：',
+  '先输出一行内部标记，空一行，再写正文：',
   '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|core_vision|switch|clarify|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
   '',
-  '字段：changes 只写有变化的愿景（没有变化就是空数组），id 定位、新项带 keyword；understanding 可就地改写，basis 写依据、reason 写为什么改；relation 的 impact 取上面几个值之一；focus 决定本轮走哪条线；thinking 只供内部查看。',
-  '正文照常写，不要为了标记压缩内容；正文里不要出现标记、字段名或阶段编号。',
+  '规则：',
+  '- 写 changes 之前先做一次快速扫视：这段回答有没有改变**其他**愿景的含义、优先级、适用条件或反例？扫视是必须的动作；扫视结果不作强制要求——没有影响就不写，确有影响就更新那一条，即使本轮不聚焦它。',
+  '- 首轮建立 1 到 5 条传承愿景；之后基本不新增，只有受访者主动提出与既有愿景相对独立的重要关切时，才新增一条并带 keyword。',
+  '- keyword 是 2 到 8 个字的日常说法（如「专注」「技术观」「怎么带人」），要让人一眼看懂；不要自造生僻缩写或四字黑话。',
+  '- 理解随身可改：有新依据就更新同一条 understanding 的 text，并在 basis 里写依据、reason 里写为什么改；不要为了保留旧说法另建条目。',
+  '- sources 填这条理解依据的受访者消息 ID（正文里「受访者消息ID：」之后的那段），可以多条；没有单一出处可以留空，但理解本身要能从对话里成立。',
+  '- tension 只在存在真实张力时填写，写「什么新信息会改变这条理解」；不确定就留空，不猜测。',
+  '- 没有变化的愿景不写进 changes；本轮无新增或修改时 changes 可以是空数组。',
+  '- 固定取值：status 取 pending / discussing / clear / paused / withdrawn；kind 取 explicit 或 hypothesis；impact 取上面列出的六个之一；action 取上面列出的八个之一。不要自造取值。',
+  '- 正文与标记互不影响：承接、解释与追问照常写，不要为了标记压缩正文。',
+  '- 正文里不要出现标记、字段名或阶段编号。',
 ].join('\n')
 
-/** 非首轮的提醒：最小骨架 + 一句方法指向。 */
+/** 非首轮的提醒：保留最小骨架与扫视提醒，避免模型忘记。 */
 export const VISION_REMINDER = [
-  '（本轮先按 core-vision-sensing 的「每轮维护」过一遍愿景，再输出一行',
+  '（本轮格式要求，优先于其他约定：先扫一遍其他愿景有无被这段回答改变，再输出一行',
   '<!--PARABLE-VISION {"changes":[…],"relation":{…},"focus":{"id":"…","action":"…","purpose":"…"},"thinking":"…"}-->',
-  '然后空一行写正文；标记会被服务端删除。）',
+  '然后空一行写正文；标记会被服务端删除。扫视是动作，不要求一定有改动。）',
 ].join('\n')
 
 const PATTERNS = [
