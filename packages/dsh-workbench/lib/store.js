@@ -6,7 +6,7 @@
 import { mkdir, readFile, rename, readdir, writeFile, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const PROMPT_DIR = fileURLToPath(new URL('../prompts/', import.meta.url))
@@ -73,10 +73,24 @@ async function readPrompt(name) {
 }
 
 /**
+ * 提示词内容指纹：版本号相同、文本变了也能触发迁移。
+ * @param {string} persona
+ * @param {string} skills
+ */
+function promptHash(persona, skills) {
+  return createHash('sha1').update(`${persona}\n\n${skills}`).digest('hex').slice(0, 16)
+}
+
+/**
  * 读取配置；首次运行时用内置提示词初始化。
  * @param {{configPath: string}} store
  */
 export async function readConfig(store) {
+  const bundledPersona = await readPrompt('interviewer.md')
+  const bundledSkills = await readPrompt('skills.md')
+  const bundledVersion = /^# Parable 采访者 v([\d.]+)/m.exec(bundledPersona)?.[1] ?? ''
+  const bundledHash = promptHash(bundledPersona, bundledSkills)
+
   let config
   try {
     config = JSON.parse(await readFile(store.configPath, 'utf8'))
@@ -84,9 +98,10 @@ export async function readConfig(store) {
     config = {
       interviewer: {
         name: 'Parable 采访者',
-        version: '2.6.4',
-        persona: await readPrompt('interviewer.md'),
-        skills: await readPrompt('skills.md'),
+        version: bundledVersion || '2.6.4',
+        persona: bundledPersona,
+        skills: bundledSkills,
+        textHash: bundledHash,
       },
       respondents: DEFAULT_RESPONDENTS,
     }
@@ -104,17 +119,17 @@ export async function readConfig(store) {
     }
   }
 
-  // 迁移：产品方更新人设时跟随内置版本，已有访谈仍保留各自的快照。
+  // 迁移：版本号或提示词内容任一变化都跟随内置文本；已有访谈仍保留各自快照。
   config.interviewer ??= {}
-  const bundledPersona = await readPrompt('interviewer.md')
-  const bundledSkills = await readPrompt('skills.md')
-  const bundledVersion = /^# Parable 采访者 v([\d.]+)/m.exec(bundledPersona)?.[1] ?? ''
-  if (bundledVersion && config.interviewer.version !== bundledVersion) {
+  const versionChanged = Boolean(bundledVersion) && config.interviewer.version !== bundledVersion
+  const textChanged = Boolean(bundledPersona) && config.interviewer.textHash !== bundledHash
+  if (versionChanged || textChanged) {
     config.interviewer = {
       ...config.interviewer,
-      version: bundledVersion,
+      version: bundledVersion || config.interviewer.version,
       persona: bundledPersona || config.interviewer.persona,
       skills: bundledSkills || config.interviewer.skills,
+      textHash: bundledHash,
     }
     changed = true
   }
