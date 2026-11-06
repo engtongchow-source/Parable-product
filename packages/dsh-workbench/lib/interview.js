@@ -387,6 +387,7 @@ export async function runInterviewerTurn(ctx, store, interview) {
     const trace = {
       skill,
       stage,
+      action: visionState.nextAction ?? '',
       coreVisionSensing: visionState.coreVisionSensing === true,
       visionAdded: added.length > 0,
       thinking: typeof parsed.delta?.thinking === 'string' ? parsed.delta.thinking.trim().slice(0, 800) : '',

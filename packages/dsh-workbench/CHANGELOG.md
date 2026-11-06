@@ -1,5 +1,14 @@
 # 变更记录
 
+## 0.0.79 — 2026-11-06
+
+- 采访者 **2.6.9**：落实「愿景察觉每轮伴随 + 一个主要动作」的结构。
+  - 人设：删除「核心愿景察觉可以独立主导」「只有需要概括和澄清愿景时才让它独立主导」，改为「愿景察觉每轮都做，不单独作为主要方法」；「选择主要方法」里的核心愿景察觉改为伴随说明，收束条改为「小结与转向」。
+  - 动作集合：`experience / major_question / rule / summarize / switch / pause / end`。移除 `core_vision`，新增 `summarize`（没有新理解缺口时，把当前愿景综合地说一遍）。
+  - 流程：先 `summarize`，受访者认可/补充/纠正后，再 `switch` 转下一条或结束；非法 action 的兜底改为 `summarize`。
+  - 契约新增一条规则说明 summarize 与 switch 的顺序；示例 action 枚举同步。
+  - trace 记录 `action`，卡片对 summarize 显示「方法：小结」；旧记录的 `clarify`、`core_vision` 仅保留显示兼容。
+
 ## 0.0.78 — 2026-11-06
 
 - 取消 `clarify` action：从契约枚举、`ACTION_SKILL`、客户端标签中移除；非法 action 的兜底改为 `core_vision`。

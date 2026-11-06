@@ -17,14 +17,14 @@ export const EMPTY_VISION_STATE = {
 const STATUSES = ['pending', 'discussing', 'clear', 'paused', 'withdrawn']
 const KINDS = ['explicit', 'hypothesis']
 const IMPACTS = ['adds', 'changes', 'clarifies', 'no_change', 'new_vision', 'pause']
-const ACTIONS = ['core_vision', 'experience', 'major_question', 'rule', 'switch', 'pause', 'end']
+const ACTIONS = ['experience', 'major_question', 'rule', 'summarize', 'switch', 'pause', 'end']
 
 /** skill 由 action 推出，阶段再由 skill 推出；三处保持一致。 */
 export const ACTION_SKILL = {
-  core_vision: 'core_vision_sensing',
   experience: 'experience_probing',
   major_question: 'contradiction_testing',
   rule: 'rule_formulation',
+  summarize: 'core_vision_sensing',
   switch: 'switch',
   pause: 'pause',
   end: 'end',
@@ -176,7 +176,7 @@ export function applyVisionDelta(previous, delta, context) {
   }
 
   const focus = delta?.focus && typeof delta.focus === 'object' ? delta.focus : {}
-  const nextAction = ACTIONS.includes(focus.action) ? focus.action : 'core_vision'
+  const nextAction = ACTIONS.includes(focus.action) ? focus.action : 'summarize'
   const activeId = clean(focus.id, 60)
   state.activeVisionId = state.visions.some((item) => item.id === activeId) ? activeId : null
   state.nextAction = nextAction
@@ -270,7 +270,7 @@ export const VISION_CONTRACT = [
   '# 本轮输出格式（与上文冲突时以本节为准；标记会被服务端删除，受访者看不到）',
   '',
   '先输出一行内部标记，空一行，再写正文：',
-  '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|core_vision|switch|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
+  '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|summarize|switch|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
   '',
   '规则：',
   '- 先快速扫视其他愿景：这段回答明确涉及哪条，就更新那条；没有涉及就不写，不必逐条检查。',
@@ -280,7 +280,8 @@ export const VISION_CONTRACT = [
   '- sources 填这条理解依据的受访者消息 ID（正文里「受访者消息ID：」之后的那段），可以多条；没有单一出处可以留空，但理解本身要能从对话里成立。',
   '- tension 只在存在真实张力时填写，写「什么新信息会改变这条理解」；不确定就留空，不猜测。',
   '- 没有变化的愿景不写进 changes；本轮无新增或修改时 changes 可以是空数组。',
-  '- 固定取值：status 取 pending / discussing / clear / paused / withdrawn；kind 取 explicit 或 hypothesis；impact 取所列六个之一；action 取所列八个之一。不要自造取值。',
+  '- 固定取值：status 取 pending / discussing / clear / paused / withdrawn；kind 取 explicit 或 hypothesis；impact 取所列六个之一；action 取所列七个之一。不要自造取值。',
+  '- 没有新的理解缺口时用 summarize：把当前愿景综合地说给他听；他认可、补充或纠正之后，才用 switch 转下一条或结束。',
   '- 一次写定：正文只写一版，不反复重写措辞；选题最多比较两个候选，选定一个就写，不再回头换。',
   '- 正文与标记互不影响：承接、解释与追问照常写，不要为了标记压缩正文。',
   '- 正文里不要出现标记、字段名或阶段编号。',

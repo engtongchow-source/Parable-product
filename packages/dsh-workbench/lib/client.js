@@ -607,6 +607,12 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
 }
 
 const STAGE_TONE = { 陈述: 'neutral', 张力: 'gold', 实践: 'green' }
+const ACTION_LABEL = {
+  summarize: '小结',
+  switch: '收束转向',
+  pause: '暂停',
+  end: '结束',
+}
 const SKILL_LABEL = {
   core_vision_sensing: '愿景察觉',
   experience_probing: '经历追问',
@@ -749,10 +755,10 @@ function TraceCard({ item }) {
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
       trace.stage ? h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage }) : null,
-      !trace.stage && trace.skill && trace.skill !== 'core_vision_sensing'
+      !trace.stage && (ACTION_LABEL[trace.action] || (trace.skill && trace.skill !== 'core_vision_sensing'))
         ? h('span', {
           style: { fontFamily: T.sans, fontSize: 11, color: T.muted },
-        }, `方法：${SKILL_LABEL[trace.skill] ?? trace.skill}`)
+        }, `方法：${ACTION_LABEL[trace.action] ?? SKILL_LABEL[trace.skill] ?? trace.skill}`)
         : null,
       trace.coreVisionSensing
         ? h('span', {
