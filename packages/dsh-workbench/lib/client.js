@@ -5,8 +5,8 @@ const React = require('react')
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
-/** 与 lib/index.js 的 VERSION 对应；与服务端不一致时提示用户重启。 */
-const CLIENT_VERSION = '0.0.58'
+/** 必须与 package.json / lib/index.js 的 VERSION 一致；tools/package.ps1 会在打包前校验。 */
+const CLIENT_VERSION = '0.0.65'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -2046,11 +2046,25 @@ function WorkbenchPage() {
   const warnedVersionRef = useRef('')
 
   // 服务端（进程内加载）与界面（每次刷新从磁盘读）版本不一致时，只能靠重启 DSH 对齐。
+  // 两种方向要分开说，否则会把"界面是旧包"误报成"服务端是旧包"。
+  const compareVersion = (a, b) => {
+    const left = String(a).split('.').map((n) => Number(n) || 0)
+    const right = String(b).split('.').map((n) => Number(n) || 0)
+    for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+      const diff = (left[i] ?? 0) - (right[i] ?? 0)
+      if (diff) return diff
+    }
+    return 0
+  }
   const warnVersionMismatch = (serverVersion) => {
     if (!serverVersion || serverVersion === CLIENT_VERSION) return
     if (warnedVersionRef.current === serverVersion) return
     warnedVersionRef.current = serverVersion
-    setError(`服务端还在 v${serverVersion}，界面已经是 v${CLIENT_VERSION}：请完全退出 DSH 再打开一次。`)
+    if (compareVersion(serverVersion, CLIENT_VERSION) > 0) {
+      setError(`服务端已经是 v${serverVersion}，界面还是 v${CLIENT_VERSION}：请完全退出 DSH 再打开一次（刷新页面不够）。`)
+    } else {
+      setError(`服务端还在 v${serverVersion}，界面已经是 v${CLIENT_VERSION}：请完全退出 DSH 再打开一次。`)
+    }
   }
 
   const refresh = useCallback(async () => {

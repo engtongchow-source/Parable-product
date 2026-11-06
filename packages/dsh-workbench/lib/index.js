@@ -31,7 +31,7 @@ import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.64'
+export const VERSION = '0.0.65'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
