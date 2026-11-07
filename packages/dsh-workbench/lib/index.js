@@ -24,13 +24,16 @@ import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runResponde
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.1.1'
+export const VERSION = '0.1.2'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
 
 /** 本插件独占的 HTTP 路由前缀。 */
 const PREFIX = '/parable-api'
+
+/** 生成中的总结超过这个时长视为中断，允许重新生成。 */
+const SUMMARY_RUNNING_TTL = 10 * 60 * 1000
 
 /**
  * 写一个 JSON 响应。
@@ -222,12 +225,46 @@ export function apply(ctx) {
         if (action === 'summary') {
           const body = await readBody(req)
           const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
-          const generated = await runSummary(ctx, root, interview, type)
+          const existing = interview.summaries?.[type]
+          const runningSince = existing?.status === 'running' ? Date.parse(existing.at) || 0 : 0
+          if (existing?.status === 'running' && Date.now() - runningSince < SUMMARY_RUNNING_TTL) {
+            throw Object.assign(new Error('这份总结正在生成，请稍候'), { statusCode: 409, code: 'SUMMARY_RUNNING' })
+          }
+
+          // 先落一个 running 标记：页面关掉再打开时能看到"生成中"。
+          const startedAt = new Date().toISOString()
+          await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.summaries = { ...(fresh.summaries ?? {}) }
+            fresh.summaries[type] = { ...(fresh.summaries[type] ?? {}), status: 'running', at: startedAt }
+            await writeInterview(root, fresh)
+          })
+
+          let generated
+          try {
+            generated = await runSummary(ctx, root, interview, type)
+          } catch (error) {
+            await withInterviewLock(interview.id, async () => {
+              const fresh = await readInterview(root, interview.id)
+              if (!fresh) return
+              fresh.summaries = { ...(fresh.summaries ?? {}) }
+              fresh.summaries[type] = {
+                ...(fresh.summaries[type] ?? {}),
+                status: 'failed',
+                error: String(error?.message ?? error).slice(0, 300),
+                at: new Date().toISOString(),
+              }
+              await writeInterview(root, fresh)
+            })
+            throw error
+          }
+
           const updated = await withInterviewLock(interview.id, async () => {
             const fresh = await readInterview(root, interview.id)
             if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
             fresh.summaries = { ...(fresh.summaries ?? {}) }
-            fresh.summaries[type] = generated
+            fresh.summaries[type] = { ...generated, status: 'done' }
             await writeInterview(root, fresh)
             return fresh
           })

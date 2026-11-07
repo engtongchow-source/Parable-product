@@ -1500,6 +1500,8 @@ function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }
   const active = SUMMARY_TABS.find((item) => item.id === tab) ?? SUMMARY_TABS[0]
   const summary = interview.summaries?.[active.id]
   const ended = interview.status === 'ended'
+  const status = !summary ? null : summary.status ?? (summary.text ? 'done' : null)
+  const runningStale = status === 'running' && summary?.at && Date.now() - Date.parse(summary.at) > 10 * 60 * 1000
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
 
@@ -1519,13 +1521,33 @@ function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }
   const body = !ended
     ? h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2 } },
       '访谈结束后才能生成总结。可以先回到访谈，把它谈完。')
-    : !summary
+    : status === 'running' && !runningStale
       ? h('div', null,
-        h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2, marginBottom: 18 } }, active.hint),
-        h(Button, { variant: 'primary', disabled: busy, onClick: () => onGenerate(active.id) },
-          busy ? '正在整理…' : `生成${active.label}`))
-      : editing
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 } },
+          h('span', { className: 'pw-dot', style: { width: 7, height: 7, borderRadius: 999, background: T.gold, display: 'inline-block' } }),
+          h('span', { style: { fontFamily: T.sans, fontSize: 14, color: T.inkSoft } }, `正在生成${active.label}…`)),
+        h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 2 } },
+          '可以离开这个页面，生成会在后台继续；回来时会自动显示结果。'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginTop: 10 } },
+          `开始于 ${fmtTime(summary.at)}`))
+      : status === 'failed'
         ? h('div', null,
+          h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: '#8A3B29', lineHeight: 2, marginBottom: 6 } },
+            `上一次生成没有完成：${summary.error || '未知原因'}`),
+          h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 2, marginBottom: 18 } },
+            '可以重新生成。'),
+          h(Button, { variant: 'primary', disabled: busy, onClick: () => onGenerate(active.id) }, '重新生成'))
+        : !summary?.text
+          ? h('div', null,
+            h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2, marginBottom: 8 } }, active.hint),
+            runningStale
+              ? h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 2, marginBottom: 18 } },
+                '上一次生成似乎中断了，可以重新生成。')
+              : null,
+            h(Button, { variant: 'primary', disabled: busy, onClick: () => onGenerate(active.id) },
+              busy ? '正在整理…' : `生成${active.label}`))
+          : editing
+            ? h('div', null,
           h('textarea', {
             className: 'pw-input pw-textarea', value: draft, rows: 18,
             onChange: (event) => setDraft(event.target.value),
@@ -1635,6 +1657,25 @@ function WorkbenchPage() {
     const timer = setTimeout(() => setNotice(''), 5000)
     return () => clearTimeout(timer)
   }, [notice])
+
+  // 总结在后台生成时，回到页面会自动轮询，直到状态变成完成或失败。
+  useEffect(() => {
+    if (!summaryView) return undefined
+    const summaries = summaryView.interview.summaries ?? {}
+    const running = Object.values(summaries).some((item) => item?.status === 'running')
+    if (!running) return undefined
+    const id = summaryView.interview.id
+    const timer = setInterval(async () => {
+      try {
+        const interview = await api(`/interviews/${id}`)
+        setSummaryView((view) => (view && view.interview.id === id ? { ...view, interview } : view))
+        await refresh()
+      } catch {
+        // 网络抖动时等下一轮；超过 TTL 会显示为中断。
+      }
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [summaryView, refresh])
 
   // 同步锁：同一 tick 内的重复点击不会各自发起请求（setBusy 是异步的，拦不住连点）。
   const inFlightRef = useRef(false)
