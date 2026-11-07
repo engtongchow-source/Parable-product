@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.3'
+const CLIENT_VERSION = '0.2.4'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -279,10 +279,10 @@ const CSS = `
   font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
   letter-spacing: .28em; text-transform: uppercase; color: #A8824C; margin-bottom: 12px;
 }
-.pw-bridge { display: grid; grid-template-columns: minmax(0, 1fr) 104px 116px 104px minmax(0, 1fr); align-items: stretch; margin-top: 26px; }
+.pw-bridge { display: grid; grid-template-columns: minmax(0, 1fr) 104px 116px 104px minmax(0, 1fr); align-items: center; margin-top: 26px; }
 .pw-side {
   background: #FBF7EE; border: 1px solid #E6DFD1; border-radius: 14px; padding: 18px 20px;
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; align-self: center;
 }
 .pw-side-tag { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10px; letter-spacing: .24em; color: #A8824C; margin-bottom: 14px; }
 .pw-role + .pw-role { border-top: 1px solid #EFE7D8; margin-top: 14px; padding-top: 14px; }
@@ -290,6 +290,7 @@ const CSS = `
 .pw-role-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; line-height: 1.75; color: #6E7683; }
 .pw-bridge-bar {
   background: #1E2E48; border-radius: 12px; display: grid; place-items: center; padding: 20px 0;
+  align-self: stretch;
   box-shadow: 0 18px 34px -26px rgba(30, 46, 72, .9);
 }
 .pw-bridge-bar span {
