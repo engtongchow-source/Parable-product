@@ -1535,7 +1535,7 @@ function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }
             },
           }),
           h('div', { style: { display: 'flex', gap: 10, marginTop: 14 } },
-            h(Button, { variant: 'primary', disabled: busy, onClick: () => onSave(active.id, draft).then(() => setEditing(false)) }, '保存'),
+            h(Button, { variant: 'primary', disabled: busy, onClick: async () => { if (await onSave(active.id, draft) !== false) setEditing(false) } }, '保存'),
             h(Button, { disabled: busy, onClick: () => setEditing(false) }, '取消')))
         : h('div', null,
           renderSummaryText(summary.text),
@@ -1604,6 +1604,7 @@ function WorkbenchPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pendingEnd, setPendingEnd] = useState(null)
+  const [summaryBusy, setSummaryBusy] = useState(false)
 
   const currentRef = useRef(null)
   useEffect(() => { currentRef.current = current }, [current])
@@ -1723,41 +1724,72 @@ function WorkbenchPage() {
     await refresh()
   })
 
-  const openRecord = (id) => guard(async () => {
+  // 打开记录/总结页只读，不能被生成任务或单飞锁挡住。
+  const loadInterview = async (id) => {
+    setError(''); setNotice('')
+    try {
+      return await api(`/interviews/${id}`)
+    } catch (err) {
+      setError(String(err?.message || err))
+      return null
+    }
+  }
+
+  const openRecord = async (id) => {
     epochRef.current += 1
-    const interview = await api(`/interviews/${id}`)
+    const interview = await loadInterview(id)
+    if (!interview) return
     setCurrent(interview)
     setSummaryView(null)
     setTab('interview')
-  })
+  }
 
-  const openSummary = (id) => guard(async () => {
-    const interview = await api(`/interviews/${id}`)
+  const openSummary = async (id) => {
+    const interview = await loadInterview(id)
+    if (!interview) return
     setSummaryView({ interview, tab: 'record' })
-  })
+  }
 
   const closeSummary = () => setSummaryView(null)
 
-  const generateSummary = (type) => guard(async () => {
-    if (!summaryView) return
-    const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
-      method: 'POST',
-      body: JSON.stringify({ type }),
-    })
-    setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
-    setNotice('总结已生成。')
-    await refresh()
-  })
+  const generateSummary = async (type) => {
+    if (!summaryView || summaryBusy) return
+    setError(''); setNotice('')
+    setSummaryBusy(true)
+    try {
+      const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
+        method: 'POST',
+        body: JSON.stringify({ type }),
+      })
+      setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
+      setNotice('总结已生成。')
+      await refresh()
+    } catch (err) {
+      setError(String(err?.message || err))
+    } finally {
+      setSummaryBusy(false)
+    }
+  }
 
-  const saveSummary = (type, text) => guard(async () => {
-    if (!summaryView) return
-    const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
-      method: 'PUT',
-      body: JSON.stringify({ type, text }),
-    })
-    setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
-    setNotice('总结已保存。')
-  })
+  const saveSummary = async (type, text) => {
+    if (!summaryView || summaryBusy) return
+    setError(''); setNotice('')
+    setSummaryBusy(true)
+    try {
+      const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
+        method: 'PUT',
+        body: JSON.stringify({ type, text }),
+      })
+      setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
+      setNotice('总结已保存。')
+      return true
+    } catch (err) {
+      setError(String(err?.message || err))
+      return false
+    } finally {
+      setSummaryBusy(false)
+    }
+  }
 
   const confirmEnd = () => guard(async () => {
     if (!pendingEnd) return
@@ -1788,7 +1820,7 @@ function WorkbenchPage() {
     body = h(SummaryView, {
       interview: summaryView.interview,
       tab: summaryView.tab,
-      busy,
+      busy: summaryBusy,
       onTab: (next) => setSummaryView((view) => (view ? { ...view, tab: next } : view)),
       onBack: closeSummary,
       onGenerate: generateSummary,
