@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.8'
+const CLIENT_VERSION = '0.2.9'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1627,7 +1627,7 @@ function About() {
         h('div', { className: 'pw-branch' },
           method('经历与认识', '为什么在意？判断如何形成？'),
           method('张力挑战', '何时成立？有哪些重要取舍？'),
-          method('规则探索', '具体安排保护什么，又限制什么？'),
+          method('规则探索', '什么样的规则能保留创始人的意思？自由度与约束度的平衡'),
         ),
         h('div', { className: 'pw-loop' },
           h('span', null, '↶'),
