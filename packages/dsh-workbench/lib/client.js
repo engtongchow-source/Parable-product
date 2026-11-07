@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.13'
+const CLIENT_VERSION = '0.2.14'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -221,6 +221,10 @@ const CSS = `
   content: ''; flex: 1; height: 1px;
   background: linear-gradient(90deg, transparent, #DFD3BC, transparent);
 }
+/* 三条分寸是并排的三列，装饰线会抢走描述文字的宽度，这里只保留文字。 */
+.pw-rules .pw-rule { display: block; }
+.pw-rules .pw-rule::before, .pw-rules .pw-rule::after { display: none; }
+.pw-rule-num { flex: 0 0 auto; }
 .pw-rule-mark { color: #C2A678; font-size: 9px; letter-spacing: .3em; transform: translateY(-1px); }
 .pw-frame {
   box-shadow: inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #EDE3CF;
@@ -336,7 +340,7 @@ const CSS = `
 .pw-memory { margin-top: 14px; background: #F3EBDC; border-radius: 9px; padding: 11px 16px; text-align: center; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #6F6858; }
 .pw-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 28px; border-top: 1px solid #E6DFD1; padding-top: 20px; }
 .pw-rule-num { font-family: Georgia, serif; font-size: 11px; letter-spacing: .12em; color: #A8824C; margin-bottom: 7px; }
-.pw-rule-title { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; white-space: nowrap; }
+.pw-rule-title { flex: 0 0 auto; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; white-space: nowrap; }
 .pw-rule-line { flex: 1; min-width: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
 .pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11px; line-height: 1.8; color: #9AA1AB; }
 @media (max-width: 980px) {
