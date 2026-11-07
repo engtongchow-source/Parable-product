@@ -163,6 +163,9 @@ export function summarize(interview) {
     interviewerVersion: interview.snapshot?.interviewer?.version ?? '',
     questions: interview.messages.filter((m) => m.actor === 'interviewer').length,
     answers: interview.messages.filter((m) => m.actor === 'respondent').length,
+    segments: interview.messages.length,
+    source: interview.source ?? '',
+    folder: interview.folder ?? '',
     hasRecordSummary: Boolean(interview.summaries?.record?.text),
     hasInterviewerSummary: Boolean(interview.summaries?.interviewer?.text),
   }
@@ -273,10 +276,14 @@ export function appendMessage(interview, actor, content, extra = {}) {
  */
 export function toMarkdown(interview) {
   const lines = [`# ${interview.title}`, '']
-  lines.push(`- 模式：${interview.mode === 'human' ? '真人访谈' : '模拟访谈'}`)
+  if (interview.source === 'import') {
+    lines.push(`- 来源：导入记录${interview.originalName ? `（${interview.originalName}）` : ''}`)
+  } else {
+    lines.push(`- 模式：${interview.mode === 'human' ? '真人访谈' : '模拟访谈'}`)
+    lines.push(`- 采访者版本：v${interview.snapshot?.interviewer?.version ?? ''}`)
+  }
   lines.push(`- 状态：${interview.status === 'ended' ? '已结束' : '进行中'}`)
   lines.push(`- 开始时间：${interview.createdAt}`)
-  lines.push(`- 采访者版本：v${interview.snapshot?.interviewer?.version ?? ''}`)
   if (interview.snapshot?.respondent) lines.push(`- 受访者（模拟）：${interview.snapshot.respondent.name}`)
   lines.push('', '---', '')
   let round = 0
@@ -284,6 +291,8 @@ export function toMarkdown(interview) {
     if (message.actor === 'interviewer') {
       round += 1
       lines.push(`## 第 ${round} 轮 · 采访者`, '', message.content, '')
+    } else if (message.actor === 'unknown') {
+      lines.push('**原始记录**', '', message.content, '')
     } else {
       lines.push('**受访者**', '', message.content, '')
     }
@@ -301,4 +310,35 @@ export function summariesMarkdown(interview) {
   if (record) lines.push('## 访谈纪要', '', record, '')
   if (interviewer) lines.push('## 采访者复盘', '', interviewer, '')
   return lines.join('\n')
+}
+
+/* ------------------------------------------------------------------ *
+ * 文件夹
+ * ------------------------------------------------------------------ */
+
+/** 文件夹名上限 24 字，合并空白。 */
+export function normalizeFolderName(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 24)
+}
+
+/**
+ * 读取文件夹列表；没有文件时返回空数组。
+ * @param {{root: string}} store
+ */
+export async function readFolders(store) {
+  try {
+    const rows = JSON.parse(await readFile(join(store.root, 'folders.json'), 'utf8'))
+    return Array.isArray(rows) ? rows.filter((row) => row?.id && row?.name) : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * 写入文件夹列表。
+ * @param {{root: string}} store
+ * @param {any[]} folders
+ */
+export async function writeFolders(store, folders) {
+  await writeJson(join(store.root, 'folders.json'), folders)
 }

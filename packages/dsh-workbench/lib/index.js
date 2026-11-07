@@ -5,26 +5,31 @@
  * 配置读写、访谈创建与推进、模拟受访者、口语润色、记录列表与导出。
  */
 
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { extname, join } from 'node:path'
 
 import {
   createInterview,
   listInterviews,
+  normalizeFolderName,
   openStore,
   readConfig,
+  readFolders,
   readInterview,
   summarize,
   toMarkdown,
   writeConfig,
+  writeFolders,
   writeInterview,
 } from './store.js'
 import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
+import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.1.2'
+export const VERSION = '0.2.0'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
@@ -64,6 +69,20 @@ async function readBody(req) {
   } catch {
     throw Object.assign(new Error('请求体不是合法 JSON'), { statusCode: 400 })
   }
+}
+
+/** 读取原始二进制请求体（用于文件导入）。 */
+async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > limit) {
+      throw Object.assign(new Error('文件太大，请拆分后再导入（上限 15MB）'), { statusCode: 413, code: 'FILE_TOO_LARGE' })
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
 }
 
 /**
@@ -110,8 +129,124 @@ export function apply(ctx) {
         }
 
         if (route === '/state' && method === 'GET') {
-          const [config, interviews] = await Promise.all([readConfig(root), listInterviews(root)])
-          reply(res, 200, { version: VERSION, config, interviews })
+          const [config, interviews, folders] = await Promise.all([readConfig(root), listInterviews(root), readFolders(root)])
+          reply(res, 200, { version: VERSION, config, interviews, folders })
+          return
+        }
+
+        if (route === '/folders' && method === 'POST') {
+          const body = await readBody(req)
+          const name = normalizeFolderName(body?.name)
+          if (!name) throw Object.assign(new Error('文件夹名称不能为空'), { statusCode: 400 })
+          const folders = await readFolders(root)
+          if (folders.some((folder) => folder.name === name)) {
+            throw Object.assign(new Error('已经有同名文件夹了'), { statusCode: 409, code: 'FOLDER_EXISTS' })
+          }
+          const folder = { id: randomUUID().slice(0, 8), name, createdAt: new Date().toISOString() }
+          folders.push(folder)
+          await writeFolders(root, folders)
+          reply(res, 201, { folder, folders })
+          return
+        }
+
+        const folderMatch = route.match(/^\/folders\/([a-zA-Z0-9-]+)$/)
+        if (folderMatch && method === 'PUT') {
+          const body = await readBody(req)
+          const id = folderMatch[1]
+          const name = normalizeFolderName(body?.name)
+          if (!name) throw Object.assign(new Error('文件夹名称不能为空'), { statusCode: 400 })
+          const folders = await readFolders(root)
+          if (folders.some((folder) => folder.id !== id && folder.name === name)) {
+            throw Object.assign(new Error('已经有同名文件夹了'), { statusCode: 409, code: 'FOLDER_EXISTS' })
+          }
+          const target = folders.find((folder) => folder.id === id)
+          if (!target) throw Object.assign(new Error('文件夹不存在'), { statusCode: 404 })
+          target.name = name
+          await writeFolders(root, folders)
+          reply(res, 200, { folders })
+          return
+        }
+
+        if (folderMatch && method === 'DELETE') {
+          const id = folderMatch[1]
+          const folders = await readFolders(root)
+          const next = folders.filter((folder) => folder.id !== id)
+          if (next.length === folders.length) throw Object.assign(new Error('文件夹不存在'), { statusCode: 404 })
+          await writeFolders(root, next)
+          // 里面的记录退回未分类，不删数据。
+          const rows = await listInterviews(root)
+          for (const row of rows) {
+            if (row.folder !== id) continue
+            const fresh = await readInterview(root, row.id)
+            if (!fresh) continue
+            fresh.folder = ''
+            await writeInterview(root, fresh)
+          }
+          reply(res, 200, { folders: next })
+          return
+        }
+
+        if (route === '/import/preview' && method === 'POST') {
+          const filename = url.searchParams.get('filename') || 'import.txt'
+          const buffer = await readRawBody(req)
+          const parsed = parseDocument(buffer, filename)
+          const token = randomUUID().slice(0, 8)
+          const tmpDir = join(root.root, 'imports', 'tmp')
+          await mkdir(tmpDir, { recursive: true })
+          await writeFile(join(tmpDir, `${token}${extname(filename).toLowerCase()}`), buffer)
+          reply(res, 200, {
+            token,
+            filename,
+            title: parsed.title,
+            format: parsed.format,
+            speakers: parsed.speakers,
+            turns: parsed.messages.length,
+            chars: parsed.chars,
+            sample: parsed.messages.slice(0, 6),
+          })
+          return
+        }
+
+        if (route === '/interviews/import' && method === 'POST') {
+          const body = await readBody(req)
+          const token = String(body?.token ?? '').replace(/[^a-zA-Z0-9-]/g, '')
+          const tmpDir = join(root.root, 'imports', 'tmp')
+          const names = await readdir(tmpDir).catch(() => [])
+          const fileName = names.find((name) => name.startsWith(`${token}.`))
+          if (!token || !fileName) throw Object.assign(new Error('导入文件已过期，请重新选择'), { statusCode: 400, code: 'IMPORT_EXPIRED' })
+          const buffer = await readFile(join(tmpDir, fileName))
+          const parsed = parseDocument(buffer, fileName)
+          const id = randomUUID()
+          const now = new Date().toISOString()
+          const folders = await readFolders(root)
+          const folder = folders.some((item) => item.id === body?.folder) ? body.folder : ''
+          const interview = {
+            id,
+            title: String(body?.title ?? parsed.title).trim().slice(0, 120) || parsed.title,
+            mode: 'import',
+            source: 'import',
+            format: parsed.format,
+            originalName: String(body?.originalName ?? fileName).slice(0, 160),
+            respondentName: String(body?.respondentName ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+            status: 'ended',
+            folder,
+            createdAt: now,
+            endedAt: now,
+            snapshot: { interviewer: { version: 'import' }, importedAt: now },
+            messages: parsed.messages.map((message) => ({
+              id: randomUUID(),
+              actor: message.actor,
+              content: message.content,
+              at: now,
+            })),
+            summaries: {},
+          }
+          const dir = join(root.root, 'imports', id)
+          await mkdir(dir, { recursive: true })
+          await writeFile(join(dir, interview.originalName || fileName), buffer)
+          await writeInterview(root, interview)
+          await unlink(join(tmpDir, fileName)).catch(() => {})
+          reply(res, 201, interview)
           return
         }
 
@@ -145,7 +280,7 @@ export function apply(ctx) {
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
@@ -201,6 +336,21 @@ export function apply(ctx) {
           return
         }
 
+        if (method === 'PUT' && action === 'folder') {
+          const body = await readBody(req)
+          const folders = await readFolders(root)
+          const folder = folders.some((item) => item.id === body?.folder) ? body.folder : ''
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.folder = folder
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, summarize(updated))
+          return
+        }
+
         if (method === 'PUT' && action === 'summary') {
           const body = await readBody(req)
           const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
@@ -225,6 +375,9 @@ export function apply(ctx) {
         if (action === 'summary') {
           const body = await readBody(req)
           const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
+          if (interview.source === 'import' && type === 'interviewer') {
+            throw Object.assign(new Error('导入记录只生成访谈纪要，不提供采访者总结'), { statusCode: 400, code: 'SUMMARY_NOT_AVAILABLE' })
+          }
           const existing = interview.summaries?.[type]
           const runningSince = existing?.status === 'running' ? Date.parse(existing.at) || 0 : 0
           if (existing?.status === 'running' && Date.now() - runningSince < SUMMARY_RUNNING_TTL) {

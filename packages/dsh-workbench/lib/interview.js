@@ -632,6 +632,9 @@ const SUMMARY_INSTRUCTIONS = {
  */
 export async function runSummary(ctx, store, interview, type = 'record') {
   const chosen = SUMMARY_TYPES.includes(type) ? type : 'record'
+  if (interview.source === 'import' && chosen === 'interviewer') {
+    throw Object.assign(new Error('导入记录只生成访谈纪要，不提供采访者总结'), { statusCode: 400 })
+  }
   if (interview.status !== 'ended') {
     throw Object.assign(new Error('访谈结束后才能生成总结'), { statusCode: 409 })
   }
