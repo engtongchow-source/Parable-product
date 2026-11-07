@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.12'
+const CLIENT_VERSION = '0.2.13'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -274,7 +274,7 @@ const CSS = `
 
 /* ---- 说明页 ---- */
 .pw-about { width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; }
-.pw-about-sec + .pw-about-sec { margin-top: 42px; }
+.pw-about-sec + .pw-about-sec { margin-top: 84px; }
 .pw-about-eyebrow {
   font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
   letter-spacing: .28em; text-transform: uppercase; color: #A8824C; margin-bottom: 12px;
@@ -336,9 +336,9 @@ const CSS = `
 .pw-memory { margin-top: 14px; background: #F3EBDC; border-radius: 9px; padding: 11px 16px; text-align: center; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #6F6858; }
 .pw-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 28px; border-top: 1px solid #E6DFD1; padding-top: 20px; }
 .pw-rule-num { font-family: Georgia, serif; font-size: 11px; letter-spacing: .12em; color: #A8824C; margin-bottom: 7px; }
-.pw-rule-title { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; }
-.pw-rule-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
-.pw-about-foot { margin-top: 30px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11px; line-height: 1.8; color: #9AA1AB; }
+.pw-rule-title { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; white-space: nowrap; }
+.pw-rule-line { flex: 1; min-width: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
+.pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11px; line-height: 1.8; color: #9AA1AB; }
 @media (max-width: 980px) {
   .pw-bridge { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pw-lane { display: none; }
@@ -1594,7 +1594,7 @@ function About() {
       h('h3', {
         style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
       }, '宪章不只是一组条款'),
-      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: '0 0 4px', maxWidth: 780 } },
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: '0 0 14px', maxWidth: 780 } },
         '一份还能继续生长的宪章，除了写下「怎么做」，还要留下「为什么这样做」：这些安排从哪些经历里长出来、当时在哪些代价之间做了取舍、哪些地方其实还没有想清楚。'),
       h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 780 } },
         '这样下一代遇到新情况时，能理解规则而不是照抄；要改的时候，也知道改的是什么、为什么改。'),
