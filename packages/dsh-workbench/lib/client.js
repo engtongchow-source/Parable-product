@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.18'
+const CLIENT_VERSION = '0.2.19'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1654,7 +1654,7 @@ function About() {
     h('section', { className: 'pw-about-sec' },
       eyebrow('Status / 功能开发中'),
       h('div', { style: { marginBottom: 14 } },
-        h('div', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.ink, marginBottom: 5 } }, '跨家族上下文'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.ink, marginBottom: 5 } }, '家族内部上下文'),
         h('div', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, lineHeight: 1.95 } },
           '把同一个人的多轮访谈接续起来，也把不同家族成员的理解放在一起对照：哪些判断一致、哪些有分歧、分歧来自处境还是立场。')),
       h('div', null,
