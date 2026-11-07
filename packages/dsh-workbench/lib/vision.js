@@ -281,6 +281,7 @@ export const VISION_CONTRACT = [
   '- tension 只在存在真实张力时填写，写「什么新信息会改变这条理解」；不确定就留空，不猜测。',
   '- 没有变化的愿景不写进 changes；本轮无新增或修改时 changes 可以是空数组。',
   '- 固定取值：status 取 pending / discussing / clear / paused / withdrawn；kind 取 explicit 或 hypothesis；impact 取所列六个之一；action 取所列七个之一。不要自造取值。',
+  '- 标记必须是完整 JSON：thinking 后面不要再加逗号，写完 } 直接接 -->；引号与括号要成对。',
   '- 没有新的理解缺口时用 summarize：把当前理解综合地说给他听，给他补充或纠正的空间，再按讨论进展和他的意愿推进；他主动转向、暂停或明确结束时，直接回应。',
   '- 一次写定：正文只写一版，不反复重写措辞；选题最多比较两个候选，选定一个就写，不再回头换。',
   '- 正文与标记互不影响：承接、解释与追问照常写，不要为了标记压缩正文。',
@@ -302,6 +303,29 @@ const PATTERNS = [
 ]
 
 /**
+ * 模型偶尔会多写一个逗号，或在结尾漏掉引号/大括号；能修就修，不整轮丢掉。
+ * @param {string} text
+ * @returns {any | null}
+ */
+function parseMarkerJson(text) {
+  const raw = String(text ?? '').trim()
+  const stripTrailingComma = (value) => value.replace(/,\s*([}\]])/g, '$1').replace(/,\s*$/, '')
+  const trimmed = stripTrailingComma(raw)
+  const candidates = [raw, trimmed]
+  if (trimmed.endsWith('}')) candidates.push(`${trimmed.slice(0, -1)}"}`)
+  if (trimmed.endsWith('"')) candidates.push(`${trimmed}}`)
+  if (trimmed.endsWith('}') && trimmed.lastIndexOf('"') < trimmed.length - 1) candidates.push(`${trimmed}"`)
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate)
+    } catch {
+      // 继续试下一种修法。
+    }
+  }
+  return null
+}
+
+/**
  * 从采访者输出里剥离内部标记，并取出增量。
  * 任何解析失败都按"只有正文"处理，绝不抛错。
  * @param {string} raw
@@ -314,12 +338,11 @@ export function parseVisionReply(raw) {
   for (const pattern of PATTERNS) {
     const found = pattern.exec(text)
     if (!found) continue
-    try {
-      delta = JSON.parse(found[1])
+    const parsed = parseMarkerJson(found[1])
+    if (parsed) {
+      delta = parsed
       match = found
       break
-    } catch {
-      // 换下一种形式继续试。
     }
   }
 

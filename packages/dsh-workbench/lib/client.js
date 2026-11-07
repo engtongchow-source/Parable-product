@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.10'
+const CLIENT_VERSION = '0.2.11'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
