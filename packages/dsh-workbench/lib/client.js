@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.16'
+const CLIENT_VERSION = '0.2.17'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1657,7 +1657,6 @@ function About() {
         h('div', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.ink, marginBottom: 5 } }, '专业管理经验'),
         h('div', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, lineHeight: 1.95 } },
           '参考家族传承的经典案例库，熟知传承误区和制度陷阱，作为访谈中的对照与追问依据。')),
-      h('div', { className: 'pw-about-note' }, '两项都还在开发中。'),
     ),
 
     h('div', { className: 'pw-about-foot' },
