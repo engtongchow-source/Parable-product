@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.15'
+const CLIENT_VERSION = '0.2.16'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -315,7 +315,7 @@ const CSS = `
   content: ''; position: absolute; left: 0; top: -3px; width: 6px; height: 6px;
   border-top: 1px solid #C2A678; border-left: 1px solid #C2A678; transform: rotate(-45deg);
 }
-.pw-about-note { margin-top: 16px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #8C8272; line-height: 1.65; letter-spacing: .01em; text-wrap: pretty; }
+.pw-about-note { margin-top: 28px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #8C8272; line-height: 1.65; letter-spacing: .01em; text-wrap: pretty; }
 .pw-method-card { background: #FFFDF8; border: 1px solid #E6DFD1; border-radius: 16px; padding: 24px 26px 22px; margin-top: 22px; }
 .pw-core { background: #1E2E48; color: #fff; border-radius: 10px; padding: 14px 22px; text-align: center; max-width: 560px; margin: 0 auto; }
 .pw-core strong { display: block; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 17px; font-weight: 600; color: #F4E2C2; margin-bottom: 4px; }
