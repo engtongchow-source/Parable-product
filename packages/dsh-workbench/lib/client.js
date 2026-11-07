@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.6'
+const CLIENT_VERSION = '0.2.7'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -570,9 +570,9 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
     },
       h('div', {
         style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: '#D3B27F', marginBottom: 16 },
-      }, '什么是 PARABLE'),
+      }, '什么是 parable'),
       h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.95, letterSpacing: '.03em', marginBottom: 14 } },
-        h('strong', { style: { fontWeight: 600 } }, 'Parable，家族寓言'),
+        h('strong', { style: { fontWeight: 600 } }, 'parable，家族寓言'),
         h('br'),
         '通过经历传承智慧。'),
       h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
@@ -1554,10 +1554,10 @@ function About() {
           fontFamily: T.serif, fontSize: 31, fontWeight: 600, color: T.ink,
           letterSpacing: '.02em', margin: '0 0 14px',
         },
-      }, 'Parable，连接家族成员与律师'),
+      }, 'parable，家族寓言'),
       h('p', {
         style: { fontFamily: T.sans, fontSize: 14.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 760 },
-      }, '不只保存规则的结论，更保留它的制定依据 —— 让规则在新的家族情境下仍能被理解、讨论和完善。'),
+      }, '连接家族成员与律师：不只保存规则的结论，更保留它的制定依据 —— 让规则在新的家族情境下仍能被理解、讨论和完善。'),
     ),
 
     h('section', { className: 'pw-about-sec' },
@@ -1604,7 +1604,7 @@ function About() {
         rule('03 / REVISE', '允许被修订', '把条件、代价与依据一起留下，下一代才知道从哪里改起。'),
       ),
       h('div', { className: 'pw-about-note' },
-        'Parable 提供的是理解、依据与未决；条款起草、法律判断与定稿仍由律师和有权主体完成。'),
+        'parable 提供的是理解、依据与未决；条款起草、法律判断与定稿仍由律师和有权主体完成。'),
     ),
 
     h('section', { className: 'pw-about-sec' },
@@ -1751,7 +1751,10 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
           },
         }, 'P'),
         h('div', null,
-          h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.22em' } }, 'PARABLE'),
+          h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10 } },
+            h('span', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.14em' } }, 'parable'),
+            h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#3D4756' : T.muted, letterSpacing: '.18em' } }, '家族寓言'),
+          ),
           h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#3D4756' : T.muted, letterSpacing: '.2em', marginTop: 3 } }, '一生的故事 · 世代的智慧'),
         ),
       ),
@@ -1789,7 +1792,7 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
       style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '34px 44px 14px', display: 'flex', flexDirection: 'column' },
     }, children),
     h('div', { className: 'pw-colophon' },
-      h('span', null, 'Parable'),
+      h('span', null, 'parable 家族寓言'),
       h('span', { style: { color: '#C9B993' } }, '·'),
       h('span', null, '一生的故事，世代的智慧'),
       h('span', { style: { color: '#C9B993' } }, '·'),
@@ -2529,7 +2532,7 @@ exports.apply = function apply(ctx) {
     name: 'sidebar.panellist',
     id: 'parable',
     order: 20,
-    label: 'Parable',
+    label: 'parable',
   }, ParableIcon))
 }
 
