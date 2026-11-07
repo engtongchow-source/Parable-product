@@ -758,7 +758,11 @@ function TraceCard({ item }) {
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
       trace.stage ? h(Pill, { tone: STAGE_TONE[stageName(trace.stage)] ?? 'neutral', children: stageName(trace.stage) }) : null,
-      !trace.stage && (ACTION_LABEL[trace.action] || (trace.skill && trace.skill !== 'core_vision_sensing'))
+      !trace.stage && (trace.action === 'summarize' || trace.action === 'switch' || (!trace.action && trace.skill === 'switch'))
+        ? h(Pill, { tone: 'neutral', children: ACTION_LABEL[trace.action === 'summarize' ? 'summarize' : 'switch'] })
+        : null,
+      !trace.stage && trace.action !== 'summarize' && trace.action !== 'switch' && trace.skill !== 'switch'
+        && (ACTION_LABEL[trace.action] || (trace.skill && trace.skill !== 'core_vision_sensing'))
         ? h('span', {
           style: { fontFamily: T.sans, fontSize: 11, color: T.muted },
         }, `方法：${ACTION_LABEL[trace.action] ?? SKILL_LABEL[trace.skill] ?? trace.skill}`)
