@@ -70,7 +70,7 @@ const CSS = `
   display: inline-grid; grid-template-areas: "label"; align-items: center; justify-items: center;
   cursor: pointer;
   font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-size: 11.5px; letter-spacing: .02em; padding: 4px 10px; border-radius: 999px;
+  font-size: 12.5px; letter-spacing: .02em; padding: 5px 12px; border-radius: 999px; line-height: 1.4;
   border: 1px solid #CFDFD4; background: #F1F7F3; color: #3E7A5E;
   transition: background .24s ease, border-color .24s ease, color .24s ease;
 }
