@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.1'
+const CLIENT_VERSION = '0.2.2'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -270,6 +270,82 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .pw-fade, .pw-dot, .pw-spin { animation: none !important; }
   .pw-card, .pw-btn, .pw-row { transition: none !important; }
+}
+
+/* ---- 说明页 ---- */
+.pw-about { width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; }
+.pw-about-sec + .pw-about-sec { margin-top: 42px; }
+.pw-about-eyebrow {
+  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
+  letter-spacing: .28em; text-transform: uppercase; color: #A8824C; margin-bottom: 12px;
+}
+.pw-bridge { display: grid; grid-template-columns: minmax(0, 1fr) 104px 116px 104px minmax(0, 1fr); align-items: stretch; margin-top: 26px; }
+.pw-side {
+  background: #FBF7EE; border: 1px solid #E6DFD1; border-radius: 14px; padding: 18px 20px;
+  display: flex; flex-direction: column;
+}
+.pw-side-tag { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10px; letter-spacing: .24em; color: #A8824C; margin-bottom: 14px; }
+.pw-role + .pw-role { border-top: 1px solid #EFE7D8; margin-top: 14px; padding-top: 14px; }
+.pw-role-name { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; letter-spacing: .01em; margin-bottom: 5px; }
+.pw-role-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; line-height: 1.75; color: #6E7683; }
+.pw-bridge-bar {
+  background: #1E2E48; border-radius: 12px; display: grid; place-items: center; padding: 20px 0;
+  box-shadow: 0 18px 34px -26px rgba(30, 46, 72, .9);
+}
+.pw-bridge-bar span {
+  writing-mode: vertical-rl; text-orientation: upright; font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px; letter-spacing: .46em; color: #EBD9B8;
+}
+.pw-lane { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 10px; }
+.pw-lane-label {
+  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
+  letter-spacing: .04em; color: #8C8272; text-align: center; white-space: nowrap;
+}
+.pw-lane-track { position: relative; height: 1px; background: #DCCBA9; }
+.pw-lane-track.is-right::after {
+  content: ''; position: absolute; right: 0; top: -3px; width: 6px; height: 6px;
+  border-top: 1px solid #C2A678; border-right: 1px solid #C2A678; transform: rotate(45deg);
+}
+.pw-lane-track.is-left::after {
+  content: ''; position: absolute; left: 0; top: -3px; width: 6px; height: 6px;
+  border-top: 1px solid #C2A678; border-left: 1px solid #C2A678; transform: rotate(-45deg);
+}
+.pw-about-note { margin-top: 13px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #948A78; line-height: 1.8; }
+.pw-method-card { background: #FFFDF8; border: 1px solid #E6DFD1; border-radius: 16px; padding: 24px 26px 22px; margin-top: 22px; }
+.pw-core { background: #1E2E48; color: #fff; border-radius: 10px; padding: 14px 22px; text-align: center; max-width: 560px; margin: 0 auto; }
+.pw-core strong { display: block; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 17px; font-weight: 600; color: #F4E2C2; margin-bottom: 4px; }
+.pw-core span { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #C9D2DE; }
+.pw-stroke { width: 1px; height: 24px; background: #C2A678; margin: 0 auto; position: relative; }
+.pw-stroke::after {
+  content: ''; position: absolute; bottom: -1px; left: -3px; width: 6px; height: 6px;
+  border-right: 1px solid #C2A678; border-bottom: 1px solid #C2A678; transform: rotate(45deg);
+}
+.pw-sense { border: 1px solid #D9C2A0; background: #F7EFE0; border-radius: 10px; padding: 14px 20px; text-align: center; max-width: 560px; margin: 0 auto; }
+.pw-sense strong { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1E2E48; }
+.pw-sense p { margin: 6px 0 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #7A7468; line-height: 1.7; }
+.pw-branch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; padding-top: 16px; position: relative; }
+.pw-branch::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 8px; border-top: 1px solid #DCCBA9; }
+.pw-branch::after { content: ''; position: absolute; left: 50%; top: 0; height: 8px; border-left: 1px solid #DCCBA9; }
+.pw-method { position: relative; border: 1px solid #E6DFD1; background: #fff; border-radius: 10px; padding: 15px 13px 13px; text-align: center; }
+.pw-method::before { content: ''; position: absolute; top: -16px; left: 50%; height: 16px; border-left: 1px solid #DCCBA9; }
+.pw-method h4 { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; margin: 0 0 6px; }
+.pw-method p { margin: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #7C8590; }
+.pw-loop { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #8A7355; }
+.pw-loop span:first-child { font-family: Georgia, serif; font-size: 17px; }
+.pw-memory { margin-top: 14px; background: #F3EBDC; border-radius: 9px; padding: 11px 16px; text-align: center; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #6F6858; }
+.pw-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 28px; border-top: 1px solid #E6DFD1; padding-top: 20px; }
+.pw-rule-num { font-family: Georgia, serif; font-size: 11px; letter-spacing: .12em; color: #A8824C; margin-bottom: 7px; }
+.pw-rule-title { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; }
+.pw-rule-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
+.pw-about-foot { margin-top: 30px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11px; line-height: 1.8; color: #9AA1AB; }
+@media (max-width: 980px) {
+  .pw-bridge { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pw-lane { display: none; }
+  .pw-bridge-bar { padding: 14px 0; justify-self: center; }
+  .pw-bridge-bar span { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .4em; }
+  .pw-branch { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 0; }
+  .pw-branch::before, .pw-branch::after, .pw-method::before { display: none; }
+  .pw-rules { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 `
 
@@ -1437,6 +1513,124 @@ function Settings({ config }) {
 }
 
 /* ------------------------------------------------------------------ *
+ * 说明页：定位与访谈方法（静态，不依赖服务端）
+ * ------------------------------------------------------------------ */
+
+/** 一段双向流向：上行走线朝 dir，下行反向。 */
+function BridgeLane({ items }) {
+  return h('div', { className: 'pw-lane', 'aria-hidden': true },
+    items.map((item, index) => h(React.Fragment, { key: index },
+      h('div', { className: 'pw-lane-label' }, item.label),
+      h('div', { className: `pw-lane-track is-${item.dir}` }),
+    )),
+  )
+}
+
+function About() {
+  const eyebrow = (text) => h('div', { className: 'pw-about-eyebrow' }, text)
+
+  const role = (name, line) => h('div', { className: 'pw-role' },
+    h('div', { className: 'pw-role-name' }, name),
+    h('div', { className: 'pw-role-line' }, line),
+  )
+
+  const method = (name, line) => h('div', { className: 'pw-method' },
+    h('h4', null, name),
+    h('p', null, line),
+  )
+
+  const rule = (index, title, line) => h('div', { className: 'pw-rule' },
+    h('div', { className: 'pw-rule-num' }, index),
+    h('div', { className: 'pw-rule-title' }, title),
+    h('div', { className: 'pw-rule-line' }, line),
+  )
+
+  return h('div', { className: 'pw-about pw-fade' },
+    h('div', null,
+      eyebrow('About / 说明'),
+      h('h2', {
+        style: {
+          fontFamily: T.serif, fontSize: 31, fontWeight: 600, color: T.ink,
+          letterSpacing: '.02em', margin: '0 0 14px',
+        },
+      }, 'Parable，连接家族成员与律师'),
+      h('p', {
+        style: { fontFamily: T.sans, fontSize: 14.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 760 },
+      }, '不只保存规则的结论，更保留它的制定依据 —— 让规则在新的家族情境下仍能被理解、讨论和完善。'),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
+      h('div', { className: 'pw-bridge' },
+        h('div', { className: 'pw-side' },
+          h('div', { className: 'pw-side-tag' }, '家族'),
+          role('创始人', '在讲述中重新审视自己的意愿'),
+          role('家族后代', '受规则约束，也保留商议的空间'),
+        ),
+        h(BridgeLane, {
+          items: [
+            { label: '经历 · 期待', dir: 'right' },
+            { label: '追问 · 澄清', dir: 'left' },
+          ],
+        }),
+        h('div', { className: 'pw-bridge-bar' }, h('span', null, 'PARABLE')),
+        h(BridgeLane, {
+          items: [
+            { label: '记录 · 未决', dir: 'right' },
+            { label: '框架 · 草案', dir: 'left' },
+          ],
+        }),
+        h('div', { className: 'pw-side' },
+          h('div', { className: 'pw-side-tag' }, '专业方'),
+          role('律师事务所', '输入框架与草案，取回记录、证据与未决'),
+        ),
+      ),
+      h('div', { className: 'pw-about-note' },
+        '个人表达 ≠ 家族共识；法律判断与定稿由律师与有权主体负责。'),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
+      eyebrow('Method / 访谈方法'),
+      h('h3', {
+        style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
+      }, '围绕核心愿景，动态决定下一问'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0 } },
+        '不是按清单逐项打勾，而是在对话中不断识别「还缺哪一项关键理解」。'),
+      h('div', { className: 'pw-method-card' },
+        h('div', { className: 'pw-core' },
+          h('strong', null, '发现核心愿景'),
+          h('span', null, '首次回答后，形成可修订的主要关切'),
+        ),
+        h('div', { className: 'pw-stroke' }),
+        h('div', { className: 'pw-sense' },
+          h('strong', null, '每轮愿景察觉'),
+          h('p', null, '理解回答 → 关联愿景 → 识别理解缺口 → 决定下一问'),
+        ),
+        h('div', { className: 'pw-branch' },
+          method('经历与认识', '为什么在意？判断如何形成？'),
+          method('张力挑战', '何时成立？有哪些重要取舍？'),
+          method('规则探索', '具体安排保护什么，又限制什么？'),
+        ),
+        h('div', { className: 'pw-loop' },
+          h('span', null, '↶'),
+          h('span', null, '方法可相互切换；新的认识回到下一轮愿景察觉'),
+        ),
+        h('div', { className: 'pw-memory' },
+          '持续保留：愿景理解 / 回答证据 / 未决问题 / 阶段性规则设想'),
+      ),
+      h('div', { className: 'pw-rules' },
+        rule('01 / ORIENT', '始终围绕重要关切', '不因一个好追问的细节，偏离他真正想留下的东西。'),
+        rule('02 / ADAPT', '允许纠正与拒绝', '理解可以修正；坚持、犹豫与暂时未决也是有效结果。'),
+        rule('03 / CLOSE', '规则不是必经终点', '可小结、转向、暂停；合适时才探索粗略规则。'),
+      ),
+      h('div', { className: 'pw-about-foot' },
+        `依据采访者 v2.6.10 的人设、Skills 与愿景状态契约整理；工作台 v${CLIENT_VERSION}。`,
+        h('br'),
+        '模拟访谈是研发测试手段，模拟回答由模型生成，不代表真实家族访谈结果。'),
+    ),
+  )
+}
+
+/* ------------------------------------------------------------------ *
  * 页面外壳
  * ------------------------------------------------------------------ */
 
@@ -1444,6 +1638,7 @@ const TABS = [
   { id: 'interview', label: '访谈', index: '01' },
   { id: 'records', label: '记录', index: '02' },
   { id: 'settings', label: '设置', index: '03' },
+  { id: 'about', label: '说明', index: '04' },
 ]
 
 /**
@@ -2196,6 +2391,8 @@ function WorkbenchPage() {
       onGenerate: generateSummary,
       onSave: saveSummary,
     })
+  } else if (tab === 'about') {
+    body = h(About)
   } else if (tab === 'settings') {
     body = config
       ? h(Settings, { config, onSave: saveConfig, busy, saved: Boolean(notice) })
