@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.17'
+const CLIENT_VERSION = '0.2.18'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -702,6 +702,8 @@ const ACTION_LABEL = {
   pause: '暂停',
   end: '结束',
 }
+/** action 缺失时用 action 反推阶段，兼容旧记录或标记解析失败后补回的数据。 */
+const ACTION_STAGE = { experience: '经历探询', major_question: '张力挑战', rule: '实践取舍' }
 const SKILL_LABEL = {
   core_vision_sensing: '愿景察觉',
   experience_probing: '经历追问',
@@ -838,19 +840,20 @@ function TraceCard({ item }) {
     .map(keywordOf)
     .filter(Boolean)
 
+  const stageLabel = stageName(trace.stage) || ACTION_STAGE[trace.action] || ''
   return h('div', {
     style: { border: `1px solid ${T.line}`, borderRadius: 10, background: T.card, padding: '10px 12px' },
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
-      trace.stage ? h(Pill, { tone: STAGE_TONE[stageName(trace.stage)] ?? 'neutral', children: stageName(trace.stage) }) : null,
-      !trace.stage && ACTION_LABEL[trace.action]
+      stageLabel ? h(Pill, { tone: STAGE_TONE[stageLabel] ?? 'neutral', children: stageLabel }) : null,
+      !stageLabel && ACTION_LABEL[trace.action]
         ? h(Pill, { tone: 'neutral', children: ACTION_LABEL[trace.action] })
         : null,
-      !trace.stage && !ACTION_LABEL[trace.action] && ['switch', 'pause', 'end'].includes(trace.skill)
+      !stageLabel && !ACTION_LABEL[trace.action] && ['switch', 'pause', 'end'].includes(trace.skill)
         ? h(Pill, { tone: 'neutral', children: SKILL_LABEL[trace.skill] })
         : null,
-      !trace.stage && !ACTION_LABEL[trace.action] && !['switch', 'pause', 'end'].includes(trace.skill)
+      !stageLabel && !ACTION_LABEL[trace.action] && !['switch', 'pause', 'end'].includes(trace.skill)
         && (trace.skill && trace.skill !== 'core_vision_sensing')
         ? h('span', {
           style: { fontFamily: T.sans, fontSize: 11, color: T.muted },
@@ -937,7 +940,8 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
 
   const stage = useMemo(() => {
     for (let index = interview.messages.length - 1; index >= 0; index -= 1) {
-      const value = interview.messages[index]?.trace?.stage
+      const trace = interview.messages[index]?.trace
+      const value = trace?.stage || ACTION_STAGE[trace?.action]
       if (value) return value
     }
     return ''
