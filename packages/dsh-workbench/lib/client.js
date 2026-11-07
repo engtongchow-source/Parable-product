@@ -5,6 +5,9 @@ const React = require('react')
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
+/** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
+const CLIENT_VERSION = '0.2.1'
+
 /* ------------------------------------------------------------------ *
  * 设计令牌
  * ------------------------------------------------------------------ */
@@ -1917,6 +1920,9 @@ function WorkbenchPage() {
       setFolders(data.folders ?? [])
       setVersion(data.version ?? version)
       setStatus('ok')
+      if (data.version && data.version !== CLIENT_VERSION) {
+        setNotice(`服务端仍在 v${data.version}，页面是 v${CLIENT_VERSION}；重启 DSH 后新接口才会生效。`)
+      }
       // 记录被删除或清理后，浏览器里可能还留着上一场的状态。
       if (currentRef.current && !list.some((item) => item.id === currentRef.current.id)) {
         setCurrent(null)
@@ -2141,7 +2147,9 @@ function WorkbenchPage() {
       setFolders(data.folders ?? [])
       setNotice(`已新建文件夹「${data.folder?.name ?? name}」。`)
     } catch (err) {
-      setError(String(err?.message || err))
+      setError(err?.status === 404
+        ? '服务端还没有加载文件夹接口，请重启 DSH（不是刷新页面）后再试。'
+        : String(err?.message || err))
     }
   }
 
