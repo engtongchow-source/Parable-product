@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.14'
+const CLIENT_VERSION = '0.2.15'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -291,7 +291,7 @@ const CSS = `
 .pw-side-tag { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10px; letter-spacing: .24em; color: #A8824C; margin-bottom: 14px; }
 .pw-role + .pw-role { border-top: 1px solid #EFE7D8; margin-top: 14px; padding-top: 14px; }
 .pw-role-name { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; letter-spacing: .01em; margin-bottom: 5px; }
-.pw-role-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; line-height: 1.75; color: #6E7683; }
+.pw-role-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; line-height: 1.65; color: #6E7683; }
 .pw-bridge-bar {
   background: #1E2E48; border-radius: 12px; display: grid; place-items: center; padding: 20px 0;
   align-self: stretch;
@@ -315,7 +315,7 @@ const CSS = `
   content: ''; position: absolute; left: 0; top: -3px; width: 6px; height: 6px;
   border-top: 1px solid #C2A678; border-left: 1px solid #C2A678; transform: rotate(-45deg);
 }
-.pw-about-note { margin-top: 13px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #948A78; line-height: 1.8; }
+.pw-about-note { margin-top: 16px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #8C8272; line-height: 1.65; letter-spacing: .01em; text-wrap: pretty; }
 .pw-method-card { background: #FFFDF8; border: 1px solid #E6DFD1; border-radius: 16px; padding: 24px 26px 22px; margin-top: 22px; }
 .pw-core { background: #1E2E48; color: #fff; border-radius: 10px; padding: 14px 22px; text-align: center; max-width: 560px; margin: 0 auto; }
 .pw-core strong { display: block; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 17px; font-weight: 600; color: #F4E2C2; margin-bottom: 4px; }
@@ -342,7 +342,7 @@ const CSS = `
 .pw-rule-num { font-family: Georgia, serif; font-size: 11px; letter-spacing: .12em; color: #A8824C; margin-bottom: 7px; }
 .pw-rule-title { flex: 0 0 auto; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; white-space: nowrap; }
 .pw-rule-line { flex: 1; min-width: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
-.pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11px; line-height: 1.8; color: #9AA1AB; }
+.pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.65; color: #9AA1AB; letter-spacing: .01em; text-wrap: pretty; }
 @media (max-width: 980px) {
   .pw-bridge { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pw-lane { display: none; }
