@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.4'
+const CLIENT_VERSION = '0.2.5'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1641,11 +1641,21 @@ function About() {
         rule('02 / ADAPT', '允许纠正与拒绝', '理解可以修正；坚持、犹豫与暂时未决也是有效结果。'),
         rule('03 / CLOSE', '规则不是必经终点', '可小结、转向、暂停；合适时才探索粗略规则。'),
       ),
-      h('div', { className: 'pw-about-foot' },
-        `依据采访者 v2.6.10 的人设、Skills 与愿景状态契约整理；工作台 v${CLIENT_VERSION}。`,
-        h('br'),
-        '模拟访谈是研发测试手段，模拟回答由模型生成，不代表真实家族访谈结果。'),
     ),
+
+    h('section', { className: 'pw-about-sec' },
+      eyebrow('Status / 功能开发中'),
+      h('p', {
+        style: { fontFamily: T.sans, fontSize: 13.5, color: T.inkSoft, lineHeight: 1.95, margin: '0 0 6px' },
+      }, '跨家族上下文 · 专业治理经验'),
+      h('div', { className: 'pw-about-note' },
+        '用于增强访谈中的对照与提问，尚未上线。'),
+    ),
+
+    h('div', { className: 'pw-about-foot' },
+      `依据采访者 v2.6.10 的人设、Skills 与愿景状态契约整理；工作台 v${CLIENT_VERSION}。`,
+      h('br'),
+      '模拟访谈是研发测试手段，模拟回答由模型生成，不代表真实家族访谈结果。'),
   )
 }
 
