@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.7'
+const CLIENT_VERSION = '0.2.8'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1751,9 +1751,14 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
           },
         }, 'P'),
         h('div', null,
-          h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10 } },
+          h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
             h('span', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.14em' } }, 'parable'),
-            h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#3D4756' : T.muted, letterSpacing: '.18em' } }, '家族寓言'),
+            h('span', {
+              style: {
+                fontFamily: T.serif, fontSize: 13.5, fontWeight: 600,
+                color: walled ? '#2F3947' : T.inkSoft, letterSpacing: '.16em',
+              },
+            }, '家族寓言'),
           ),
           h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#3D4756' : T.muted, letterSpacing: '.2em', marginTop: 3 } }, '一生的故事 · 世代的智慧'),
         ),
