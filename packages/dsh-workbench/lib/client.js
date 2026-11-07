@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.19'
+const CLIENT_VERSION = '0.2.20'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1822,12 +1822,14 @@ const SUMMARY_TABS = [
   { id: 'interviewer', label: '采访者总结', hint: '按访谈框架复盘提问与理解' },
 ]
 
-/** 极简 Markdown：标题、列表、粗体、段落。 */
+/** 极简 Markdown：标题、列表、表格、粗体、段落。 */
 function renderSummaryText(text) {
   const inline = (value) => String(value).split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, index) =>
     part.startsWith('**') && part.endsWith('**')
       ? h('strong', { key: index, style: { fontWeight: 600, color: T.ink } }, part.slice(2, -2))
       : part)
+
+  const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
 
   const nodes = []
   let items = []
@@ -1840,9 +1842,48 @@ function renderSummaryText(text) {
     items = []
   }
 
-  String(text ?? '').split('\n').forEach((raw, index) => {
-    const line = raw.replace(/\s+$/, '')
-    if (!line.trim()) { flush(); return }
+  const lines = String(text ?? '').split('\n')
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].replace(/\s+$/, '')
+    if (!line.trim()) { flush(); continue }
+
+    // 表格：表头行 + |---|---| 分隔行，后面连续的行都是表格行。
+    if (/^\|/.test(line.trim())) {
+      const next = (lines[index + 1] ?? '').trim()
+      if (/^\|?[\s:|-]+\|?$/.test(next) && next.includes('-')) {
+        flush()
+        const header = splitRow(line)
+        index += 2
+        const rows = []
+        while (index < lines.length && /^\|/.test(lines[index].trim())) {
+          rows.push(splitRow(lines[index]))
+          index += 1
+        }
+        index -= 1
+        nodes.push(h('div', {
+          key: `table-${index}`,
+          style: { overflowX: 'auto', margin: '4px 0 18px' },
+        },
+          h('table', {
+            style: { width: '100%', borderCollapse: 'collapse', fontFamily: T.sans, fontSize: 13, lineHeight: 1.7, color: T.inkSoft },
+          },
+            h('thead', null, h('tr', null, header.map((cell, cellIndex) => h('th', {
+              key: cellIndex,
+              style: {
+                textAlign: 'left', padding: '8px 10px', borderBottom: `1px solid ${T.line}`,
+                color: T.muted, fontWeight: 600, whiteSpace: 'nowrap',
+              },
+            }, inline(cell))))),
+            h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: rowIndex },
+              row.map((cell, cellIndex) => h('td', {
+                key: cellIndex,
+                style: { padding: '9px 10px', borderBottom: `1px solid ${T.lineSoft}`, verticalAlign: 'top' },
+              }, inline(cell))))))))
+        )
+        continue
+      }
+    }
+
     const heading = /^(#{1,4})\s+(.*)$/.exec(line)
     if (heading) {
       flush()
@@ -1855,16 +1896,17 @@ function renderSummaryText(text) {
           margin: index === 0 ? '0 0 10px' : '24px 0 8px',
         },
       }, heading[2]))
-      return
+      continue
     }
+
     const item = /^[-*]\s+(.*)$/.exec(line)
-    if (item) { items.push(item[1]); return }
+    if (item) { items.push(item[1]); continue }
     flush()
     nodes.push(h('p', {
       key: `p-${index}`,
       style: { margin: '0 0 13px', fontFamily: T.sans, fontSize: 14.5, lineHeight: 2.05, color: T.inkSoft },
     }, inline(line)))
-  })
+  }
   flush()
   return nodes
 }
