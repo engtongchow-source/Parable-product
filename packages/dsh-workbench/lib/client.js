@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.11'
+const CLIENT_VERSION = '0.2.12'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1378,7 +1378,7 @@ function Records({ interviews, folders, onOpen, onExport, onEnd, onSummary, onIm
               border: `1px solid ${T.line}`, borderRadius: 8, background: '#FFFDF8', color: T.ink,
             },
           }),
-          h(Button, { size: 'sm', onClick: submitFolder }, '建'))
+          h(Button, { size: 'sm', title: '新建文件夹', onClick: submitFolder }, '✓'))
         : h('button', {
           type: 'button', className: 'pw-link',
           onClick: () => setCreating(true),
