@@ -1,6 +1,6 @@
 {
   "name": "@parable/dsh-workbench",
-  "version": "0.0.84",
+  "version": "0.1.0",
   "private": true,
   "description": "Parable 家族传承访谈工作台（DSH 插件）",
   "type": "module",

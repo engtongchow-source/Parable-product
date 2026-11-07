@@ -19,12 +19,12 @@ import {
   writeConfig,
   writeInterview,
 } from './store.js'
-import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, withInterviewLock } from './interview.js'
+import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.84'
+export const VERSION = '0.1.0'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
@@ -142,7 +142,7 @@ export function apply(ctx) {
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
@@ -161,6 +161,20 @@ export function apply(ctx) {
         }
 
         if (method === 'GET' && action === 'export') {
+          const summaryType = url.searchParams.get('summary')
+          if (SUMMARY_TYPES.includes(summaryType)) {
+            const saved = interview.summaries?.[summaryType]
+            if (!saved?.text) {
+              reply(res, 404, { error: '这份总结还没有生成', code: 'NO_SUMMARY' })
+              return
+            }
+            const body = `# ${interview.title} · ${summaryType === 'record' ? '访谈纪要' : '采访者复盘'}\n\n${saved.text}\n`
+            res.statusCode = 200
+            res.setHeader('content-type', 'text/markdown; charset=utf-8')
+            res.setHeader('content-disposition', `attachment; filename="parable-${id}-${summaryType}.md"`)
+            res.end(body)
+            return
+          }
           const format = url.searchParams.get('format') === 'json' ? 'json' : 'md'
           const body = format === 'json' ? JSON.stringify(interview, null, 2) : toMarkdown(interview)
           res.statusCode = 200
@@ -184,8 +198,40 @@ export function apply(ctx) {
           return
         }
 
+        if (method === 'PUT' && action === 'summary') {
+          const body = await readBody(req)
+          const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
+          if (typeof body?.text !== 'string') throw Object.assign(new Error('缺少总结正文'), { statusCode: 400 })
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.summaries = { ...(fresh.summaries ?? {}) }
+            fresh.summaries[type] = { ...(fresh.summaries[type] ?? {}), text: body.text, editedAt: new Date().toISOString() }
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, { summaries: updated.summaries ?? {} })
+          return
+        }
+
         if (method !== 'POST') {
           reply(res, 405, { error: '方法不支持', code: 'METHOD_NOT_ALLOWED' })
+          return
+        }
+
+        if (action === 'summary') {
+          const body = await readBody(req)
+          const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
+          const generated = await runSummary(ctx, root, interview, type)
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.summaries = { ...(fresh.summaries ?? {}) }
+            fresh.summaries[type] = generated
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, { summaries: updated.summaries ?? {} })
           return
         }
 

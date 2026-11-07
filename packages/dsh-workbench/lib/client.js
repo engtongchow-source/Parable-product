@@ -819,7 +819,7 @@ function TraceCard({ item }) {
   )
 }
 
-function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack }) {
+function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
@@ -997,6 +997,12 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
       ),
       h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
         h(Button, { size: 'sm', onClick: () => onExport('md') }, '导出'),
+        h(Button, {
+          size: 'sm',
+          disabled: !ended,
+          title: ended ? '查看访谈纪要与采访者总结' : '访谈结束后可以生成总结',
+          onClick: () => onSummary?.(interview.id),
+        }, '总结'),
         h(Button, {
           size: 'sm',
           onClick: () => {
@@ -1177,7 +1183,7 @@ function ConfirmDialog({ open, title, body, confirmLabel = '确认', busy, onCan
   )
 }
 
-function Records({ interviews, onOpen, onExport, onEnd }) {
+function Records({ interviews, onOpen, onExport, onEnd, onSummary }) {
   if (interviews.length === 0) {
     return h('div', { className: 'pw-fade', style: { textAlign: 'center', padding: '72px 0', color: T.muted } },
       h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(Seal, { children: '藏', size: 92 })),
@@ -1227,6 +1233,12 @@ function Records({ interviews, onOpen, onExport, onEnd }) {
             h('span', { className: 'pw-end-chip-hover' }, '结束'),
           ),
         h(Button, { size: 'sm', onClick: () => onExport(item.id) }, '导出'),
+        h(Button, {
+          size: 'sm',
+          disabled: item.status !== 'ended',
+          title: item.status === 'ended' ? '查看访谈纪要与采访者总结' : '访谈结束后可以生成总结',
+          onClick: () => onSummary?.(item.id),
+        }, '总结'),
         h(Button, { size: 'sm', variant: 'gold', onClick: () => onOpen(item.id) }, '打开 ↗'),
       )),
     ),
@@ -1429,6 +1441,150 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
 }
 
 /* ------------------------------------------------------------------ *
+ * 总结页
+ * ------------------------------------------------------------------ */
+
+const SUMMARY_TABS = [
+  { id: 'record', label: '访谈纪要', hint: '按访谈内容自主整理，可以独立阅读' },
+  { id: 'interviewer', label: '采访者总结', hint: '按访谈框架复盘提问与理解' },
+]
+
+/** 极简 Markdown：标题、列表、粗体、段落。 */
+function renderSummaryText(text) {
+  const inline = (value) => String(value).split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, index) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? h('strong', { key: index, style: { fontWeight: 600, color: T.ink } }, part.slice(2, -2))
+      : part)
+
+  const nodes = []
+  let items = []
+  const flush = () => {
+    if (!items.length) return
+    nodes.push(h('ul', {
+      key: `ul-${nodes.length}`,
+      style: { margin: '2px 0 14px', paddingLeft: 22, fontFamily: T.sans, fontSize: 14.5, lineHeight: 2, color: T.inkSoft },
+    }, items.map((item, index) => h('li', { key: index, style: { marginBottom: 5 } }, inline(item)))))
+    items = []
+  }
+
+  String(text ?? '').split('\n').forEach((raw, index) => {
+    const line = raw.replace(/\s+$/, '')
+    if (!line.trim()) { flush(); return }
+    const heading = /^(#{1,4})\s+(.*)$/.exec(line)
+    if (heading) {
+      flush()
+      const level = heading[1].length
+      nodes.push(h('div', {
+        key: `h-${index}`,
+        style: {
+          fontFamily: T.serif, fontWeight: 600, color: T.ink, letterSpacing: '.02em',
+          fontSize: level <= 1 ? 20 : level === 2 ? 17 : 15,
+          margin: index === 0 ? '0 0 10px' : '24px 0 8px',
+        },
+      }, heading[2]))
+      return
+    }
+    const item = /^[-*]\s+(.*)$/.exec(line)
+    if (item) { items.push(item[1]); return }
+    flush()
+    nodes.push(h('p', {
+      key: `p-${index}`,
+      style: { margin: '0 0 13px', fontFamily: T.sans, fontSize: 14.5, lineHeight: 2.05, color: T.inkSoft },
+    }, inline(line)))
+  })
+  flush()
+  return nodes
+}
+
+function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }) {
+  const active = SUMMARY_TABS.find((item) => item.id === tab) ?? SUMMARY_TABS[0]
+  const summary = interview.summaries?.[active.id]
+  const ended = interview.status === 'ended'
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+
+  useEffect(() => { setEditing(false) }, [active.id, summary?.at])
+
+  const meta = [
+    interview.snapshot?.respondent?.name,
+    fmtTime(interview.createdAt),
+    `${interview.messages.filter((m) => m.actor === 'interviewer').length} 轮`,
+    `v${interview.snapshot?.interviewer?.version ?? ''}`,
+  ].filter(Boolean).join(' · ')
+
+  const card = (children) => h('div', {
+    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '26px 30px' },
+  }, children)
+
+  const body = !ended
+    ? h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2 } },
+      '访谈结束后才能生成总结。可以先回到访谈，把它谈完。')
+    : !summary
+      ? h('div', null,
+        h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2, marginBottom: 18 } }, active.hint),
+        h(Button, { variant: 'primary', disabled: busy, onClick: () => onGenerate(active.id) },
+          busy ? '正在整理…' : `生成${active.label}`))
+      : editing
+        ? h('div', null,
+          h('textarea', {
+            className: 'pw-input pw-textarea', value: draft, rows: 18,
+            onChange: (event) => setDraft(event.target.value),
+            style: {
+              width: '100%', fontFamily: T.sans, fontSize: 14, lineHeight: 1.95, color: T.inkSoft,
+              background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 10, padding: '14px 16px', resize: 'vertical',
+            },
+          }),
+          h('div', { style: { display: 'flex', gap: 10, marginTop: 14 } },
+            h(Button, { variant: 'primary', disabled: busy, onClick: () => onSave(active.id, draft).then(() => setEditing(false)) }, '保存'),
+            h(Button, { disabled: busy, onClick: () => setEditing(false) }, '取消')))
+        : h('div', null,
+          renderSummaryText(summary.text),
+          h('div', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+              marginTop: 26, paddingTop: 16, borderTop: `1px solid ${T.lineSoft}`,
+            },
+          },
+            h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginRight: 'auto' } },
+              `生成于 ${fmtTime(summary.at)}${summary.editedAt ? ` · 编辑于 ${fmtTime(summary.editedAt)}` : ''}`),
+            h(Button, { size: 'sm', disabled: busy, onClick: () => { setDraft(summary.text); setEditing(true) } }, '编辑'),
+            h(Button, { size: 'sm', disabled: busy, onClick: () => onGenerate(active.id) }, '重新生成'),
+            h(Button, {
+              size: 'sm',
+              onClick: () => window.open(`/parable-api/interviews/${interview.id}/export?format=md&summary=${active.id}`, '_blank'),
+            }, '导出'),
+          ))
+
+  return h('div', { className: 'pw-fade', style: { width: '100%', maxWidth: 880, margin: '0 auto', padding: '4px 0 28px' } },
+    h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, marginBottom: 20 } },
+      h('div', { style: { minWidth: 0 } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 } },
+          h(Pill, { tone: 'gold', children: '总结' }),
+          h(Pill, { tone: ended ? 'neutral' : 'green', children: ended ? '已结束' : '进行中' }),
+        ),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 25, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, interview.title),
+        h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginTop: 9 } }, meta),
+      ),
+      h(Button, { size: 'sm', onClick: onBack }, '← 返回'),
+    ),
+    h('div', { style: { display: 'flex', gap: 8, marginBottom: 18 } },
+      SUMMARY_TABS.map((item) => h('button', {
+        key: item.id,
+        type: 'button',
+        onClick: () => onTab(item.id),
+        style: {
+          fontFamily: T.sans, fontSize: 13, padding: '8px 16px', borderRadius: 999, cursor: 'pointer',
+          border: `1px solid ${item.id === active.id ? '#D8BE93' : T.line}`,
+          background: item.id === active.id ? T.goldSoft : T.card,
+          color: item.id === active.id ? '#7A5A2E' : T.muted,
+          fontWeight: item.id === active.id ? 600 : 400,
+        },
+      }, item.label))),
+    card(body),
+  )
+}
+
+/* ------------------------------------------------------------------ *
  * 主页面
  * ------------------------------------------------------------------ */
 
@@ -1440,6 +1596,7 @@ function WorkbenchPage() {
   const [config, setConfig] = useState(null)
   const [interviews, setInterviews] = useState([])
   const [current, setCurrent] = useState(null)
+  const [summaryView, setSummaryView] = useState(null)
   const [busy, setBusy] = useState(false)
   const [running, setRunning] = useState(false)
   const stopRef = useRef(false)
@@ -1570,7 +1727,36 @@ function WorkbenchPage() {
     epochRef.current += 1
     const interview = await api(`/interviews/${id}`)
     setCurrent(interview)
+    setSummaryView(null)
     setTab('interview')
+  })
+
+  const openSummary = (id) => guard(async () => {
+    const interview = await api(`/interviews/${id}`)
+    setSummaryView({ interview, tab: 'record' })
+  })
+
+  const closeSummary = () => setSummaryView(null)
+
+  const generateSummary = (type) => guard(async () => {
+    if (!summaryView) return
+    const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
+      method: 'POST',
+      body: JSON.stringify({ type }),
+    })
+    setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
+    setNotice('总结已生成。')
+    await refresh()
+  })
+
+  const saveSummary = (type, text) => guard(async () => {
+    if (!summaryView) return
+    const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
+      method: 'PUT',
+      body: JSON.stringify({ type, text }),
+    })
+    setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
+    setNotice('总结已保存。')
   })
 
   const confirmEnd = () => guard(async () => {
@@ -1598,12 +1784,22 @@ function WorkbenchPage() {
   })
 
   let body
-  if (tab === 'settings') {
+  if (summaryView) {
+    body = h(SummaryView, {
+      interview: summaryView.interview,
+      tab: summaryView.tab,
+      busy,
+      onTab: (next) => setSummaryView((view) => (view ? { ...view, tab: next } : view)),
+      onBack: closeSummary,
+      onGenerate: generateSummary,
+      onSave: saveSummary,
+    })
+  } else if (tab === 'settings') {
     body = config
       ? h(Settings, { config, onSave: saveConfig, busy, saved: Boolean(notice) })
       : h('div', { style: { color: T.muted, fontFamily: T.sans, fontSize: 13 } }, '正在读取配置…')
   } else if (tab === 'records') {
-    body = h(Records, { interviews, onOpen: openRecord, onExport: exportRecord, onEnd: setPendingEnd })
+    body = h(Records, { interviews, onOpen: openRecord, onExport: exportRecord, onEnd: setPendingEnd, onSummary: openSummary })
   } else {
     body = current
       ? h(Conversation, {
@@ -1614,6 +1810,7 @@ function WorkbenchPage() {
         onFinish: finish,
         onExport: exportRecord,
         onBack: leave,
+        onSummary: openSummary,
       })
       : h(InterviewLanding, {
         busy,
@@ -1623,7 +1820,13 @@ function WorkbenchPage() {
       })
   }
 
-  return h(Shell, { tab, wall: tab === 'interview' && !current, onTab: (next) => { setError(''); setNotice(''); setTab(next) }, status, version },
+  return h(Shell, {
+    tab,
+    wall: tab === 'interview' && !current && !summaryView,
+    onTab: (next) => { setError(''); setNotice(''); setSummaryView(null); setTab(next) },
+    status,
+    version,
+  },
     h(Toast, {
       error,
       notice,

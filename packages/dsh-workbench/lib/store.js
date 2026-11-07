@@ -163,6 +163,8 @@ export function summarize(interview) {
     interviewerVersion: interview.snapshot?.interviewer?.version ?? '',
     questions: interview.messages.filter((m) => m.actor === 'interviewer').length,
     answers: interview.messages.filter((m) => m.actor === 'respondent').length,
+    hasRecordSummary: Boolean(interview.summaries?.record?.text),
+    hasInterviewerSummary: Boolean(interview.summaries?.interviewer?.text),
   }
 }
 
@@ -286,5 +288,17 @@ export function toMarkdown(interview) {
       lines.push('**受访者**', '', message.content, '')
     }
   }
+  const summary = summariesMarkdown(interview)
+  if (summary) lines.push('', '---', '', summary)
+  return lines.join('\n')
+}
+
+/** 把已生成的总结附在导出末尾。 */
+export function summariesMarkdown(interview) {
+  const lines = []
+  const record = interview.summaries?.record?.text
+  const interviewer = interview.summaries?.interviewer?.text
+  if (record) lines.push('## 访谈纪要', '', record, '')
+  if (interviewer) lines.push('## 采访者复盘', '', interviewer, '')
   return lines.join('\n')
 }

@@ -561,6 +561,109 @@ export async function polishText(ctx, store, text) {
   return polished.replace(/^["“”'']|["“”'']$/g, '').trim()
 }
 
+/** 总结类型：访谈纪要 / 采访者复盘。 */
+export const SUMMARY_TYPES = ['record', 'interviewer']
+
+const SUMMARY_LIMIT = 45_000
+const SUMMARY_HEAD = 32_000
+const SUMMARY_TAIL = 12_000
+
+/** 记录过长时保留开头与结尾，避免整段被截断。 */
+function clipDialogue(text) {
+  if (text.length <= SUMMARY_LIMIT) return text
+  return `${text.slice(0, SUMMARY_HEAD)}\n\n……（中段省略）……\n\n${text.slice(-SUMMARY_TAIL)}`
+}
+
+/** 总结用的愿景状态：全部愿景，不只当前焦点。 */
+function summaryStateText(interview) {
+  const state = restoreVisionState(interview.messages)
+  const visions = Array.isArray(state.visions) ? state.visions : []
+  if (!visions.length) return '（还没有形成愿景状态）'
+  return JSON.stringify(visions.map((vision) => ({
+    keyword: vision.keyword,
+    status: vision.status,
+    claim: vision.claim || '',
+    tension: vision.tension || '',
+    understanding: (vision.understanding ?? []).map((entry) => ({
+      text: entry.text,
+      kind: entry.kind,
+      sources: entry.sources ?? [],
+    })),
+  })), null, 2)
+}
+
+const SUMMARY_INSTRUCTIONS = {
+  record: [
+    '你是访谈纪要的整理者。下面是一场家族传承预访谈的完整记录，以及采访者当前的愿景工作状态（JSON，含每条愿景的 keyword、status、claim、understanding、tension、sources）。',
+    '请按采访者的访谈策略，自行组织一份可以独立阅读的纪要。不要套用固定小节，也不要按轮次复述。',
+    '',
+    '要求：',
+    '1. 以受访者希望留下的东西为骨架；覆盖每条愿景，但不必每条等长。',
+    '2. 把经历（他为什么在意）、价值观（他希望留下什么）、规则雏形上的取舍（倾向怎样安排、条件与代价、哪里还犹豫）联系起来。',
+    '3. 区分底线与办法、设想与已定；未谈清的地方写「记录里没有谈清」。',
+    '4. 区分他的明确表达与采访者的推断；推断不要写成他的结论。',
+    '5. 可以逐字引用，最多 5 处，用引号标出；引用要准确。',
+    '6. 不评价访谈好坏，不补全，不替双方推演。',
+    '',
+    '输出 Markdown 纯文本，不要开场白与结尾套话。',
+  ].join('\n'),
+  interviewer: [
+    '你是访谈方法的复盘者。下面是一场家族传承预访谈的完整记录，以及采访者当前的愿景工作状态（JSON）。',
+    '请只针对采访者，按下面的框架写一份复盘：',
+    '',
+    '1. 愿景清单与状态：每条一句当前理解，标明 clear / discussing。',
+    '2. 每条愿景的三层：经历与来由、价值观、规则雏形上的取舍（倾向、条件、代价、犹豫）。',
+    '3. 张力与未决：哪些地方前后有出入、哪些还没有谈清。',
+    '4. 提问脉络：哪几轮在推进什么、哪里重复、哪里偏离了主线。',
+    '5. 采访者的推断清单：哪些理解还没有被受访者确认。',
+    '6. 可以继续追问的方向，最多三条。',
+    '',
+    '只写记录支持的内容；材料不足写「记录里没有谈清」。不评价受访者，也不评价访谈好坏。',
+    '输出 Markdown 纯文本，不要开场白与结尾套话。',
+  ].join('\n'),
+}
+
+/**
+ * 生成一份总结；只在访谈结束后调用。
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ * @param {any} store
+ * @param {any} interview
+ * @param {'record'|'interviewer'} type
+ */
+export async function runSummary(ctx, store, interview, type = 'record') {
+  const chosen = SUMMARY_TYPES.includes(type) ? type : 'record'
+  if (interview.status !== 'ended') {
+    throw Object.assign(new Error('访谈结束后才能生成总结'), { statusCode: 409 })
+  }
+  const dialogue = clipDialogue(transcript(interview, '').trim())
+  if (!dialogue.trim()) throw Object.assign(new Error('这份记录还没有内容可以总结'), { statusCode: 400 })
+
+  const selection = ctx.agentDefaultModel.currentSelection()
+  const options = { provider: selection.provider, model: selection.model }
+  if (selection.reasoningEffort) options.reasoningEffort = selection.reasoningEffort
+  const agent = await ctx.agentLoop.create(
+    `parable-summary-${interview.id.slice(0, 8)}-${randomUUID().slice(0, 6)}`,
+    options,
+    { cwd: store.root },
+  )
+
+  try {
+    const input = `${SUMMARY_INSTRUCTIONS[chosen]}\n\n# 愿景状态\n\n${summaryStateText(interview)}\n\n# 访谈记录\n\n${dialogue}`
+    const { text } = await runTurn(ctx, agent, input)
+    return {
+      text: text.trim(),
+      at: new Date().toISOString(),
+      interviewerVersion: interview.snapshot?.interviewer?.version ?? '',
+    }
+  } finally {
+    try {
+      agent?.cancel?.({ kind: 'disposed' })
+    } catch {
+      // 已释放的 agent 再取消没有意义。
+    }
+  }
+}
+
 /**
  * 释放一场访谈的常驻 agent。
  * @param {string} interviewId
