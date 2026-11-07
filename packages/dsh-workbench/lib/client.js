@@ -310,6 +310,7 @@ function Pill({ children, tone = 'neutral', style }) {
     gold: { color: '#7A5A2E', borderColor: '#E3D0AF', background: T.goldSoft },
     green: { color: T.green, borderColor: '#CFDFD4', background: '#F1F7F3' },
     navy: { color: '#3D5375', borderColor: '#D5DCE8', background: '#F2F5FA' },
+    slate: { color: '#5C6B80', borderColor: '#D3DEEA', background: '#F1F5FA' },
   }
   return h('span', {
     style: {
@@ -606,7 +607,7 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
   )
 }
 
-const STAGE_TONE = { 经历探询: 'neutral', 张力挑战: 'gold', 实践取舍: 'green' }
+const STAGE_TONE = { 经历探询: 'slate', 张力挑战: 'gold', 实践取舍: 'green' }
 /** 旧记录里的阶段名，只做显示兼容。 */
 const STAGE_ALIAS = { 陈述: '经历探询', 张力: '张力挑战', 实践: '实践取舍' }
 const stageName = (value) => STAGE_ALIAS[value] ?? value
@@ -758,14 +759,17 @@ function TraceCard({ item }) {
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
       trace.stage ? h(Pill, { tone: STAGE_TONE[stageName(trace.stage)] ?? 'neutral', children: stageName(trace.stage) }) : null,
-      !trace.stage && (trace.action === 'summarize' || trace.action === 'switch' || (!trace.action && trace.skill === 'switch'))
-        ? h(Pill, { tone: 'neutral', children: ACTION_LABEL[trace.action === 'summarize' ? 'summarize' : 'switch'] })
+      !trace.stage && ACTION_LABEL[trace.action]
+        ? h(Pill, { tone: 'neutral', children: ACTION_LABEL[trace.action] })
         : null,
-      !trace.stage && trace.action !== 'summarize' && trace.action !== 'switch' && trace.skill !== 'switch'
-        && (ACTION_LABEL[trace.action] || (trace.skill && trace.skill !== 'core_vision_sensing'))
+      !trace.stage && !ACTION_LABEL[trace.action] && ['switch', 'pause', 'end'].includes(trace.skill)
+        ? h(Pill, { tone: 'neutral', children: SKILL_LABEL[trace.skill] })
+        : null,
+      !trace.stage && !ACTION_LABEL[trace.action] && !['switch', 'pause', 'end'].includes(trace.skill)
+        && (trace.skill && trace.skill !== 'core_vision_sensing')
         ? h('span', {
           style: { fontFamily: T.sans, fontSize: 11, color: T.muted },
-        }, `方法：${ACTION_LABEL[trace.action] ?? SKILL_LABEL[trace.skill] ?? trace.skill}`)
+        }, `方法：${SKILL_LABEL[trace.skill] ?? trace.skill}`)
         : null,
       trace.coreVisionSensing
         ? h('span', {
