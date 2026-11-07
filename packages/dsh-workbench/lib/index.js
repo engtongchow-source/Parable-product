@@ -5,13 +5,11 @@
  * 配置读写、访谈创建与推进、模拟受访者、口语润色、记录列表与导出。
  */
 
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 
 import {
-  appendMessage,
-  clearFolderFromInterviews,
   createInterview,
   listInterviews,
   normalizeFolderName,
@@ -25,19 +23,22 @@ import {
   writeFolders,
   writeInterview,
 } from './store.js'
-import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_MODES, withInterviewLock } from './interview.js'
+import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
 import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.0.64'
+export const VERSION = '0.2.20'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
 
 /** 本插件独占的 HTTP 路由前缀。 */
 const PREFIX = '/parable-api'
+
+/** 生成中的总结超过这个时长视为中断，允许重新生成。 */
+const SUMMARY_RUNNING_TTL = 10 * 60 * 1000
 
 /**
  * 写一个 JSON 响应。
@@ -57,19 +58,11 @@ function reply(res, status, payload) {
 /**
  * 读取 JSON 请求体。
  * @param {import('node:http').IncomingMessage} req
- * @param {number} [limit] 上限字节数，导入纪要时放宽
  * @returns {Promise<any>}
  */
-async function readBody(req, limit = 2 * 1024 * 1024) {
+async function readBody(req) {
   const chunks = []
-  let size = 0
-  for await (const chunk of req) {
-    size += chunk.length
-    if (size > limit) {
-      throw Object.assign(new Error('请求内容太大'), { statusCode: 413, code: 'BODY_TOO_LARGE' })
-    }
-    chunks.push(chunk)
-  }
+  for await (const chunk of req) chunks.push(chunk)
   if (chunks.length === 0) return {}
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -78,15 +71,18 @@ async function readBody(req, limit = 2 * 1024 * 1024) {
   }
 }
 
-/**
- * 把请求里的文件夹 id 收敛成真实存在的那一个，找不到就归到未分类。
- * @param {{id: string}[]} folders
- * @param {unknown} value
- * @returns {string}
- */
-function pickFolder(folders, value) {
-  const id = typeof value === 'string' ? value.trim() : ''
-  return id && folders.some((folder) => folder.id === id) ? id : ''
+/** 读取原始二进制请求体（用于文件导入）。 */
+async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > limit) {
+      throw Object.assign(new Error('文件太大，请拆分后再导入（上限 15MB）'), { statusCode: 413, code: 'FILE_TOO_LARGE' })
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
 }
 
 /**
@@ -133,12 +129,8 @@ export function apply(ctx) {
         }
 
         if (route === '/state' && method === 'GET') {
-          const [config, interviews, folders] = await Promise.all([
-            readConfig(root),
-            listInterviews(root),
-            readFolders(root),
-          ])
-          reply(res, 200, { version: VERSION, config, folders, interviews })
+          const [config, interviews, folders] = await Promise.all([readConfig(root), listInterviews(root), readFolders(root)])
+          reply(res, 200, { version: VERSION, config, interviews, folders })
           return
         }
 
@@ -158,29 +150,103 @@ export function apply(ctx) {
         }
 
         const folderMatch = route.match(/^\/folders\/([a-zA-Z0-9-]+)$/)
-        if (folderMatch && method === 'DELETE') {
+        if (folderMatch && method === 'PUT') {
+          const body = await readBody(req)
+          const id = folderMatch[1]
+          const name = normalizeFolderName(body?.name)
+          if (!name) throw Object.assign(new Error('文件夹名称不能为空'), { statusCode: 400 })
           const folders = await readFolders(root)
-          const kept = folders.filter((folder) => folder.id !== folderMatch[1])
-          if (kept.length === folders.length) {
-            reply(res, 404, { error: '文件夹不存在', code: 'NOT_FOUND' })
-            return
+          if (folders.some((folder) => folder.id !== id && folder.name === name)) {
+            throw Object.assign(new Error('已经有同名文件夹了'), { statusCode: 409, code: 'FOLDER_EXISTS' })
           }
-          await writeFolders(root, kept)
-          // 记录不能指向不存在的文件夹：一并移回「未分类」。
-          await clearFolderFromInterviews(root, folderMatch[1])
-          reply(res, 200, { folders: kept })
+          const target = folders.find((folder) => folder.id === id)
+          if (!target) throw Object.assign(new Error('文件夹不存在'), { statusCode: 404 })
+          target.name = name
+          await writeFolders(root, folders)
+          reply(res, 200, { folders })
           return
         }
 
-        // 导入：浏览器把文件读成 base64 发上来，服务端解析成逐轮问答，先回预览。
-        if (route === '/import/document' && method === 'POST') {
-          const body = await readBody(req, Math.ceil((MAX_IMPORT_BYTES * 4) / 3) + 8192)
-          const filename = typeof body?.filename === 'string' ? body.filename.slice(0, 160) : ''
-          const encoded = typeof body?.dataBase64 === 'string' ? body.dataBase64 : ''
-          if (!filename || !encoded) throw Object.assign(new Error('缺少文件名或文件内容'), { statusCode: 400 })
-          const buffer = Buffer.from(encoded, 'base64')
-          const preview = parseDocument(buffer, filename)
-          reply(res, 200, { preview })
+        if (folderMatch && method === 'DELETE') {
+          const id = folderMatch[1]
+          const folders = await readFolders(root)
+          const next = folders.filter((folder) => folder.id !== id)
+          if (next.length === folders.length) throw Object.assign(new Error('文件夹不存在'), { statusCode: 404 })
+          await writeFolders(root, next)
+          // 里面的记录退回未分类，不删数据。
+          const rows = await listInterviews(root)
+          for (const row of rows) {
+            if (row.folder !== id) continue
+            const fresh = await readInterview(root, row.id)
+            if (!fresh) continue
+            fresh.folder = ''
+            await writeInterview(root, fresh)
+          }
+          reply(res, 200, { folders: next })
+          return
+        }
+
+        if (route === '/import/preview' && method === 'POST') {
+          const filename = url.searchParams.get('filename') || 'import.txt'
+          const buffer = await readRawBody(req)
+          const parsed = parseDocument(buffer, filename)
+          const token = randomUUID().slice(0, 8)
+          const tmpDir = join(root.root, 'imports', 'tmp')
+          await mkdir(tmpDir, { recursive: true })
+          await writeFile(join(tmpDir, `${token}${extname(filename).toLowerCase()}`), buffer)
+          reply(res, 200, {
+            token,
+            filename,
+            title: parsed.title,
+            format: parsed.format,
+            speakers: parsed.speakers,
+            turns: parsed.messages.length,
+            chars: parsed.chars,
+            sample: parsed.messages.slice(0, 6),
+          })
+          return
+        }
+
+        if (route === '/interviews/import' && method === 'POST') {
+          const body = await readBody(req)
+          const token = String(body?.token ?? '').replace(/[^a-zA-Z0-9-]/g, '')
+          const tmpDir = join(root.root, 'imports', 'tmp')
+          const names = await readdir(tmpDir).catch(() => [])
+          const fileName = names.find((name) => name.startsWith(`${token}.`))
+          if (!token || !fileName) throw Object.assign(new Error('导入文件已过期，请重新选择'), { statusCode: 400, code: 'IMPORT_EXPIRED' })
+          const buffer = await readFile(join(tmpDir, fileName))
+          const parsed = parseDocument(buffer, fileName)
+          const id = randomUUID()
+          const now = new Date().toISOString()
+          const folders = await readFolders(root)
+          const folder = folders.some((item) => item.id === body?.folder) ? body.folder : ''
+          const interview = {
+            id,
+            title: String(body?.title ?? parsed.title).trim().slice(0, 120) || parsed.title,
+            mode: 'import',
+            source: 'import',
+            format: parsed.format,
+            originalName: String(body?.originalName ?? fileName).slice(0, 160),
+            respondentName: String(body?.respondentName ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+            status: 'ended',
+            folder,
+            createdAt: now,
+            endedAt: now,
+            snapshot: { interviewer: { version: 'import' }, importedAt: now },
+            messages: parsed.messages.map((message) => ({
+              id: randomUUID(),
+              actor: message.actor,
+              content: message.content,
+              at: now,
+            })),
+            summaries: {},
+          }
+          const dir = join(root.root, 'imports', id)
+          await mkdir(dir, { recursive: true })
+          await writeFile(join(dir, interview.originalName || fileName), buffer)
+          await writeInterview(root, interview)
+          await unlink(join(tmpDir, fileName)).catch(() => {})
+          reply(res, 201, interview)
           return
         }
 
@@ -202,23 +268,19 @@ export function apply(ctx) {
         }
 
         if (route === '/interviews' && method === 'POST') {
-          const body = await readBody(req, Math.ceil((MAX_IMPORT_BYTES * 4) / 3) + 8192)
+          const body = await readBody(req)
           const config = await readConfig(root)
-          const folders = await readFolders(root)
           const interview = await createInterview(root, {
             config,
             title: body?.title,
             mode: body?.mode,
             respondentId: body?.respondentId,
-            folder: pickFolder(folders, body?.folder),
-            respondentName: body?.respondentName,
-            importMessages: body?.importMessages,
           })
           reply(res, 201, interview)
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|meta|summary))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
@@ -237,6 +299,20 @@ export function apply(ctx) {
         }
 
         if (method === 'GET' && action === 'export') {
+          const summaryType = url.searchParams.get('summary')
+          if (SUMMARY_TYPES.includes(summaryType)) {
+            const saved = interview.summaries?.[summaryType]
+            if (!saved?.text) {
+              reply(res, 404, { error: '这份总结还没有生成', code: 'NO_SUMMARY' })
+              return
+            }
+            const body = `# ${interview.title} · ${summaryType === 'record' ? '访谈纪要' : '采访者复盘'}\n\n${saved.text}\n`
+            res.statusCode = 200
+            res.setHeader('content-type', 'text/markdown; charset=utf-8')
+            res.setHeader('content-disposition', `attachment; filename="parable-${id}-${summaryType}.md"`)
+            res.end(body)
+            return
+          }
           const format = url.searchParams.get('format') === 'json' ? 'json' : 'md'
           const body = format === 'json' ? JSON.stringify(interview, null, 2) : toMarkdown(interview)
           res.statusCode = 200
@@ -260,37 +336,92 @@ export function apply(ctx) {
           return
         }
 
+        if (method === 'PUT' && action === 'folder') {
+          const body = await readBody(req)
+          const folders = await readFolders(root)
+          const folder = folders.some((item) => item.id === body?.folder) ? body.folder : ''
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.folder = folder
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, summarize(updated))
+          return
+        }
+
+        if (method === 'PUT' && action === 'summary') {
+          const body = await readBody(req)
+          const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
+          if (typeof body?.text !== 'string') throw Object.assign(new Error('缺少总结正文'), { statusCode: 400 })
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.summaries = { ...(fresh.summaries ?? {}) }
+            fresh.summaries[type] = { ...(fresh.summaries[type] ?? {}), text: body.text, editedAt: new Date().toISOString() }
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, { summaries: updated.summaries ?? {} })
+          return
+        }
+
         if (method !== 'POST') {
           reply(res, 405, { error: '方法不支持', code: 'METHOD_NOT_ALLOWED' })
           return
         }
 
-        // 导入的纪要是只读的：可以总结、导出、移动，但不再生成对话。
-        if ((action === 'answer' || action === 'step' || action === 'simulate') && interview.source === 'import') {
-          throw Object.assign(new Error('导入的纪要不能再往下生成对话，可以生成总结或导出'), {
-            statusCode: 409,
-            code: 'IMPORTED_RECORD',
-          })
-        }
-
-        if (action === 'meta') {
-          const body = await readBody(req)
-          const folders = await readFolders(root)
-          if (typeof body?.folder === 'string') interview.folder = pickFolder(folders, body.folder)
-          if (typeof body?.respondentName === 'string') {
-            interview.respondentName = body.respondentName.replace(/\s+/g, ' ').trim().slice(0, 40)
-          }
-          if (typeof body?.title === 'string' && body.title.trim()) interview.title = body.title.trim().slice(0, 120)
-          await writeInterview(root, interview)
-          reply(res, 200, interview)
-          return
-        }
-
         if (action === 'summary') {
           const body = await readBody(req)
-          const mode = SUMMARY_MODES.includes(body?.mode) ? body.mode : 'whole'
-          const updated = await runSummary(ctx, root, interview, mode)
-          reply(res, 200, updated)
+          const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
+          if (interview.source === 'import' && type === 'interviewer') {
+            throw Object.assign(new Error('导入记录只生成访谈纪要，不提供采访者总结'), { statusCode: 400, code: 'SUMMARY_NOT_AVAILABLE' })
+          }
+          const existing = interview.summaries?.[type]
+          const runningSince = existing?.status === 'running' ? Date.parse(existing.at) || 0 : 0
+          if (existing?.status === 'running' && Date.now() - runningSince < SUMMARY_RUNNING_TTL) {
+            throw Object.assign(new Error('这份总结正在生成，请稍候'), { statusCode: 409, code: 'SUMMARY_RUNNING' })
+          }
+
+          // 先落一个 running 标记：页面关掉再打开时能看到"生成中"。
+          const startedAt = new Date().toISOString()
+          await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.summaries = { ...(fresh.summaries ?? {}) }
+            fresh.summaries[type] = { ...(fresh.summaries[type] ?? {}), status: 'running', at: startedAt }
+            await writeInterview(root, fresh)
+          })
+
+          let generated
+          try {
+            generated = await runSummary(ctx, root, interview, type)
+          } catch (error) {
+            await withInterviewLock(interview.id, async () => {
+              const fresh = await readInterview(root, interview.id)
+              if (!fresh) return
+              fresh.summaries = { ...(fresh.summaries ?? {}) }
+              fresh.summaries[type] = {
+                ...(fresh.summaries[type] ?? {}),
+                status: 'failed',
+                error: String(error?.message ?? error).slice(0, 300),
+                at: new Date().toISOString(),
+              }
+              await writeInterview(root, fresh)
+            })
+            throw error
+          }
+
+          const updated = await withInterviewLock(interview.id, async () => {
+            const fresh = await readInterview(root, interview.id)
+            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            fresh.summaries = { ...(fresh.summaries ?? {}) }
+            fresh.summaries[type] = { ...generated, status: 'done' }
+            await writeInterview(root, fresh)
+            return fresh
+          })
+          reply(res, 200, { summaries: updated.summaries ?? {} })
           return
         }
 

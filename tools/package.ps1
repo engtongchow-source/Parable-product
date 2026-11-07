@@ -22,6 +22,16 @@ $pkgDir = Join-Path $repo 'packages\dsh-workbench'
 $manifest = Get-Content (Join-Path $pkgDir 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = $manifest.version
 
+# 版本一致性：package.json 与服务端 lib/index.js 必须同号；
+# 客户端若带 CLIENT_VERSION 常量也一并校验（有则查，无则跳过）。
+$indexSource = Get-Content (Join-Path $pkgDir 'lib\index.js') -Raw -Encoding UTF8
+$clientSource = Get-Content (Join-Path $pkgDir 'lib\client.js') -Raw -Encoding UTF8
+$indexVersion = [regex]::Match($indexSource, "export const VERSION = '([^']+)'").Groups[1].Value
+$clientVersion = [regex]::Match($clientSource, "const CLIENT_VERSION = '([^']+)'").Groups[1].Value
+if ($indexVersion -ne $version -or ($clientVersion -and $clientVersion -ne $version)) {
+  throw "版本不一致：package.json=$version，lib/index.js=$indexVersion，lib/client.js=$clientVersion。请先同步后再打包。"
+}
+
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('parable-pack-' + [guid]::NewGuid().ToString('N'))
 $root = Join-Path $stage 'parable-workbench'
 

@@ -5,8 +5,8 @@ const React = require('react')
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
-/** 与 lib/index.js 的 VERSION 对应；与服务端不一致时提示用户重启。 */
-const CLIENT_VERSION = '0.0.58'
+/** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
+const CLIENT_VERSION = '0.2.20'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -73,7 +73,7 @@ const CSS = `
   display: inline-grid; grid-template-areas: "label"; align-items: center; justify-items: center;
   cursor: pointer;
   font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-size: 11.5px; letter-spacing: .02em; padding: 4px 10px; border-radius: 999px;
+  font-size: 12.5px; letter-spacing: .02em; padding: 5px 12px; border-radius: 999px; line-height: 1.4;
   border: 1px solid #CFDFD4; background: #F1F7F3; color: #3E7A5E;
   transition: background .24s ease, border-color .24s ease, color .24s ease;
 }
@@ -221,6 +221,10 @@ const CSS = `
   content: ''; flex: 1; height: 1px;
   background: linear-gradient(90deg, transparent, #DFD3BC, transparent);
 }
+/* 三条分寸是并排的三列，装饰线会抢走描述文字的宽度，这里只保留文字。 */
+.pw-rules .pw-rule { display: block; }
+.pw-rules .pw-rule::before, .pw-rules .pw-rule::after { display: none; }
+.pw-rule-num { flex: 0 0 auto; }
 .pw-rule-mark { color: #C2A678; font-size: 9px; letter-spacing: .3em; transform: translateY(-1px); }
 .pw-frame {
   box-shadow: inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #EDE3CF;
@@ -248,26 +252,6 @@ const CSS = `
 @media (max-width: 1100px) { .pw-trace-cell, .pw-vision-slot { display: none !important; } }
 .pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: stretch; }
 .pw-settings-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
-.pw-records-grid { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
-.pw-folder-row { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 8px 10px;
-  border: none; border-radius: 9px; background: transparent; cursor: pointer; text-align: left;
-  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12.5px; color: #3A4658; }
-.pw-folder-row:hover { background: #F6F1E6; }
-.pw-folder-row.is-active { background: #F3E7D2; color: #7A5A2E; font-weight: 600; }
-.pw-folder-del { border: none; background: transparent; color: #A79C88; cursor: pointer;
-  font-size: 12px; line-height: 1; padding: 2px 4px; border-radius: 5px; opacity: 0; }
-.pw-folder-item:hover .pw-folder-del, .pw-folder-del:focus-visible { opacity: 1; }
-.pw-folder-del:hover { color: #A34D3C; background: #FBEEEA; }
-.pw-summary-modes { display: flex; gap: 6px; flex-wrap: wrap; }
-.pw-summary-tab { border: 1px solid #E6DFD1; background: #FFFDF8; color: #6E7683;
-  border-radius: 999px; padding: 5px 11px; cursor: pointer;
-  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; }
-.pw-summary-tab.is-active { border-color: #D8BE93; background: #F3E7D2; color: #7A5A2E; font-weight: 600; }
-.pw-summary-body { word-break: break-word; max-height: 380px; overflow-y: auto;
-  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 13.5px;
-  line-height: 2; color: #3A4658; }
-@media (max-width: 980px) { .pw-records-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 620px) { .pw-import-grid { grid-template-columns: minmax(0, 1fr) !important; } }
 @media (max-width: 1000px) {
   .pw-landing-grid, .pw-settings-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
@@ -290,6 +274,83 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .pw-fade, .pw-dot, .pw-spin { animation: none !important; }
   .pw-card, .pw-btn, .pw-row { transition: none !important; }
+}
+
+/* ---- 说明页 ---- */
+.pw-about { width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; }
+.pw-about-sec + .pw-about-sec { margin-top: 84px; }
+.pw-about-eyebrow {
+  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
+  letter-spacing: .28em; text-transform: uppercase; color: #A8824C; margin-bottom: 12px;
+}
+.pw-bridge { display: grid; grid-template-columns: minmax(0, 1fr) 104px 116px 104px minmax(0, 1fr); align-items: center; margin-top: 26px; }
+.pw-side {
+  background: #FBF7EE; border: 1px solid #E6DFD1; border-radius: 14px; padding: 18px 20px;
+  display: flex; flex-direction: column; align-self: center;
+}
+.pw-side-tag { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10px; letter-spacing: .24em; color: #A8824C; margin-bottom: 14px; }
+.pw-role + .pw-role { border-top: 1px solid #EFE7D8; margin-top: 14px; padding-top: 14px; }
+.pw-role-name { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; letter-spacing: .01em; margin-bottom: 5px; }
+.pw-role-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; line-height: 1.65; color: #6E7683; }
+.pw-bridge-bar {
+  background: #1E2E48; border-radius: 12px; display: grid; place-items: center; padding: 20px 0;
+  align-self: stretch;
+  box-shadow: 0 18px 34px -26px rgba(30, 46, 72, .9);
+}
+.pw-bridge-bar span {
+  writing-mode: vertical-rl; text-orientation: upright; font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px; letter-spacing: .46em; color: #EBD9B8;
+}
+.pw-lane { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 10px; }
+.pw-lane-label {
+  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
+  letter-spacing: .04em; color: #8C8272; text-align: center; white-space: nowrap;
+}
+.pw-lane-track { position: relative; height: 1px; background: #DCCBA9; }
+.pw-lane-track.is-right::after {
+  content: ''; position: absolute; right: 0; top: -3px; width: 6px; height: 6px;
+  border-top: 1px solid #C2A678; border-right: 1px solid #C2A678; transform: rotate(45deg);
+}
+.pw-lane-track.is-left::after {
+  content: ''; position: absolute; left: 0; top: -3px; width: 6px; height: 6px;
+  border-top: 1px solid #C2A678; border-left: 1px solid #C2A678; transform: rotate(-45deg);
+}
+.pw-about-note { margin-top: 28px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #8C8272; line-height: 1.65; letter-spacing: .01em; text-wrap: pretty; }
+.pw-method-card { background: #FFFDF8; border: 1px solid #E6DFD1; border-radius: 16px; padding: 24px 26px 22px; margin-top: 22px; }
+.pw-core { background: #1E2E48; color: #fff; border-radius: 10px; padding: 14px 22px; text-align: center; max-width: 560px; margin: 0 auto; }
+.pw-core strong { display: block; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 17px; font-weight: 600; color: #F4E2C2; margin-bottom: 4px; }
+.pw-core span { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #C9D2DE; }
+.pw-stroke { width: 1px; height: 24px; background: #C2A678; margin: 0 auto; position: relative; }
+.pw-stroke::after {
+  content: ''; position: absolute; bottom: -1px; left: -3px; width: 6px; height: 6px;
+  border-right: 1px solid #C2A678; border-bottom: 1px solid #C2A678; transform: rotate(45deg);
+}
+.pw-sense { border: 1px solid #D9C2A0; background: #F7EFE0; border-radius: 10px; padding: 14px 20px; text-align: center; max-width: 560px; margin: 0 auto; }
+.pw-sense strong { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1E2E48; }
+.pw-sense p { margin: 6px 0 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #7A7468; line-height: 1.7; }
+.pw-branch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; padding-top: 16px; position: relative; }
+.pw-branch::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 8px; border-top: 1px solid #DCCBA9; }
+.pw-branch::after { content: ''; position: absolute; left: 50%; top: 0; height: 8px; border-left: 1px solid #DCCBA9; }
+.pw-method { position: relative; border: 1px solid #E6DFD1; background: #fff; border-radius: 10px; padding: 15px 13px 13px; text-align: center; }
+.pw-method::before { content: ''; position: absolute; top: -16px; left: 50%; height: 16px; border-left: 1px solid #DCCBA9; }
+.pw-method h4 { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; margin: 0 0 6px; }
+.pw-method p { margin: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #7C8590; }
+.pw-loop { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #8A7355; }
+.pw-loop span:first-child { font-family: Georgia, serif; font-size: 17px; }
+.pw-memory { margin-top: 14px; background: #F3EBDC; border-radius: 9px; padding: 11px 16px; text-align: center; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #6F6858; }
+.pw-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 28px; border-top: 1px solid #E6DFD1; padding-top: 20px; }
+.pw-rule-num { font-family: Georgia, serif; font-size: 11px; letter-spacing: .12em; color: #A8824C; margin-bottom: 7px; }
+.pw-rule-title { flex: 0 0 auto; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; white-space: nowrap; }
+.pw-rule-line { flex: 1; min-width: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
+.pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.65; color: #9AA1AB; letter-spacing: .01em; text-wrap: pretty; }
+@media (max-width: 980px) {
+  .pw-bridge { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pw-lane { display: none; }
+  .pw-bridge-bar { padding: 14px 0; justify-self: center; }
+  .pw-bridge-bar span { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .4em; }
+  .pw-branch { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 0; }
+  .pw-branch::before, .pw-branch::after, .pw-method::before { display: none; }
+  .pw-rules { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 `
 
@@ -333,11 +394,12 @@ function Pill({ children, tone = 'neutral', style }) {
     gold: { color: '#7A5A2E', borderColor: '#E3D0AF', background: T.goldSoft },
     green: { color: T.green, borderColor: '#CFDFD4', background: '#F1F7F3' },
     navy: { color: '#3D5375', borderColor: '#D5DCE8', background: '#F2F5FA' },
+    slate: { color: '#5C6B80', borderColor: '#D3DEEA', background: '#F1F5FA' },
   }
   return h('span', {
     style: {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: T.sans,
-      fontSize: 12.5, letterSpacing: '.02em', padding: '5px 12px', lineHeight: 1.4,
+      fontSize: 12.5, letterSpacing: '.02em', padding: '5px 12px', lineHeight: 1.4, whiteSpace: 'nowrap', flexShrink: 0,
       borderRadius: 999, border: '1px solid', ...tones[tone], ...style,
     },
   }, children)
@@ -445,12 +507,10 @@ const fmtTime = (iso) => {
  * 访谈空间
  * ------------------------------------------------------------------ */
 
-function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = [], onOpenImport }) {
+function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
   const [title, setTitle] = useState('')
   const [mode, setMode] = useState('human')
   const [respondentId, setRespondentId] = useState(respondents[0]?.id ?? '')
-  const [folderId, setFolderId] = useState('')
-  const [respondentName, setRespondentName] = useState('')
 
   const modeCard = (value, index, name, desc, disabled) => {
     const active = mode === value
@@ -514,20 +574,22 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = []
     },
       h('div', {
         style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: '#D3B27F', marginBottom: 16 },
-      }, '什么是 PARABLE'),
+      }, '什么是 parable'),
       h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.95, letterSpacing: '.03em', marginBottom: 14 } },
-        h('strong', { style: { fontWeight: 600 } }, 'Parable，家族寓言'),
+        h('strong', { style: { fontWeight: 600 } }, 'parable，家族寓言'),
         h('br'),
         '通过经历传承智慧。'),
       h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
         '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
     ),
-    card([
-      eyebrow('我们期待'),
-      belief('01', '重新发现创始人的智慧', '从具体经历里，发现传承愿景的本质。'),
-      belief('02', '让故事承担教化', '保留困境、犹豫与教训，不把故事标签化。'),
-      belief('03', '走向家族共同的未来', '让「为什么珍视这些原则」成为家族对话与治理的起点。'),
-    ], '26px 26px 22px'),
+    // 右栏随左栏一起被拉伸；模拟模式左栏更高时，把下方这张卡推到栏底。
+    h('div', { style: { marginTop: 'auto' } },
+      card([
+        eyebrow('我们期待'),
+        belief('01', '重新发现创始人的智慧', '从具体经历里，发现传承愿景的本质。'),
+        belief('02', '让故事承担教化', '保留困境、犹豫与教训，不把故事标签化。'),
+        belief('03', '走向家族共同的未来', '让「为什么珍视这些原则」成为家族对话与治理的起点。'),
+      ], '26px 26px 22px')),
   )
 
   return h('div', {
@@ -541,8 +603,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = []
         h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 15.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 560 } },
           '陪家族企业创始人回望走过的路，把一生积累的经验、判断与精神，留给下一代。'),
-        h(OrnamentRule, { style: { margin: '32px 0 36px' } }),
-        h('div', { style: { display: 'flex', gap: 18, marginBottom: 36 } },
+        h(OrnamentRule, { style: { margin: '20px 0 24px' } }),
+        h('div', { style: { display: 'flex', gap: 18, marginBottom: 30 } },
           modeCard('human', '01', '真人访谈', '由采访者提问，您本人作答。'),
           modeCard('simulation', '02', '模拟访谈', '由本地人物或 Jobs 语料扮演受访者，用来检验采访者。'),
         ),
@@ -581,36 +643,10 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = []
             },
           }),
         ),
-        mode === 'human'
-          ? h('div', { style: { marginBottom: 28 } },
-            h(Label, { hint: '记录页可按受访者筛选' }, '受访者'),
-            h('input', {
-              className: 'pw-input', value: respondentName, maxLength: 40,
-              placeholder: '例如：林先生',
-              onChange: (event) => setRespondentName(event.target.value),
-              style: {
-                width: '100%', fontFamily: T.sans, fontSize: 15, color: T.ink,
-                background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
-                padding: '12px 14px',
-              },
-            }))
-          : null,
-        h('div', { style: { marginBottom: 28 } },
-          h(Label, { hint: '记录页可按文件夹筛选' }, '所属文件夹'),
-          h('select', {
-            className: 'pw-input', value: folderId,
-            onChange: (event) => setFolderId(event.target.value),
-            style: formatSelectStyle(),
-          },
-            h('option', { value: '' }, '未分类'),
-            folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name))),
-        ),
         h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 'auto', paddingTop: 24 } },
           h('span', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint } }, `模型路由：${modelLabel}`),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-            h(Button, { variant: 'ghost', disabled: busy, onClick: () => onOpenImport?.() }, '导入纪要'),
-            h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId, folder: folderId, respondentName }) },
-              busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗'))),
+          h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId }) },
+            busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
         ),
       ),
       guide,
@@ -620,6 +656,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, folders = []
 }
 
 function MessageBubble({ message, index, questionNo, respondentName }) {
+  const isUnknown = message.actor === 'unknown'
   const isInterviewer = message.actor === 'interviewer'
   return h('article', {
     id: `msg-${message.id}`,
@@ -631,21 +668,21 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
         flex: '0 0 auto', width: 34, height: 34, borderRadius: 12,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontFamily: T.serif, fontSize: 14, fontWeight: 600,
-        background: isInterviewer ? T.navy : T.goldSoft,
-        color: isInterviewer ? '#F7F2E7' : '#7A5A2E',
-        border: `1px solid ${isInterviewer ? T.navy : '#E4D2B4'}`,
+        background: isUnknown ? '#EFEEE8' : isInterviewer ? T.navy : T.goldSoft,
+        color: isUnknown ? '#6F6A5E' : isInterviewer ? '#F7F2E7' : '#7A5A2E',
+        border: `1px solid ${isUnknown ? '#DCD8CC' : isInterviewer ? T.navy : '#E4D2B4'}`,
       },
-    }, isInterviewer ? '问' : '答'),
+    }, isUnknown ? '记' : isInterviewer ? '问' : '答'),
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 7 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 12.5, fontWeight: 600, color: T.inkSoft } },
-          isInterviewer ? `采访者 · 第 ${questionNo} 轮` : (respondentName || '受访者')),
+          isUnknown ? '原始记录' : isInterviewer ? `采访者 · 第 ${questionNo} 轮` : (respondentName || '受访者')),
         h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, fmtTime(message.at)),
       ),
       h('div', {
         style: {
-          background: isInterviewer ? T.card : '#FBF7EE',
-          border: `1px solid ${isInterviewer ? T.line : T.lineSoft}`,
+          background: isUnknown ? '#FAF9F4' : isInterviewer ? T.card : '#FBF7EE',
+          border: `1px solid ${isUnknown ? T.lineSoft : isInterviewer ? T.line : T.lineSoft}`,
           borderRadius: 14, padding: '18px 20px',
           fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.ink,
           whiteSpace: 'pre-wrap', wordBreak: 'break-word',
@@ -655,14 +692,25 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
   )
 }
 
-const STAGE_TONE = { 陈述: 'neutral', 张力: 'gold', 实践: 'green' }
+const STAGE_TONE = { 经历探询: 'slate', 张力挑战: 'gold', 实践取舍: 'green' }
+/** 旧记录里的阶段名，只做显示兼容。 */
+const STAGE_ALIAS = { 陈述: '经历探询', 张力: '张力挑战', 实践: '实践取舍' }
+const stageName = (value) => STAGE_ALIAS[value] ?? value
+const ACTION_LABEL = {
+  summarize: '小结',
+  switch: '收束转向',
+  pause: '暂停',
+  end: '结束',
+}
+/** action 缺失时用 action 反推阶段，兼容旧记录或标记解析失败后补回的数据。 */
+const ACTION_STAGE = { experience: '经历探询', major_question: '张力挑战', rule: '实践取舍' }
 const SKILL_LABEL = {
   core_vision_sensing: '愿景察觉',
   experience_probing: '经历追问',
   contradiction_testing: '张力检验',
   rule_formulation: '规则探索',
   switch: '收束转向',
-  clarify: '澄清',
+  clarify: '澄清', // 仅为旧记录显示；action 已取消，新对话不会再产生
   pause: '暂停',
   end: '结束',
 }
@@ -670,378 +718,6 @@ const SKILL_LABEL = {
 const STATUS_LABEL = { pending: '待谈', discussing: '在谈', clear: '清晰', paused: '暂停', withdrawn: '撤回' }
 const IMPACT_LABEL = {
   adds: '补充', changes: '修正', clarifies: '澄清', no_change: '无变化', new_vision: '新主线', pause: '暂停',
-}
-
-/* ------------------------------------------------------------------ *
- * 纪要总结
- * ------------------------------------------------------------------ */
-
-/** 总结口径：与 lib/interview.js 的 SUMMARY_MODES 一一对应。 */
-const SUMMARY_MODES = [
-  { id: 'whole', label: '整体梳理', hint: '按主题整理整场访谈' },
-  { id: 'respondent', label: '受访者要点', hint: '他重视什么、依据与边界' },
-  { id: 'interviewer', label: '采访者复盘', hint: '提问脉络与可改进处' },
-]
-
-const summaryModeLabel = (id) => SUMMARY_MODES.find((item) => item.id === id)?.label ?? id
-
-/**
- * 极简 Markdown：标题、列表、加粗、分隔线。总结只需要读得顺，不引第三方渲染。
- * @param {string} text
- */
-function SummaryBody({ text }) {
-  const inline = (value, prefix) => String(value)
-    .split(/(\*\*[^*]+\*\*)/g)
-    .filter(Boolean)
-    .map((part, index) => (part.startsWith('**') && part.endsWith('**')
-      ? h('strong', { key: `${prefix}-${index}`, style: { fontWeight: 600, color: T.ink } }, part.slice(2, -2))
-      : h('span', { key: `${prefix}-${index}` }, part)))
-
-  const nodes = []
-  let bullets = []
-  const flush = () => {
-    if (!bullets.length) return
-    const items = bullets
-    bullets = []
-    nodes.push(h('ul', {
-      key: `ul-${nodes.length}`,
-      style: { margin: '4px 0 10px', paddingLeft: 20, lineHeight: 1.95 },
-    }, items.map((item, index) => h('li', { key: index, style: { margin: '3px 0' } }, inline(item, `li-${nodes.length}-${index}`)))))
-  }
-
-  for (const raw of String(text ?? '').split('\n')) {
-    const line = raw.trimEnd()
-    if (!line.trim()) {
-      flush()
-      continue
-    }
-    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
-      flush()
-      nodes.push(h('div', { key: `hr-${nodes.length}`, style: { borderTop: `1px solid ${T.lineSoft}`, margin: '12px 0' } }))
-      continue
-    }
-    const heading = /^(#{1,4})\s+(.+)$/.exec(line)
-    if (heading) {
-      flush()
-      nodes.push(h('div', {
-        key: `h-${nodes.length}`,
-        style: {
-          fontFamily: T.serif, fontWeight: 600, color: T.ink,
-          fontSize: heading[1].length <= 2 ? 15 : 13.5,
-          margin: nodes.length === 0 ? '0 0 6px' : '14px 0 6px',
-        },
-      }, heading[2]))
-      continue
-    }
-    const bullet = /^\s*[-*•]\s+(.+)$/.exec(line)
-    if (bullet) {
-      bullets.push(bullet[1])
-      continue
-    }
-    flush()
-    nodes.push(h('p', {
-      key: `p-${nodes.length}`,
-      style: { margin: '0 0 8px' },
-    }, inline(line, `p-${nodes.length}`)))
-  }
-  flush()
-
-  return h('div', { className: 'pw-summary-body pw-scroll' }, nodes)
-}
-
-/** 纪要页顶部的总结块：口径切换、生成/重生成、复制。 */
-function SummaryPanel({ interview, busy, onGenerate }) {
-  const summary = interview.summary
-  const [open, setOpen] = useState(Boolean(summary?.text))
-  const [mode, setMode] = useState(summary?.mode ?? 'whole')
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!summary?.text) return
-    setOpen(true)
-    if (summary.mode) setMode(summary.mode)
-  }, [summary?.at])
-
-  const copy = async () => {
-    if (!summary?.text) return
-    try {
-      await navigator.clipboard.writeText(summary.text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
-
-  return h('div', {
-    style: { border: `1px solid ${T.line}`, borderRadius: 14, background: '#FBF8F1', marginBottom: 14 },
-  },
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 14px' } },
-      h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, 'Summary'),
-      h('span', { style: { fontFamily: T.serif, fontSize: 14, fontWeight: 600, color: T.ink, whiteSpace: 'nowrap' } }, '纪要总结'),
-      h('div', { className: 'pw-summary-modes' },
-        SUMMARY_MODES.map((item) => h('button', {
-          key: item.id,
-          type: 'button',
-          title: item.hint,
-          disabled: busy,
-          className: `pw-summary-tab${mode === item.id ? ' is-active' : ''}`,
-          onClick: () => setMode(item.id),
-        }, item.label))),
-      h('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 } },
-        summary?.text
-          ? h('button', {
-            type: 'button',
-            onClick: () => setOpen(!open),
-            className: 'pw-link',
-            style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 11.5, color: T.faint, padding: 0 },
-          }, open ? '收起' : '展开')
-          : null,
-        h(Button, { size: 'sm', variant: 'gold', disabled: busy, onClick: () => onGenerate(mode) },
-          busy ? '整理中…' : summary?.text ? '重新生成' : '生成总结')),
-    ),
-    open
-      ? h('div', { style: { borderTop: `1px solid ${T.lineSoft}`, padding: '12px 16px 14px' } },
-        summary?.text
-          ? h('div', null,
-            h(SummaryBody, { text: summary.text }),
-            h('div', {
-              style: {
-                display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-                marginTop: 10, fontFamily: T.sans, fontSize: 11.5, color: T.faint,
-              },
-            },
-              h('span', null, `${summaryModeLabel(summary.mode)} · ${fmtTime(summary.at)}${summary.messages ? ` · 基于 ${summary.messages} 条发言` : ''}`),
-              h('button', {
-                type: 'button',
-                onClick: copy,
-                className: 'pw-link',
-                style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 11.5, color: T.gold, padding: 0 },
-              }, copied ? '已复制' : '复制全文')))
-          : h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9 } },
-            `还没有总结。点「生成总结」，会按「${summaryModeLabel(mode)}」的口径读完整份记录再整理；生成后可以换口径重做。`))
-      : null,
-  )
-}
-
-/* ------------------------------------------------------------------ *
- * 导入纪要
- * ------------------------------------------------------------------ */
-
-/** 文件读成 base64（去掉 data URL 前缀）。 */
-function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('读取文件失败'))
-    reader.onload = () => {
-      const result = String(reader.result ?? '')
-      const comma = result.indexOf(',')
-      resolve(comma >= 0 ? result.slice(comma + 1) : result)
-    }
-    reader.readAsDataURL(file)
-  })
-}
-
-function formatSelectStyle() {
-  return {
-    width: '100%', fontFamily: T.sans, fontSize: 13.5, color: T.ink,
-    background: T.card, border: `1px solid ${T.line}`, borderRadius: 10, padding: '9px 11px',
-  }
-}
-
-/**
- * 导入对话框：选文件 → 解析预览 → 补标题/受访者/文件夹 → 落成一份纪要。
- */
-function ImportDialog({ open, folders, onClose, onImported }) {
-  const [preview, setPreview] = useState(null)
-  const [fileName, setFileName] = useState('')
-  const [title, setTitle] = useState('')
-  const [respondentName, setRespondentName] = useState('')
-  const [folderId, setFolderId] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [dragging, setDragging] = useState(false)
-  const inputRef = useRef(null)
-
-  useEffect(() => {
-    if (open) return
-    setPreview(null); setFileName(''); setTitle(''); setRespondentName('')
-    setFolderId(''); setBusy(false); setError(''); setDragging(false)
-  }, [open])
-
-  if (!open) return null
-
-  const pick = async (file) => {
-    if (!file || busy) return
-    setError('')
-    setBusy(true)
-    try {
-      const dataBase64 = await readFileAsBase64(file)
-      const result = await api('/import/document', {
-        method: 'POST',
-        body: JSON.stringify({ filename: file.name, dataBase64 }),
-      })
-      const parsed = result.preview ?? {}
-      setPreview(parsed)
-      setFileName(file.name)
-      setTitle(parsed.title ?? '')
-    } catch (err) {
-      setError(err?.status === 404
-        ? '服务端还是旧版本，没有导入接口。完全退出 DSH 再打开一次，然后刷新页面。'
-        : err.message)
-      setPreview(null)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const confirm = async () => {
-    if (!preview || busy) return
-    setError('')
-    setBusy(true)
-    try {
-      const interview = await api('/interviews', {
-        method: 'POST',
-        body: JSON.stringify({
-          title,
-          mode: 'human',
-          source: 'import',
-          folder: folderId,
-          respondentName,
-          importMessages: preview.messages,
-        }),
-      })
-      onImported(interview)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const dialogue = preview?.format === 'dialogue'
-  const speakers = Array.isArray(preview?.speakers) ? preview.speakers.filter((item) => item.role) : []
-
-  return h('div', {
-    className: 'pw-overlay',
-    onClick: (event) => { if (event.target === event.currentTarget && !busy) onClose() },
-  },
-    h('div', {
-      className: 'pw-dialog',
-      role: 'dialog',
-      'aria-modal': 'true',
-      style: { width: 'min(580px, calc(100vw - 48px))', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto' },
-    },
-      h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 } },
-        h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, color: T.ink } }, '导入纪要'),
-        h('button', {
-          type: 'button', onClick: () => { if (!busy) onClose() }, 'aria-label': '关闭',
-          style: { background: 'none', border: 'none', color: T.faint, fontSize: 18, cursor: 'pointer', lineHeight: 1 },
-        }, '×')),
-      h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '8px 0 16px' } },
-        '支持 Word（.docx）与纯文本（.txt / .md）。会按「问：/答：」「采访者：/受访者：」「Q:/A:」这类说话人标记拆成逐轮；认不出说话人时，整篇作为一份原始纪要导入。'),
-
-      preview
-        ? h('div', null,
-          h('div', {
-            style: {
-              border: `1px solid ${T.line}`, borderRadius: 12, background: '#FBF8F1',
-              padding: '12px 14px', marginBottom: 16,
-            },
-          },
-            h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginBottom: 8, lineHeight: 1.8 } },
-              `${fileName} · ${preview.format === 'docx' ? 'Word' : '文本'} · ${dialogue
-                ? `识别为对话体，${preview.messages.length} 轮`
-                : '没有识别出说话人，按整篇导入'} · 约 ${preview.chars} 字`),
-            speakers.length
-              ? h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 } },
-                speakers.map((item) => h(Pill, {
-                  key: item.label,
-                  tone: item.role === 'interviewer' ? 'navy' : 'gold',
-                  children: `${item.label} · ${item.role === 'interviewer' ? '采访者' : '受访者'} ${item.count} 次`,
-                })))
-              : null,
-            h('div', {
-              style: {
-                fontFamily: T.sans, fontSize: 12, color: T.inkSoft, lineHeight: 1.85,
-                maxHeight: 136, overflow: 'hidden', borderTop: `1px dashed ${T.lineSoft}`, paddingTop: 8,
-              },
-            },
-              (preview.messages ?? []).slice(0, 3).map((message, index) => h('div', {
-                key: index,
-                style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', opacity: index === 0 ? 1 : 0.72 },
-              }, `${message.actor === 'interviewer' ? '问' : '答'}：${message.content.replace(/\s+/g, ' ').slice(0, 48)}`))),
-          ),
-          h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
-            h('div', null,
-              h(Label, { hint: '可改' }, '纪要名称'),
-              h('input', {
-                className: 'pw-input', value: title, maxLength: 120,
-                onChange: (event) => setTitle(event.target.value),
-                style: { width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink, background: T.card, border: `1px solid ${T.line}`, borderRadius: 10, padding: '10px 12px' },
-              })),
-            h('div', { className: 'pw-import-grid', style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 } },
-              h('div', null,
-                h(Label, { hint: '用于筛选' }, '受访者'),
-                h('input', {
-                  className: 'pw-input', value: respondentName, maxLength: 40,
-                  placeholder: '例如：林先生',
-                  onChange: (event) => setRespondentName(event.target.value),
-                  style: { width: '100%', fontFamily: T.sans, fontSize: 14, color: T.ink, background: T.card, border: `1px solid ${T.line}`, borderRadius: 10, padding: '10px 12px' },
-                })),
-              h('div', null,
-                h(Label, null, '文件夹'),
-                h('select', {
-                  className: 'pw-input', value: folderId, style: formatSelectStyle(),
-                  onChange: (event) => setFolderId(event.target.value),
-                },
-                  h('option', { value: '' }, '未分类'),
-                  folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name)))))),
-        )
-        : h('div', {
-          onClick: () => inputRef.current?.click(),
-          onDragOver: (event) => { event.preventDefault(); setDragging(true) },
-          onDragLeave: () => setDragging(false),
-          onDrop: (event) => {
-            event.preventDefault()
-            setDragging(false)
-            pick(event.dataTransfer?.files?.[0])
-          },
-          style: {
-            border: `1px dashed ${dragging ? '#C6A472' : T.line}`,
-            background: dragging ? '#FBF3E3' : '#FFFDF8',
-            borderRadius: 12, padding: '34px 20px', textAlign: 'center', cursor: busy ? 'progress' : 'pointer',
-          },
-        },
-          h('div', { style: { fontFamily: T.serif, fontSize: 16, color: T.ink, marginBottom: 6 } },
-            busy ? '正在解析…' : '选择或拖入文件'),
-          h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, lineHeight: 1.9 } },
-            'Word 请用 .docx（旧版 .doc 先在 Word 里另存为 .docx）；单个文件上限 15MB。')),
-
-      h('input', {
-        ref: inputRef, type: 'file', accept: '.docx,.txt,.md', style: { display: 'none' },
-        onChange: (event) => { pick(event.target.files?.[0]); event.target.value = '' },
-      }),
-
-      error
-        ? h('div', { style: { marginTop: 14, fontFamily: T.sans, fontSize: 12.5, color: T.red, lineHeight: 1.8 } }, error)
-        : null,
-
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 20 } },
-        preview
-          ? h('button', {
-            type: 'button',
-            onClick: () => { setPreview(null); setError('') },
-            className: 'pw-link',
-            style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 12, color: T.faint, padding: 0 },
-          }, '换一个文件')
-          : h('span'),
-        h('div', { style: { display: 'flex', gap: 10 } },
-          h(Button, { size: 'sm', disabled: busy, onClick: onClose }, '取消'),
-          h(Button, { size: 'sm', variant: 'primary', disabled: busy || !preview, onClick: confirm },
-            busy ? '处理中…' : '导入'))),
-    ),
-  )
 }
 
 /** 右侧固定的采访者状态：默认一条窄栏，点开才展开愿景清单。 */
@@ -1065,7 +741,7 @@ function VisionPanel({ state, stage }) {
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, '采访者'),
-        stage ? h(Pill, { tone: STAGE_TONE[stage] ?? 'neutral', children: stage }) : null,
+        stage ? h(Pill, { tone: STAGE_TONE[stageName(stage)] ?? 'neutral', children: stageName(stage) }) : null,
         h('span', {
           style: {
             fontFamily: T.sans, fontSize: 11.5, color: T.muted, minWidth: 0,
@@ -1164,17 +840,28 @@ function TraceCard({ item }) {
     .map(keywordOf)
     .filter(Boolean)
 
+  const stageLabel = stageName(trace.stage) || ACTION_STAGE[trace.action] || ''
   return h('div', {
     style: { border: `1px solid ${T.line}`, borderRadius: 10, background: T.card, padding: '10px 12px' },
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
-      trace.stage ? h(Pill, { tone: STAGE_TONE[trace.stage] ?? 'neutral', children: trace.stage }) : null,
-      trace.skill && trace.skill !== 'core_vision_sensing'
-        ? h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.muted } }, SKILL_LABEL[trace.skill] ?? trace.skill)
+      stageLabel ? h(Pill, { tone: STAGE_TONE[stageLabel] ?? 'neutral', children: stageLabel }) : null,
+      !stageLabel && ACTION_LABEL[trace.action]
+        ? h(Pill, { tone: 'neutral', children: ACTION_LABEL[trace.action] })
+        : null,
+      !stageLabel && !ACTION_LABEL[trace.action] && ['switch', 'pause', 'end'].includes(trace.skill)
+        ? h(Pill, { tone: 'neutral', children: SKILL_LABEL[trace.skill] })
+        : null,
+      !stageLabel && !ACTION_LABEL[trace.action] && !['switch', 'pause', 'end'].includes(trace.skill)
+        && (trace.skill && trace.skill !== 'core_vision_sensing')
+        ? h('span', {
+          style: { fontFamily: T.sans, fontSize: 11, color: T.muted },
+        }, `方法：${SKILL_LABEL[trace.skill] ?? trace.skill}`)
         : null,
       trace.coreVisionSensing
         ? h('span', {
+          title: trace.visionAdded ? '本轮新识别或加深了愿景' : '本轮顺带更新了愿景理解',
           style: {
             fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.04em',
             color: trace.visionAdded ? T.gold : '#B9AF9C',
@@ -1220,10 +907,7 @@ function TraceCard({ item }) {
   )
 }
 
-function Conversation({
-  interview, busy, running, summaryBusy, folders = [],
-  onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onGenerateSummary, onMoveFolder,
-}) {
+function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
@@ -1232,8 +916,7 @@ function Conversation({
   const boxRef = useRef(null)
   const ended = interview.status === 'ended'
   const simulation = interview.mode === 'simulation'
-  const imported = interview.source === 'import'
-  const respondentName = interview.snapshot?.respondent?.name ?? interview.respondentName ?? ''
+  const respondentName = interview.snapshot?.respondent?.name ?? ''
   const last = interview.messages.at(-1)
   const waiting = !ended && last?.actor === 'interviewer'
 
@@ -1257,7 +940,8 @@ function Conversation({
 
   const stage = useMemo(() => {
     for (let index = interview.messages.length - 1; index >= 0; index -= 1) {
-      const value = interview.messages[index]?.trace?.stage
+      const trace = interview.messages[index]?.trace
+      const value = trace?.stage || ACTION_STAGE[trace?.action]
       if (value) return value
     }
     return ''
@@ -1393,33 +1077,22 @@ function Conversation({
       },
     },
       h('div', null,
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7, flexWrap: 'wrap' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 } },
           h(Pill, { tone: ended ? 'neutral' : 'green', children: ended ? '已结束' : '进行中' }),
-          h(Pill, { children: interview.mode === 'human' ? '真人访谈' : '模拟访谈' }),
-          imported ? h(Pill, { tone: 'gold', children: '导入纪要' }) : null,
+          interview.source === 'import' ? h(Pill, { tone: 'navy', children: '导入记录' }) : null,
+          h(Pill, { children: interview.source === 'import' ? '外部记录' : interview.mode === 'human' ? '真人访谈' : '模拟访谈' }),
           h(Pill, { tone: 'gold', children: `v${interview.snapshot?.interviewer?.version ?? ''}` }),
         ),
         h('h2', { style: { fontFamily: T.serif, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, interview.title),
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 9, flexWrap: 'wrap' } },
-          h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, '文件夹'),
-          h('select', {
-            value: interview.folder ?? '',
-            title: '移动到文件夹',
-            onChange: (event) => onMoveFolder?.(interview.id, event.target.value),
-            style: {
-              fontFamily: T.sans, fontSize: 11.5, color: T.muted, maxWidth: 150,
-              background: '#FBF8F1', border: `1px solid ${T.line}`, borderRadius: 999, padding: '4px 8px',
-            },
-          },
-            h('option', { value: '' }, '未分类'),
-            folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name))),
-          respondentName
-            ? h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, `受访者：${respondentName}`)
-            : null,
-        ),
       ),
       h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
         h(Button, { size: 'sm', onClick: () => onExport('md') }, '导出'),
+        h(Button, {
+          size: 'sm',
+          disabled: !ended,
+          title: ended ? '查看访谈纪要与采访者总结' : '访谈结束后可以生成总结',
+          onClick: () => onSummary?.(interview.id),
+        }, '总结'),
         h(Button, {
           size: 'sm',
           onClick: () => {
@@ -1439,12 +1112,6 @@ function Conversation({
         }, '新建访谈'),
       ),
     ),
-    h(SummaryPanel, {
-      key: interview.id,
-      interview,
-      busy: summaryBusy,
-      onGenerate: onGenerateSummary,
-    }),
     simulation
       ? h('div', { className: 'pw-vision-slot', style: { display: 'flex', justifyContent: 'flex-end', padding: '0 6px 10px', position: 'relative', zIndex: 6 } },
         h(VisionPanel, { state: visionState, stage }))
@@ -1484,22 +1151,16 @@ function Conversation({
         ) : null,
       ),
     ),
-    imported
-      ? h('div', {
-        style: {
-          marginTop: 12, padding: '13px 16px', borderRadius: 12,
-          background: '#FBF8F1', border: `1px solid ${T.line}`,
-          fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9,
-        },
-      }, '这是一份导入的纪要：可以生成总结、移动文件夹或导出，但不会再生成新的问答。')
-      : ended
+    ended
       ? h('div', {
         style: {
           marginTop: 12, padding: '13px 16px', borderRadius: 12,
           background: '#FBF8F1', border: `1px solid ${T.line}`,
           fontFamily: T.sans, fontSize: 12.5, color: T.muted,
         },
-      }, '这场访谈已经结束。你可以在「访谈记录」里回看或导出。')
+      }, interview.source === 'import'
+        ? '这是一份导入的访谈记录，只读；可以在「记录」里查看或导出。'
+        : '这场访谈已经结束。你可以在「访谈记录」里回看或导出。')
       : h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 16, marginTop: 8 } },
         simulation && waiting
           ? h('div', null,
@@ -1614,212 +1275,186 @@ function ConfirmDialog({ open, title, body, confirmLabel = '确认', busy, onCan
   )
 }
 
-function Records({ interviews, folders, onOpen, onExport, onEnd, onMove, onCreateFolder, onDeleteFolder }) {
-  const [folderFilter, setFolderFilter] = useState('all')
-  const [respondentFilter, setRespondentFilter] = useState('')
+function Records({ interviews, folders, onOpen, onExport, onEnd, onSummary, onImport, onMove, onCreateFolder, onDeleteFolder }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const [creating, setCreating] = useState(false)
   const [draftName, setDraftName] = useState('')
-  const [folderBusy, setFolderBusy] = useState(false)
 
-  const counts = useMemo(() => {
-    const map = new Map()
-    for (const item of interviews) {
-      const key = item.folder || ''
-      map.set(key, (map.get(key) ?? 0) + 1)
-    }
-    return map
-  }, [interviews])
+  // 当前筛选的文件夹被删除后回到「全部」。
+  useEffect(() => {
+    if (filter === 'all' || filter === 'none') return
+    if (!folders.some((folder) => folder.id === filter)) setFilter('all')
+  }, [folders, filter])
 
-  const respondents = useMemo(() => {
-    const set = new Set()
-    for (const item of interviews) if (item.respondentName) set.add(item.respondentName)
-    return [...set].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
-  }, [interviews])
+  const count = (id) => interviews.filter((item) => id === 'all'
+    ? true
+    : id === 'none'
+      ? !item.folder
+      : item.folder === id).length
+  const visible = interviews.filter((item) => filter === 'all'
+    ? true
+    : filter === 'none'
+      ? !item.folder
+      : item.folder === filter)
 
-  const visible = interviews.filter((item) => {
-    const inFolder = folderFilter === 'all'
-      || (folderFilter === 'none' ? !item.folder : item.folder === folderFilter)
-    if (!inFolder) return false
-    if (respondentFilter && item.respondentName !== respondentFilter) return false
-    return true
-  })
-
-  const submitFolder = async () => {
+  const submitFolder = () => {
     const name = draftName.trim()
-    if (!name || folderBusy) return
-    setFolderBusy(true)
-    try {
-      await onCreateFolder(name)
-      setDraftName('')
-    } finally {
-      setFolderBusy(false)
-    }
+    if (!name) return
+    onCreateFolder(name)
+    setDraftName('')
+    setCreating(false)
   }
 
-  const folderRow = (key, label, count, options = {}) => h('div', {
-    key, className: 'pw-folder-item', style: { display: 'flex', alignItems: 'center', gap: 2 },
-  },
-    h('button', {
-      type: 'button',
-      className: `pw-folder-row${folderFilter === key ? ' is-active' : ''}`,
-      onClick: () => setFolderFilter(key),
-    },
-      h('span', {
-        style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-      }, label),
-      h('span', {
-        style: { fontFamily: T.sans, fontSize: 11, color: folderFilter === key ? '#8C6A3A' : T.faint },
-      }, String(count))),
-    options.onDelete
-      ? h('button', {
-        type: 'button', className: 'pw-folder-del', title: '删除文件夹（里面的纪要会移到未分类）',
-        onClick: options.onDelete,
-      }, '×')
-      : null)
+  const header = h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 6 } },
+    h('div', null,
+      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
+      h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
+    ),
+    h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
+      h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, letterSpacing: '.06em' } }, `共 ${interviews.length} 场`),
+      onImport ? h(Button, { size: 'sm', variant: 'gold', onClick: onImport }, '导入记录') : null,
+    ),
+  )
 
   if (interviews.length === 0) {
-    return h('div', { className: 'pw-fade', style: { textAlign: 'center', padding: '72px 0', color: T.muted } },
-      h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(Seal, { children: '藏', size: 92 })),
-      h('div', { style: { fontFamily: T.serif, fontSize: 17, color: T.inkSoft, marginTop: 22 } }, '还没有访谈记录'),
-      h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint, marginTop: 8 } }, '从「访谈」开始第一场对话，或导入一份已有的纪要。'),
-      h(OrnamentRule, { style: { width: 220, margin: '26px auto 0' } }),
+    return h('div', { className: 'pw-fade' },
+      header,
+      h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
+      h('div', { style: { textAlign: 'center', padding: '56px 0', color: T.muted } },
+        h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(Seal, { children: '藏', size: 92 })),
+        h('div', { style: { fontFamily: T.serif, fontSize: 17, color: T.inkSoft, marginTop: 22 } }, '还没有访谈记录'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint, marginTop: 8 } }, '从「访谈」开始第一场对话，或导入一份外部记录。'),
+        h(OrnamentRule, { style: { width: 220, margin: '26px auto 0' } }),
+      ),
     )
   }
 
-  const rail = h('aside', {
-    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '14px 10px' },
-  },
-    h('div', {
-      style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', padding: '0 10px', marginBottom: 8 },
-    }, 'Folders'),
-    folderRow('all', '全部', interviews.length),
-    folderRow('none', '未分类', counts.get('') ?? 0),
-    folders.map((folder) => folderRow(
-      folder.id,
-      folder.name,
-      counts.get(folder.id) ?? 0,
-      { onDelete: () => onDeleteFolder(folder) },
-    )),
-    h('div', { style: { borderTop: `1px solid ${T.lineSoft}`, margin: '10px 0 8px' } }),
-    h('div', { style: { display: 'flex', gap: 6, padding: '0 4px' } },
-      h('input', {
-        className: 'pw-input', value: draftName, maxLength: 24, placeholder: '新建文件夹',
-        onChange: (event) => setDraftName(event.target.value),
-        onKeyDown: (event) => { if (event.key === 'Enter') submitFolder() },
-        style: {
-          flex: 1, minWidth: 0, fontFamily: T.sans, fontSize: 12, color: T.ink,
-          background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 8, padding: '7px 9px',
-        },
-      }),
-      h('button', {
-        type: 'button',
-        disabled: folderBusy || !draftName.trim(),
-        onClick: submitFolder,
-        title: '新建文件夹',
-        style: {
-          border: `1px solid ${T.line}`, background: '#FFFDF8', borderRadius: 8,
-          cursor: draftName.trim() ? 'pointer' : 'default', color: T.gold,
-          fontFamily: T.sans, fontSize: 13, padding: '0 10px',
-        },
-      }, '＋')),
-  )
-
-  const toolbar = h('div', {
-    style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 },
-  },
-    h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted } }, '受访者'),
-    h('select', {
-      className: 'pw-input', value: respondentFilter,
-      onChange: (event) => setRespondentFilter(event.target.value),
+  const rail = collapsed
+    ? h('button', {
+      type: 'button',
+      title: '展开文件夹',
+      onClick: () => setCollapsed(false),
       style: {
-        width: 190, fontFamily: T.sans, fontSize: 12.5, color: T.ink,
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 9, padding: '6px 9px',
+        width: 34, flex: '0 0 34px', alignSelf: 'flex-start', cursor: 'pointer', writingMode: 'vertical-rl',
+        fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.18em', color: T.muted,
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 10, padding: '12px 0',
+      },
+    }, '文件夹')
+    : h('div', { style: { width: 172, flex: '0 0 172px' } },
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 } },
+        h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.faint, textTransform: 'uppercase' } }, '文件夹'),
+        h('button', {
+          type: 'button', title: '收起', className: 'pw-link',
+          onClick: () => setCollapsed(true),
+          style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 12, color: T.faint, padding: 0 },
+        }, '‹'),
+      ),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+        [['all', '全部'], ['none', '未分类'], ...folders.map((folder) => [folder.id, folder.name])]
+          .map(([id, label]) => h('button', {
+            key: id, type: 'button',
+            onClick: () => setFilter(id),
+            style: {
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+              fontFamily: T.sans, fontSize: 13, textAlign: 'left', cursor: 'pointer',
+              padding: '8px 10px', borderRadius: 9,
+              border: `1px solid ${filter === id ? '#E0CBA6' : 'transparent'}`,
+              background: filter === id ? T.goldSoft : 'transparent',
+              color: filter === id ? '#7A5A2E' : T.inkSoft,
+            },
+          },
+            h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
+            h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, String(count(id))),
+            id !== 'all' && id !== 'none' && onDeleteFolder
+              ? h('span', {
+                title: '删除文件夹（记录退回未分类）',
+                onClick: (event) => { event.stopPropagation(); onDeleteFolder(id) },
+                style: { color: T.faint, padding: '0 2px' },
+              }, '×')
+              : null)),
+      ),
+      creating
+        ? h('div', { style: { display: 'flex', gap: 6, marginTop: 10 } },
+          h('input', {
+            className: 'pw-input', value: draftName, autoFocus: true,
+            onChange: (event) => setDraftName(event.target.value),
+            onKeyDown: (event) => { if (event.key === 'Enter') submitFolder(); if (event.key === 'Escape') setCreating(false) },
+            placeholder: '文件夹名称',
+            style: {
+              width: '100%', fontFamily: T.sans, fontSize: 12.5, padding: '7px 9px',
+              border: `1px solid ${T.line}`, borderRadius: 8, background: '#FFFDF8', color: T.ink,
+            },
+          }),
+          h(Button, { size: 'sm', title: '新建文件夹', onClick: submitFolder }, '✓'))
+        : h('button', {
+          type: 'button', className: 'pw-link',
+          onClick: () => setCreating(true),
+          style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 12.5, color: T.muted, padding: '10px 10px 0', textAlign: 'left' },
+        }, '+ 新建文件夹'))
+
+  const rows = visible.length
+    ? visible.map((item) => h('div', {
+      key: item.id, className: 'pw-row',
+      style: {
+        display: 'flex', alignItems: 'center', gap: 16,
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '18px 20px',
       },
     },
-      h('option', { value: '' }, '全部受访者'),
-      respondents.map((name) => h('option', { key: name, value: name }, name))),
-    h('span', { style: { marginLeft: 'auto', fontFamily: T.sans, fontSize: 11.5, color: T.faint } },
-      `显示 ${visible.length} / ${interviews.length} 场`))
-
-  const folderSelect = (item) => h('select', {
-    value: item.folder ?? '',
-    title: '移动到文件夹',
-    onChange: (event) => onMove(item.id, event.target.value),
-    style: {
-      maxWidth: 118, fontFamily: T.sans, fontSize: 11.5, color: T.muted,
-      background: '#FBF8F1', border: `1px solid ${T.line}`, borderRadius: 999, padding: '5px 8px',
-    },
-  },
-    h('option', { value: '' }, '未分类'),
-    folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name)))
+      h('div', {
+        style: {
+          width: 38, height: 38, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: item.source === 'import' ? '#EFEEE8' : item.mode === 'human' ? '#F1F5FA' : T.goldSoft,
+          color: item.source === 'import' ? '#6F6A5E' : item.mode === 'human' ? '#3D5375' : '#7A5A2E',
+          fontFamily: T.serif, fontSize: 15,
+        },
+      }, item.source === 'import' ? '记' : item.mode === 'human' ? '◌' : '⟡'),
+      h('div', { style: { flex: 1, minWidth: 0 } },
+        h('div', { style: { fontFamily: T.serif, fontSize: 16, fontWeight: 600, color: T.ink, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, item.title),
+        h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted } },
+          `${fmtTime(item.createdAt)} · ${item.source === 'import' ? `${item.segments} 段` : `${item.questions} 次提问 / ${item.answers} 次回答`} · ${item.source === 'import' ? '导入' : `v${item.interviewerVersion}`}`),
+      ),
+      folders.length
+        ? h('select', {
+          value: item.folder || '',
+          title: '移动到文件夹',
+          onChange: (event) => onMove(item.id, event.target.value),
+          style: {
+            fontFamily: T.sans, fontSize: 11.5, color: T.muted, maxWidth: 110,
+            background: T.card, border: `1px solid ${T.line}`, borderRadius: 8, padding: '5px 6px',
+          },
+        },
+          h('option', { value: '' }, '未分类'),
+          folders.map((folder) => h('option', { key: folder.id, value: folder.id }, folder.name)))
+        : null,
+      item.status === 'ended'
+        ? h(Pill, { tone: 'neutral', children: '已结束' })
+        : h('button', {
+          type: 'button',
+          className: 'pw-end-chip',
+          title: '结束这场访谈',
+          onClick: () => onEnd(item),
+        },
+          h('span', { className: 'pw-end-chip-idle' }, '进行中'),
+          h('span', { className: 'pw-end-chip-hover' }, '结束'),
+        ),
+      h(Button, { size: 'sm', onClick: () => onExport(item.id) }, '导出'),
+      h(Button, {
+        size: 'sm',
+        disabled: item.status !== 'ended',
+        title: item.status === 'ended' ? '查看访谈纪要' : '访谈结束后可以生成总结',
+        onClick: () => onSummary?.(item.id),
+      }, '总结'),
+      h(Button, { size: 'sm', variant: 'gold', onClick: () => onOpen(item.id) }, '打开 ↗'),
+    ))
+    : h('div', { style: { textAlign: 'center', padding: '48px 0', fontFamily: T.sans, fontSize: 13, color: T.faint } }, '这个文件夹里还没有记录。')
 
   return h('div', { className: 'pw-fade' },
-    h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 6 } },
-      h('div', null,
-        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
-      ),
-      h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, letterSpacing: '.06em' } }, `共 ${interviews.length} 场`),
-    ),
+    header,
     h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
-    h('div', { className: 'pw-records-grid' },
+    h('div', { style: { display: 'flex', gap: 22, alignItems: 'flex-start' } },
       rail,
-      h('div', { style: { minWidth: 0 } },
-        toolbar,
-        visible.length === 0
-          ? h('div', {
-            style: {
-              border: `1px dashed ${T.line}`, borderRadius: 14, padding: '44px 20px',
-              textAlign: 'center', fontFamily: T.sans, fontSize: 12.5, color: T.faint, lineHeight: 1.9,
-            },
-          }, '这个范围里还没有记录。换个文件夹或受访者看看。')
-          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
-            visible.map((item) => h('div', {
-              key: item.id, className: 'pw-row',
-              style: {
-                display: 'flex', alignItems: 'center', gap: 14,
-                background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '16px 18px',
-              },
-            },
-              h('div', {
-                style: {
-                  width: 38, height: 38, flex: '0 0 auto', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: item.source === 'import' ? '#F3EFE4' : item.mode === 'human' ? '#F1F5FA' : T.goldSoft,
-                  color: item.source === 'import' ? '#8C6A3A' : item.mode === 'human' ? '#3D5375' : '#7A5A2E',
-                  fontFamily: T.serif, fontSize: 15,
-                },
-              }, item.source === 'import' ? '导' : item.mode === 'human' ? '◌' : '⟡'),
-              h('div', { style: { flex: 1, minWidth: 0 } },
-                h('div', {
-                  style: {
-                    fontFamily: T.serif, fontSize: 16, fontWeight: 600, color: T.ink, marginBottom: 5,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  },
-                }, item.title),
-                h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, lineHeight: 1.8 } },
-                  [
-                    fmtTime(item.createdAt),
-                    `${item.questions} 问 / ${item.answers} 答`,
-                    `v${item.interviewerVersion}`,
-                    item.respondentName || '',
-                    item.hasSummary ? '已总结' : '',
-                  ].filter(Boolean).join(' · '))),
-              folderSelect(item),
-              item.status === 'ended'
-                ? h(Pill, { tone: 'neutral', children: '已结束' })
-                : h('button', {
-                  type: 'button',
-                  className: 'pw-end-chip',
-                  title: '结束这场访谈',
-                  onClick: () => onEnd(item),
-                },
-                  h('span', { className: 'pw-end-chip-idle' }, '进行中'),
-                  h('span', { className: 'pw-end-chip-hover' }, '结束'),
-                ),
-              h(Button, { size: 'sm', onClick: () => onExport(item.id) }, '导出'),
-              h(Button, { size: 'sm', variant: 'gold', onClick: () => onOpen(item.id) }, '打开 ↗'),
-            ))),
-      ),
-    ),
+      h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 } }, rows)),
   )
 }
 
@@ -1887,6 +1522,155 @@ function Settings({ config }) {
 }
 
 /* ------------------------------------------------------------------ *
+ * 说明页：定位与访谈方法（静态，不依赖服务端）
+ * ------------------------------------------------------------------ */
+
+/** 一段双向流向：上行走线朝 dir，下行反向。 */
+function BridgeLane({ items }) {
+  return h('div', { className: 'pw-lane', 'aria-hidden': true },
+    items.map((item, index) => h(React.Fragment, { key: index },
+      h('div', { className: 'pw-lane-label' }, item.label),
+      h('div', { className: `pw-lane-track is-${item.dir}` }),
+    )),
+  )
+}
+
+function About() {
+  const eyebrow = (text) => h('div', { className: 'pw-about-eyebrow' }, text)
+
+  const role = (name, line) => h('div', { className: 'pw-role' },
+    h('div', { className: 'pw-role-name' }, name),
+    h('div', { className: 'pw-role-line' }, line),
+  )
+
+  const method = (name, line) => h('div', { className: 'pw-method' },
+    h('h4', null, name),
+    h('p', null, line),
+  )
+
+  const rule = (index, title, line) => h('div', { className: 'pw-rule' },
+    h('div', { className: 'pw-rule-num' }, index),
+    h('div', { className: 'pw-rule-title' }, title),
+    h('div', { className: 'pw-rule-line' }, line),
+  )
+
+  return h('div', { className: 'pw-about pw-fade' },
+    h('div', null,
+      eyebrow('About / 说明'),
+      h('h2', {
+        style: {
+          fontFamily: T.serif, fontSize: 31, fontWeight: 600, color: T.ink,
+          letterSpacing: '.02em', margin: '0 0 14px',
+        },
+      }, 'parable，家族寓言'),
+      h('p', {
+        style: { fontFamily: T.sans, fontSize: 14.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 760 },
+      }, '连接家族成员与律师：不只保存规则的结论，更保留它的制定依据 —— 让规则在新的家族情境下仍能被理解、讨论和完善。'),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
+      h('div', { className: 'pw-bridge' },
+        h('div', { className: 'pw-side' },
+          h('div', { className: 'pw-side-tag' }, '家族'),
+          role('创始人', '在讲述中重新审视自己的意愿'),
+          role('家族后代', '受规则约束，也保留商议的空间'),
+        ),
+        h(BridgeLane, {
+          items: [
+            { label: '经历 · 期待', dir: 'right' },
+            { label: '追问 · 澄清', dir: 'left' },
+          ],
+        }),
+        h('div', { className: 'pw-bridge-bar' }, h('span', null, 'PARABLE')),
+        h(BridgeLane, {
+          items: [
+            { label: '记录 · 未决', dir: 'right' },
+            { label: '框架 · 草案', dir: 'left' },
+          ],
+        }),
+        h('div', { className: 'pw-side' },
+          h('div', { className: 'pw-side-tag' }, '专业方'),
+          role('律师事务所', '输入框架与草案，取回记录、证据与未决'),
+        ),
+      ),
+      h('div', { className: 'pw-about-note' },
+        '个人表达 ≠ 家族共识；法律判断与定稿由律师与有权主体负责。'),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
+      eyebrow('Charter / 活的宪章'),
+      h('h3', {
+        style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
+      }, '宪章不只是一组条款'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: '0 0 14px', maxWidth: 780 } },
+        '一份还能继续生长的宪章，除了写下「怎么做」，还要留下「为什么这样做」：这些安排从哪些经历里长出来、当时在哪些代价之间做了取舍、哪些地方其实还没有想清楚。'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 780 } },
+        '这样下一代遇到新情况时，能理解规则而不是照抄；要改的时候，也知道改的是什么、为什么改。'),
+      h('div', { className: 'pw-rules' },
+        rule('01 / BASIS', '每条规则有来由', '能回到具体的事与当时的判断，而不是只剩一句结论。'),
+        rule('02 / OPEN', '未决就标未决', '还没想清楚的地方如实保留，不替家族提前拍板。'),
+        rule('03 / REVISE', '允许被修订', '把条件、代价与依据一起留下，下一代才知道从哪里改起。'),
+      ),
+      h('div', { className: 'pw-about-note' },
+        'parable 提供的是理解、依据与未决；条款起草、法律判断与定稿仍由律师和有权主体完成。'),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
+      eyebrow('Method / 访谈方法'),
+      h('h3', {
+        style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
+      }, '围绕核心愿景，动态决定下一问'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0 } },
+        '不是按清单逐项打勾，而是在对话中不断识别「还缺哪一项关键理解」。'),
+      h('div', { className: 'pw-method-card' },
+        h('div', { className: 'pw-core' },
+          h('strong', null, '发现核心愿景'),
+          h('span', null, '首次回答后，形成可修订的主要关切'),
+        ),
+        h('div', { className: 'pw-stroke' }),
+        h('div', { className: 'pw-sense' },
+          h('strong', null, '每轮愿景察觉'),
+          h('p', null, '理解回答 → 关联愿景 → 识别理解缺口 → 决定下一问'),
+        ),
+        h('div', { className: 'pw-branch' },
+          method('经历与认识', '为什么在意？判断如何形成？'),
+          method('张力挑战', '何时成立？有哪些重要取舍？'),
+          method('规则探索', h('span', null, '什么样的规则能保留创始人的意思？', h('br'), '自由度与约束度的平衡')),
+        ),
+        h('div', { className: 'pw-loop' },
+          h('span', null, '↶'),
+          h('span', null, '方法可相互切换；新的认识回到下一轮愿景察觉'),
+        ),
+        h('div', { className: 'pw-memory' },
+          '持续保留：愿景理解 / 回答证据 / 未决问题 / 阶段性规则设想'),
+      ),
+      h('div', { className: 'pw-rules' },
+        rule('01 / ORIENT', '始终围绕重要关切', '不因一个好追问的细节，偏离他真正想留下的东西。'),
+        rule('02 / ADAPT', '允许纠正与拒绝', '理解可以修正；坚持、犹豫与暂时未决也是有效结果。'),
+        rule('03 / CLOSE', '规则不是必经终点', '可小结、转向、暂停；合适时才探索粗略规则。'),
+      ),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
+      eyebrow('Status / 功能开发中'),
+      h('div', { style: { marginBottom: 14 } },
+        h('div', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.ink, marginBottom: 5 } }, '家族内部上下文'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, lineHeight: 1.95 } },
+          '把同一个人的多轮访谈接续起来，也把不同家族成员的理解放在一起对照：哪些判断一致、哪些有分歧、分歧来自处境还是立场。')),
+      h('div', null,
+        h('div', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.ink, marginBottom: 5 } }, '专业管理经验'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, lineHeight: 1.95 } },
+          '参考家族传承的经典案例库，熟知传承误区和制度陷阱，作为访谈中的对照与追问依据。')),
+    ),
+
+    h('div', { className: 'pw-about-foot' },
+      `依据采访者 v2.6.10 的人设、Skills 与愿景状态契约整理；工作台 v${CLIENT_VERSION}。`,
+      h('br'),
+      '模拟访谈是研发测试手段，模拟回答由模型生成，不代表真实家族访谈结果。'),
+  )
+}
+
+/* ------------------------------------------------------------------ *
  * 页面外壳
  * ------------------------------------------------------------------ */
 
@@ -1894,6 +1678,7 @@ const TABS = [
   { id: 'interview', label: '访谈', index: '01' },
   { id: 'records', label: '记录', index: '02' },
   { id: 'settings', label: '设置', index: '03' },
+  { id: 'about', label: '说明' },
 ]
 
 /**
@@ -1973,7 +1758,15 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
           },
         }, 'P'),
         h('div', null,
-          h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.22em' } }, 'PARABLE'),
+          h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
+            h('span', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.14em' } }, 'parable'),
+            h('span', {
+              style: {
+                fontFamily: T.serif, fontSize: 13.5, fontWeight: 600,
+                color: walled ? '#2F3947' : T.inkSoft, letterSpacing: '.16em',
+              },
+            }, '家族寓言'),
+          ),
           h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#3D4756' : T.muted, letterSpacing: '.2em', marginTop: 3 } }, '一生的故事 · 世代的智慧'),
         ),
       ),
@@ -2000,7 +1793,9 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
         },
       },
         tab === item.id ? h('span', { className: 'pw-nav-dot' }) : null,
-        h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : (walled ? '#5A6572' : T.faint), letterSpacing: '.1em' } }, item.index),
+        item.index
+          ? h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : (walled ? '#5A6572' : T.faint), letterSpacing: '.1em' } }, item.index)
+          : null,
         item.label,
       )),
     ),
@@ -2009,11 +1804,369 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
       style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '34px 44px 14px', display: 'flex', flexDirection: 'column' },
     }, children),
     h('div', { className: 'pw-colophon' },
-      h('span', null, 'Parable'),
+      h('span', null, 'parable 家族寓言'),
       h('span', { style: { color: '#C9B993' } }, '·'),
       h('span', null, '一生的故事，世代的智慧'),
       h('span', { style: { color: '#C9B993' } }, '·'),
       h('span', null, `v${version}`),
+    ),
+  )
+}
+
+/* ------------------------------------------------------------------ *
+ * 总结页
+ * ------------------------------------------------------------------ */
+
+const SUMMARY_TABS = [
+  { id: 'record', label: '访谈纪要', hint: '按访谈内容自主整理，可以独立阅读' },
+  { id: 'interviewer', label: '采访者总结', hint: '按访谈框架复盘提问与理解' },
+]
+
+/** 极简 Markdown：标题、列表、表格、粗体、段落。 */
+function renderSummaryText(text) {
+  const inline = (value) => String(value).split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, index) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? h('strong', { key: index, style: { fontWeight: 600, color: T.ink } }, part.slice(2, -2))
+      : part)
+
+  const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
+
+  const nodes = []
+  let items = []
+  const flush = () => {
+    if (!items.length) return
+    nodes.push(h('ul', {
+      key: `ul-${nodes.length}`,
+      style: { margin: '2px 0 14px', paddingLeft: 22, fontFamily: T.sans, fontSize: 14.5, lineHeight: 2, color: T.inkSoft },
+    }, items.map((item, index) => h('li', { key: index, style: { marginBottom: 5 } }, inline(item)))))
+    items = []
+  }
+
+  const lines = String(text ?? '').split('\n')
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].replace(/\s+$/, '')
+    if (!line.trim()) { flush(); continue }
+
+    // 表格：表头行 + |---|---| 分隔行，后面连续的行都是表格行。
+    if (/^\|/.test(line.trim())) {
+      const next = (lines[index + 1] ?? '').trim()
+      if (/^\|?[\s:|-]+\|?$/.test(next) && next.includes('-')) {
+        flush()
+        const header = splitRow(line)
+        index += 2
+        const rows = []
+        while (index < lines.length && /^\|/.test(lines[index].trim())) {
+          rows.push(splitRow(lines[index]))
+          index += 1
+        }
+        index -= 1
+        nodes.push(h('div', {
+          key: `table-${index}`,
+          style: { overflowX: 'auto', margin: '4px 0 18px' },
+        },
+          h('table', {
+            style: { width: '100%', borderCollapse: 'collapse', fontFamily: T.sans, fontSize: 13, lineHeight: 1.7, color: T.inkSoft },
+          },
+            h('thead', null, h('tr', null, header.map((cell, cellIndex) => h('th', {
+              key: cellIndex,
+              style: {
+                textAlign: 'left', padding: '8px 10px', borderBottom: `1px solid ${T.line}`,
+                color: T.muted, fontWeight: 600, whiteSpace: 'nowrap',
+              },
+            }, inline(cell))))),
+            h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: rowIndex },
+              row.map((cell, cellIndex) => h('td', {
+                key: cellIndex,
+                style: { padding: '9px 10px', borderBottom: `1px solid ${T.lineSoft}`, verticalAlign: 'top' },
+              }, inline(cell))))))))
+        )
+        continue
+      }
+    }
+
+    const heading = /^(#{1,4})\s+(.*)$/.exec(line)
+    if (heading) {
+      flush()
+      const level = heading[1].length
+      nodes.push(h('div', {
+        key: `h-${index}`,
+        style: {
+          fontFamily: T.serif, fontWeight: 600, color: T.ink, letterSpacing: '.02em',
+          fontSize: level <= 1 ? 20 : level === 2 ? 17 : 15,
+          margin: index === 0 ? '0 0 10px' : '24px 0 8px',
+        },
+      }, heading[2]))
+      continue
+    }
+
+    const item = /^[-*]\s+(.*)$/.exec(line)
+    if (item) { items.push(item[1]); continue }
+    flush()
+    nodes.push(h('p', {
+      key: `p-${index}`,
+      style: { margin: '0 0 13px', fontFamily: T.sans, fontSize: 14.5, lineHeight: 2.05, color: T.inkSoft },
+    }, inline(line)))
+  }
+  flush()
+  return nodes
+}
+
+function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }) {
+  const active = SUMMARY_TABS.find((item) => item.id === tab) ?? SUMMARY_TABS[0]
+  const tabs = interview.source === 'import' ? SUMMARY_TABS.filter((item) => item.id === 'record') : SUMMARY_TABS
+  const summary = interview.summaries?.[active.id]
+  const ended = interview.status === 'ended'
+  const status = !summary ? null : summary.status ?? (summary.text ? 'done' : null)
+  const runningStale = status === 'running' && summary?.at && Date.now() - Date.parse(summary.at) > 10 * 60 * 1000
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+
+  useEffect(() => { setEditing(false) }, [active.id, summary?.at])
+
+  const meta = [
+    interview.snapshot?.respondent?.name,
+    fmtTime(interview.createdAt),
+    `${interview.messages.filter((m) => m.actor === 'interviewer').length} 轮`,
+    `v${interview.snapshot?.interviewer?.version ?? ''}`,
+  ].filter(Boolean).join(' · ')
+
+  const card = (children) => h('div', {
+    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '26px 30px' },
+  }, children)
+
+  const body = !ended
+    ? h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2 } },
+      '访谈结束后才能生成总结。可以先回到访谈，把它谈完。')
+    : status === 'running' && !runningStale
+      ? h('div', null,
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 } },
+          h('span', { className: 'pw-dot', style: { width: 7, height: 7, borderRadius: 999, background: T.gold, display: 'inline-block' } }),
+          h('span', { style: { fontFamily: T.sans, fontSize: 14, color: T.inkSoft } }, `正在生成${active.label}…`)),
+        h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 2 } },
+          '可以离开这个页面，生成会在后台继续；回来时会自动显示结果。'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginTop: 10 } },
+          `开始于 ${fmtTime(summary.at)}`))
+      : status === 'failed'
+        ? h('div', null,
+          h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: '#8A3B29', lineHeight: 2, marginBottom: 6 } },
+            `上一次生成没有完成：${summary.error || '未知原因'}`),
+          h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 2, marginBottom: 18 } },
+            '可以重新生成。'),
+          h(Button, { variant: 'primary', disabled: busy, onClick: () => onGenerate(active.id) }, '重新生成'))
+        : !summary?.text
+          ? h('div', null,
+            h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 2, marginBottom: 8 } }, active.hint),
+            runningStale
+              ? h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 2, marginBottom: 18 } },
+                '上一次生成似乎中断了，可以重新生成。')
+              : null,
+            h(Button, { variant: 'primary', disabled: busy, onClick: () => onGenerate(active.id) },
+              busy ? '正在整理…' : `生成${active.label}`))
+          : editing
+            ? h('div', null,
+          h('textarea', {
+            className: 'pw-input pw-textarea', value: draft, rows: 18,
+            onChange: (event) => setDraft(event.target.value),
+            style: {
+              width: '100%', fontFamily: T.sans, fontSize: 14, lineHeight: 1.95, color: T.inkSoft,
+              background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 10, padding: '14px 16px', resize: 'vertical',
+            },
+          }),
+          h('div', { style: { display: 'flex', gap: 10, marginTop: 14 } },
+            h(Button, { variant: 'primary', disabled: busy, onClick: async () => { if (await onSave(active.id, draft) !== false) setEditing(false) } }, '保存'),
+            h(Button, { disabled: busy, onClick: () => setEditing(false) }, '取消')))
+        : h('div', null,
+          renderSummaryText(summary.text),
+          h('div', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+              marginTop: 26, paddingTop: 16, borderTop: `1px solid ${T.lineSoft}`,
+            },
+          },
+            h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint, marginRight: 'auto' } },
+              `生成于 ${fmtTime(summary.at)}${summary.editedAt ? ` · 编辑于 ${fmtTime(summary.editedAt)}` : ''}`),
+            h(Button, { size: 'sm', disabled: busy, onClick: () => { setDraft(summary.text); setEditing(true) } }, '编辑'),
+            h(Button, { size: 'sm', disabled: busy, onClick: () => onGenerate(active.id) }, '重新生成'),
+            h(Button, {
+              size: 'sm',
+              onClick: () => window.open(`/parable-api/interviews/${interview.id}/export?format=md&summary=${active.id}`, '_blank'),
+            }, '导出'),
+          ))
+
+  return h('div', { className: 'pw-fade', style: { width: '100%', maxWidth: 880, margin: '0 auto', padding: '4px 0 28px' } },
+    h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, marginBottom: 20 } },
+      h('div', { style: { minWidth: 0 } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 } },
+          h(Pill, { tone: 'gold', children: '总结' }),
+          h(Pill, { tone: ended ? 'neutral' : 'green', children: ended ? '已结束' : '进行中' }),
+        ),
+        h('h2', { style: { fontFamily: T.serif, fontSize: 25, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, interview.title),
+        h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginTop: 9 } }, meta),
+      ),
+      h(Button, { size: 'sm', onClick: onBack }, '← 返回'),
+    ),
+    h('div', { style: { display: 'flex', gap: 8, marginBottom: 18 } },
+      tabs.map((item) => h('button', {
+        key: item.id,
+        type: 'button',
+        onClick: () => onTab(item.id),
+        style: {
+          fontFamily: T.sans, fontSize: 13, padding: '8px 16px', borderRadius: 999, cursor: 'pointer',
+          border: `1px solid ${item.id === active.id ? '#D8BE93' : T.line}`,
+          background: item.id === active.id ? T.goldSoft : T.card,
+          color: item.id === active.id ? '#7A5A2E' : T.muted,
+          fontWeight: item.id === active.id ? 600 : 400,
+        },
+      }, item.label))),
+    card(body),
+  )
+}
+
+/* ------------------------------------------------------------------ *
+ * 导入外部记录
+ * ------------------------------------------------------------------ */
+
+function ImportDialog({ folders, onClose, onDone }) {
+  const [preview, setPreview] = useState(null)
+  const [fileName, setFileName] = useState('')
+  const [title, setTitle] = useState('')
+  const [respondentName, setRespondentName] = useState('')
+  const [folder, setFolder] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const fileRef = useRef(null)
+
+  const pick = async (file) => {
+    if (!file) return
+    setFileName(file.name)
+    setPreview(null)
+    setError('')
+    setBusy(true)
+    try {
+      const buffer = await file.arrayBuffer()
+      const response = await fetch(`/parable-api/import/preview?filename=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        body: buffer,
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || `解析失败（HTTP ${response.status}）`)
+      setPreview(data)
+      setTitle(data.title || '')
+    } catch (err) {
+      setError(String(err?.message || err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submit = async () => {
+    if (!preview?.token) return
+    setBusy(true)
+    setError('')
+    try {
+      const data = await api('/interviews/import', {
+        method: 'POST',
+        body: JSON.stringify({
+          token: preview.token,
+          title,
+          respondentName,
+          folder,
+          originalName: fileName,
+        }),
+      })
+      onDone(data)
+    } catch (err) {
+      setError(String(err?.message || err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const field = (label, node) => h('div', { style: { marginBottom: 14 } },
+    h('div', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.muted, marginBottom: 6 } }, label),
+    node)
+
+  const input = (props) => h('input', {
+    className: 'pw-input',
+    ...props,
+    style: {
+      width: '100%', fontFamily: T.sans, fontSize: 13.5, color: T.ink,
+      background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 9, padding: '9px 11px',
+      ...(props?.style ?? {}),
+    },
+  })
+
+  return h('div', { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
+    h('div', {
+      style: {
+        width: 640, maxWidth: '92vw', maxHeight: '86vh', overflow: 'auto',
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '26px 28px',
+        boxShadow: '0 24px 60px rgba(30,30,30,.16)',
+      },
+    },
+      h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 } },
+        h('h3', { style: { fontFamily: T.serif, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, '导入访谈记录'),
+        h('button', {
+          type: 'button', className: 'pw-link', onClick: onClose,
+          style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 20, color: T.faint, lineHeight: 1 },
+        }, '×')),
+      h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, marginBottom: 18 } },
+        '支持 .docx / .txt / .md。会尽量识别「采访者：」「受访者：」这类说话人标记；认不出时整篇作为一份原始记录。'),
+
+      field('选择文件', h('div', { style: { display: 'flex', gap: 10, alignItems: 'center' } },
+        h('button', {
+          type: 'button', className: 'pw-btn', disabled: busy,
+          onClick: () => fileRef.current?.click(),
+          style: {
+            fontFamily: T.sans, fontSize: 13, padding: '9px 14px', borderRadius: 9, cursor: 'pointer',
+            border: `1px solid ${T.line}`, background: '#FFFDF8', color: T.inkSoft,
+          },
+        }, preview ? '重新选择' : '选择文件'),
+        h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+          fileName || '未选择'),
+        h('input', {
+          ref: fileRef, type: 'file', accept: '.docx,.txt,.md,text/plain',
+          style: { display: 'none' },
+          onChange: (event) => { const file = event.target.files?.[0]; event.target.value = ''; pick(file) },
+        }))),
+
+      busy ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, padding: '10px 0' } }, '正在解析…') : null,
+      error ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: '#8A3B29', background: '#FBEEEA', border: '1px solid #E2BBAF', borderRadius: 9, padding: '9px 11px', marginBottom: 14 } }, error) : null,
+
+      preview ? h('div', null,
+        h('div', {
+          style: {
+            background: '#FBF8F1', border: `1px solid ${T.line}`, borderRadius: 11, padding: '13px 15px',
+            fontFamily: T.sans, fontSize: 12.5, color: T.inkSoft, lineHeight: 1.9, marginBottom: 16,
+          },
+        },
+          h('div', null, `识别结果：${preview.format === 'docx' ? 'Word' : '文本'} · ${preview.turns} 段 · ${preview.chars} 字`),
+          preview.speakers?.length
+            ? h('div', null, `说话人：${preview.speakers.map((s) => `${s.label}${s.role === 'interviewer' ? '（采访者）' : s.role === 'respondent' ? '（受访者）' : '（未识别）'}`).join('、')}`)
+            : h('div', null, '没有识别出说话人，将作为一份原始记录导入。'),
+          preview.sample?.length
+            ? h('div', { style: { marginTop: 8, paddingTop: 8, borderTop: `1px solid ${T.line}`, color: T.muted, whiteSpace: 'pre-wrap', maxHeight: 130, overflow: 'auto' } },
+              preview.sample.map((m, i) => `${m.actor === 'interviewer' ? '采访者' : m.actor === 'respondent' ? '受访者' : '原始记录'}：${m.content.slice(0, 90)}${m.content.length > 90 ? '…' : ''}`).join('\n'))
+            : null),
+
+        field('标题', input({ value: title, onChange: (event) => setTitle(event.target.value), maxLength: 120 })),
+        field('受访者（可选）', input({ value: respondentName, onChange: (event) => setRespondentName(event.target.value), maxLength: 40, placeholder: '例如：父亲' })),
+        folders.length
+          ? field('文件夹', h('select', {
+            className: 'pw-input', value: folder, onChange: (event) => setFolder(event.target.value),
+            style: {
+              width: '100%', fontFamily: T.sans, fontSize: 13.5, color: T.ink,
+              background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 9, padding: '9px 11px',
+            },
+          },
+            h('option', { value: '' }, '未分类'),
+            folders.map((item) => h('option', { key: item.id, value: item.id }, item.name))))
+          : null,
+      ) : null,
+
+      h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 } },
+        h(Button, { disabled: busy, onClick: onClose }, '取消'),
+        h(Button, { variant: 'primary', disabled: busy || !preview?.token, onClick: submit }, busy ? '处理中…' : '导入')),
     ),
   )
 }
@@ -2026,32 +2179,24 @@ function WorkbenchPage() {
   ensureStyle()
   const [tab, setTab] = useState('interview')
   const [status, setStatus] = useState('checking')
-  const [version, setVersion] = useState(CLIENT_VERSION)
+  const [version, setVersion] = useState('0.0.2')
   const [config, setConfig] = useState(null)
   const [interviews, setInterviews] = useState([])
   const [folders, setFolders] = useState([])
   const [current, setCurrent] = useState(null)
+  const [summaryView, setSummaryView] = useState(null)
+  const [importOpen, setImportOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [running, setRunning] = useState(false)
-  const [summarizing, setSummarizing] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
   const stopRef = useRef(false)
   const epochRef = useRef(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pendingEnd, setPendingEnd] = useState(null)
+  const [summaryBusy, setSummaryBusy] = useState(false)
 
   const currentRef = useRef(null)
   useEffect(() => { currentRef.current = current }, [current])
-  const warnedVersionRef = useRef('')
-
-  // 服务端（进程内加载）与界面（每次刷新从磁盘读）版本不一致时，只能靠重启 DSH 对齐。
-  const warnVersionMismatch = (serverVersion) => {
-    if (!serverVersion || serverVersion === CLIENT_VERSION) return
-    if (warnedVersionRef.current === serverVersion) return
-    warnedVersionRef.current = serverVersion
-    setError(`服务端还在 v${serverVersion}，界面已经是 v${CLIENT_VERSION}：请完全退出 DSH 再打开一次。`)
-  }
 
   const refresh = useCallback(async () => {
     try {
@@ -2062,7 +2207,9 @@ function WorkbenchPage() {
       setFolders(data.folders ?? [])
       setVersion(data.version ?? version)
       setStatus('ok')
-      warnVersionMismatch(data.version)
+      if (data.version && data.version !== CLIENT_VERSION) {
+        setNotice(`服务端仍在 v${data.version}，页面是 v${CLIENT_VERSION}；重启 DSH 后新接口才会生效。`)
+      }
       // 记录被删除或清理后，浏览器里可能还留着上一场的状态。
       if (currentRef.current && !list.some((item) => item.id === currentRef.current.id)) {
         setCurrent(null)
@@ -2081,6 +2228,25 @@ function WorkbenchPage() {
     const timer = setTimeout(() => setNotice(''), 5000)
     return () => clearTimeout(timer)
   }, [notice])
+
+  // 总结在后台生成时，回到页面会自动轮询，直到状态变成完成或失败。
+  useEffect(() => {
+    if (!summaryView) return undefined
+    const summaries = summaryView.interview.summaries ?? {}
+    const running = Object.values(summaries).some((item) => item?.status === 'running')
+    if (!running) return undefined
+    const id = summaryView.interview.id
+    const timer = setInterval(async () => {
+      try {
+        const interview = await api(`/interviews/${id}`)
+        setSummaryView((view) => (view && view.interview.id === id ? { ...view, interview } : view))
+        await refresh()
+      } catch {
+        // 网络抖动时等下一轮；超过 TTL 会显示为中断。
+      }
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [summaryView, refresh])
 
   // 同步锁：同一 tick 内的重复点击不会各自发起请求（setBusy 是异步的，拦不住连点）。
   const inFlightRef = useRef(false)
@@ -2170,12 +2336,72 @@ function WorkbenchPage() {
     await refresh()
   })
 
-  const openRecord = (id) => guard(async () => {
+  // 打开记录/总结页只读，不能被生成任务或单飞锁挡住。
+  const loadInterview = async (id) => {
+    setError(''); setNotice('')
+    try {
+      return await api(`/interviews/${id}`)
+    } catch (err) {
+      setError(String(err?.message || err))
+      return null
+    }
+  }
+
+  const openRecord = async (id) => {
     epochRef.current += 1
-    const interview = await api(`/interviews/${id}`)
+    const interview = await loadInterview(id)
+    if (!interview) return
     setCurrent(interview)
+    setSummaryView(null)
     setTab('interview')
-  })
+  }
+
+  const openSummary = async (id) => {
+    const interview = await loadInterview(id)
+    if (!interview) return
+    setSummaryView({ interview, tab: 'record' })
+  }
+
+  const closeSummary = () => setSummaryView(null)
+
+  const generateSummary = async (type) => {
+    if (!summaryView || summaryBusy) return
+    setError(''); setNotice('')
+    setSummaryBusy(true)
+    try {
+      const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
+        method: 'POST',
+        body: JSON.stringify({ type }),
+      })
+      setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
+      setNotice('总结已生成。')
+      await refresh()
+    } catch (err) {
+      setError(String(err?.message || err))
+    } finally {
+      setSummaryBusy(false)
+    }
+  }
+
+  const saveSummary = async (type, text) => {
+    if (!summaryView || summaryBusy) return
+    setError(''); setNotice('')
+    setSummaryBusy(true)
+    try {
+      const data = await api(`/interviews/${summaryView.interview.id}/summary`, {
+        method: 'PUT',
+        body: JSON.stringify({ type, text }),
+      })
+      setSummaryView((view) => (view ? { ...view, interview: { ...view.interview, summaries: data.summaries ?? {} } } : view))
+      setNotice('总结已保存。')
+      return true
+    } catch (err) {
+      setError(String(err?.message || err))
+      return false
+    } finally {
+      setSummaryBusy(false)
+    }
+  }
 
   const confirmEnd = () => guard(async () => {
     if (!pendingEnd) return
@@ -2201,61 +2427,65 @@ function WorkbenchPage() {
     setNotice('配置已保存，新访谈将使用这份配置。')
   })
 
-  const createFolder = (name) => guard(async () => {
-    const result = await api('/folders', { method: 'POST', body: JSON.stringify({ name }) })
-    setFolders(result.folders ?? [])
-    setNotice(`文件夹「${result.folder?.name ?? name}」已创建。`)
-  })
-
-  const removeFolder = (folder) => guard(async () => {
-    const result = await api(`/folders/${folder.id}`, { method: 'DELETE' })
-    setFolders(result.folders ?? [])
-    if (current?.folder === folder.id) setCurrent({ ...current, folder: '' })
-    await refresh()
-    setNotice(`文件夹「${folder.name}」已删除，里面的纪要已移到未分类。`)
-  })
-
-  const moveRecord = (id, folderId) => guard(async () => {
-    const updated = await api(`/interviews/${id}/meta`, {
-      method: 'POST',
-      body: JSON.stringify({ folder: folderId }),
-    })
-    if (current?.id === id) setCurrent(updated)
-    await refresh()
-  })
-
-  // 总结可能跑一两分钟：单独一个 busy，避免整页的「正在生成」提示串味。
-  const generateSummary = async (mode) => {
-    if (!current || summarizing) return
-    setError('')
-    setNotice('')
-    const target = current.id
-    setSummarizing(true)
+  const createFolder = async (name) => {
+    setError(''); setNotice('')
     try {
-      const updated = await api(`/interviews/${target}/summary`, {
-        method: 'POST',
-        body: JSON.stringify({ mode }),
-      })
-      if (currentRef.current?.id === target) setCurrent(updated)
-      await refresh()
-      setNotice('纪要总结已生成。')
+      const data = await api('/folders', { method: 'POST', body: JSON.stringify({ name }) })
+      setFolders(data.folders ?? [])
+      setNotice(`已新建文件夹「${data.folder?.name ?? name}」。`)
     } catch (err) {
-      setError(String(err.message || err))
-    } finally {
-      setSummarizing(false)
+      setError(err?.status === 404
+        ? '服务端还没有加载文件夹接口，请重启 DSH（不是刷新页面）后再试。'
+        : String(err?.message || err))
     }
   }
 
-  const imported = (interview) => {
+  const deleteFolder = async (id) => {
+    const target = folders.find((folder) => folder.id === id)
+    if (!target) return
+    if (!window.confirm(`删除文件夹「${target.name}」？里面的记录会退回「未分类」，记录本身不会删除。`)) return
+    setError(''); setNotice('')
+    try {
+      const data = await api(`/folders/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      setFolders(data.folders ?? [])
+      await refresh()
+      setNotice(`已删除文件夹「${target.name}」。`)
+    } catch (err) {
+      setError(String(err?.message || err))
+    }
+  }
+
+  const moveRecord = async (id, folder) => {
+    setError(''); setNotice('')
+    try {
+      await api(`/interviews/${encodeURIComponent(id)}/folder`, { method: 'PUT', body: JSON.stringify({ folder }) })
+      await refresh()
+    } catch (err) {
+      setError(String(err?.message || err))
+    }
+  }
+
+  const importDone = async (interview) => {
     setImportOpen(false)
-    setCurrent(interview)
-    setTab('interview')
-    setNotice(`「${interview.title}」已导入，共 ${interview.messages.length} 条发言。`)
-    refresh()
+    setNotice(`已导入「${interview.title}」。`)
+    await refresh()
+    await openRecord(interview.id)
   }
 
   let body
-  if (tab === 'settings') {
+  if (summaryView) {
+    body = h(SummaryView, {
+      interview: summaryView.interview,
+      tab: summaryView.tab,
+      busy: summaryBusy,
+      onTab: (next) => setSummaryView((view) => (view ? { ...view, tab: next } : view)),
+      onBack: closeSummary,
+      onGenerate: generateSummary,
+      onSave: saveSummary,
+    })
+  } else if (tab === 'about') {
+    body = h(About)
+  } else if (tab === 'settings') {
     body = config
       ? h(Settings, { config, onSave: saveConfig, busy, saved: Boolean(notice) })
       : h('div', { style: { color: T.muted, fontFamily: T.sans, fontSize: 13 } }, '正在读取配置…')
@@ -2266,36 +2496,39 @@ function WorkbenchPage() {
       onOpen: openRecord,
       onExport: exportRecord,
       onEnd: setPendingEnd,
+      onSummary: openSummary,
+      onImport: () => setImportOpen(true),
       onMove: moveRecord,
       onCreateFolder: createFolder,
-      onDeleteFolder: removeFolder,
+      onDeleteFolder: deleteFolder,
     })
   } else {
     body = current
       ? h(Conversation, {
         interview: current, busy, running,
-        summaryBusy: summarizing,
-        folders,
         onAnswer: async (content) => { await answer(content) },
         onSimulate: simulate,
         onStop: () => { stopRef.current = true },
         onFinish: finish,
         onExport: exportRecord,
         onBack: leave,
-        onGenerateSummary: generateSummary,
-        onMoveFolder: moveRecord,
+        onSummary: openSummary,
       })
       : h(InterviewLanding, {
         busy,
         modelLabel: 'DSH 默认模型',
         respondents: config?.respondents ?? [],
-        folders,
         onStart: start,
-        onOpenImport: () => setImportOpen(true),
       })
   }
 
-  return h(Shell, { tab, wall: tab === 'interview' && !current, onTab: (next) => { setError(''); setNotice(''); setTab(next) }, status, version },
+  return h(Shell, {
+    tab,
+    wall: tab === 'interview' && !current && !summaryView,
+    onTab: (next) => { setError(''); setNotice(''); setSummaryView(null); setTab(next) },
+    status,
+    version,
+  },
     h(Toast, {
       error,
       notice,
@@ -2311,12 +2544,13 @@ function WorkbenchPage() {
       onCancel: () => setPendingEnd(null),
       onConfirm: confirmEnd,
     }),
-    h(ImportDialog, {
-      open: importOpen,
-      folders,
-      onClose: () => setImportOpen(false),
-      onImported: imported,
-    }),
+    importOpen
+      ? h(ImportDialog, {
+        folders,
+        onClose: () => setImportOpen(false),
+        onDone: importDone,
+      })
+      : null,
     body,
   )
 }
@@ -2352,7 +2586,7 @@ exports.apply = function apply(ctx) {
     name: 'sidebar.panellist',
     id: 'parable',
     order: 20,
-    label: 'Parable',
+    label: 'parable',
   }, ParableIcon))
 }
 

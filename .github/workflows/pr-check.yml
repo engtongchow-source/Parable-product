@@ -1,0 +1,23 @@
+name: pr-check
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 语法检查（lib/*.js）
+        shell: bash
+        run: |
+          set -e
+          for f in packages/dsh-workbench/lib/*.js; do
+            node --check "$f"
+          done
+      - name: 版本与 CHANGELOG 一致性
+        run: node tools/check-version.mjs

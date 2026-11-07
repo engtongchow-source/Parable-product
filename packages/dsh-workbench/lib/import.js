@@ -218,7 +218,7 @@ export function parseTranscript(text) {
   if (!canDialogue) {
     const whole = String(text ?? '').replace(/\r\n?/g, '\n').trim()
     return {
-      messages: whole ? [{ actor: 'respondent', content: whole.slice(0, MAX_MESSAGE_CHARS) }] : [],
+      messages: whole ? [{ actor: 'unknown', content: whole.slice(0, MAX_MESSAGE_CHARS) }] : [],
       speakers,
       format: 'monologue',
     }

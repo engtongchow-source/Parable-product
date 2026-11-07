@@ -45,12 +45,7 @@ export async function openStore(home = process.env.DSH_HOME ?? join(homedir(), '
   const root = join(home, 'parable')
   const interviewDir = join(root, 'interviews')
   await mkdir(interviewDir, { recursive: true })
-  return {
-    root,
-    configPath: join(root, 'config.json'),
-    foldersPath: join(root, 'folders.json'),
-    interviewDir,
-  }
+  return { root, configPath: join(root, 'config.json'), interviewDir }
 }
 
 /**
@@ -103,7 +98,7 @@ export async function readConfig(store) {
     config = {
       interviewer: {
         name: 'Parable 采访者',
-        version: bundledVersion || '2.6.4',
+        version: bundledVersion || '2.6.10',
         persona: bundledPersona,
         skills: bundledSkills,
         textHash: bundledHash,
@@ -153,61 +148,6 @@ export async function writeConfig(store, config) {
   return config
 }
 
-/** 文件夹名上限，与界面输入框保持一致。 */
-export const FOLDER_NAME_MAX = 24
-/** 单个存储里的文件夹上限，避免无限增长。 */
-const FOLDER_LIMIT = 200
-
-/** 单行文本清洗：压空白、去首尾、截断。 */
-const cleanText = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '')
-
-/**
- * 清洗文件夹名：去首尾空格、压掉多余空白。
- * @param {unknown} value
- * @returns {string}
- */
-export function normalizeFolderName(value) {
-  return typeof value === 'string'
-    ? value.replace(/\s+/g, ' ').trim().slice(0, FOLDER_NAME_MAX)
-    : ''
-}
-
-/**
- * 读取文件夹清单。文件不存在或损坏时按空处理，不阻塞记录列表。
- * @param {{foldersPath?: string}} store
- * @returns {Promise<{id: string, name: string, createdAt: string}[]>}
- */
-export async function readFolders(store) {
-  if (!store.foldersPath) return []
-  let data
-  try {
-    data = JSON.parse(await readFile(store.foldersPath, 'utf8'))
-  } catch {
-    return []
-  }
-  const rows = Array.isArray(data?.folders) ? data.folders : []
-  const folders = []
-  for (const row of rows) {
-    const id = typeof row?.id === 'string' ? row.id.slice(0, 40) : ''
-    const name = normalizeFolderName(row?.name)
-    if (!id || !name) continue
-    if (folders.some((item) => item.id === id || item.name === name)) continue
-    folders.push({ id, name, createdAt: typeof row?.createdAt === 'string' ? row.createdAt : '' })
-  }
-  return folders.slice(0, FOLDER_LIMIT)
-}
-
-/**
- * 保存文件夹清单。
- * @param {{foldersPath?: string}} store
- * @param {{id: string, name: string, createdAt: string}[]} folders
- */
-export async function writeFolders(store, folders) {
-  if (!store.foldersPath) return folders
-  await writeJson(store.foldersPath, { folders: folders.slice(0, FOLDER_LIMIT) })
-  return folders
-}
-
 /**
  * 访谈摘要（列表用）。
  * @param {any} interview
@@ -223,11 +163,11 @@ export function summarize(interview) {
     interviewerVersion: interview.snapshot?.interviewer?.version ?? '',
     questions: interview.messages.filter((m) => m.actor === 'interviewer').length,
     answers: interview.messages.filter((m) => m.actor === 'respondent').length,
+    segments: interview.messages.length,
+    source: interview.source ?? '',
     folder: interview.folder ?? '',
-    respondentName: interview.respondentName ?? interview.snapshot?.respondent?.name ?? '',
-    source: interview.source === 'import' ? 'import' : 'interview',
-    hasSummary: Boolean(interview.summary?.text),
-    summaryPreview: interview.summary?.text ? interview.summary.text.replace(/\s+/g, ' ').slice(0, 80) : '',
+    hasRecordSummary: Boolean(interview.summaries?.record?.text),
+    hasInterviewerSummary: Boolean(interview.summaries?.interviewer?.text),
   }
 }
 
@@ -288,38 +228,9 @@ export async function deleteInterview(store, id) {
 }
 
 /**
- * 把一个文件夹里的纪要全部移回「未分类」。
- * 删除文件夹时调用，避免记录指向已经不存在的文件夹。
+ * 新建一条访谈记录（含固定开场）。
  * @param {{interviewDir: string}} store
- * @param {string} folderId
- * @returns {Promise<number>} 受影响的记录数
- */
-export async function clearFolderFromInterviews(store, folderId) {
-  if (!folderId) return 0
-  let names = []
-  try {
-    names = await readdir(store.interviewDir)
-  } catch {
-    return 0
-  }
-  let count = 0
-  for (const name of names) {
-    if (!name.endsWith('.json')) continue
-    const interview = await readInterview(store, name.slice(0, -5))
-    if (!interview || interview.folder !== folderId) continue
-    interview.folder = ''
-    await writeInterview(store, interview)
-    count += 1
-  }
-  return count
-}
-
-/**
- * 新建一条访谈记录（含固定开场；导入时改用导入的逐轮内容）。
- * @param {{interviewDir: string}} store
- * @param {{config: any, title?: string, mode?: 'human'|'simulation', respondentId?: string,
- *   folder?: string, respondentName?: string, source?: string,
- *   importMessages?: {actor: 'interviewer'|'respondent', content: string}[]}} input
+ * @param {{config: any, title?: string, mode?: 'human'|'simulation', respondentId?: string}} input
  */
 export async function createInterview(store, input) {
   const { config } = input
@@ -328,31 +239,19 @@ export async function createInterview(store, input) {
     ? config.respondents.find((r) => r.id === input.respondentId) ?? config.respondents[0] ?? null
     : null
   const now = new Date().toISOString()
-  const imported = Array.isArray(input.importMessages) ? input.importMessages : []
-  const messages = imported.length
-    ? imported.map((message, index) => ({
-      id: randomUUID(),
-      actor: message.actor === 'interviewer' ? 'interviewer' : 'respondent',
-      content: String(message.content ?? '').trim(),
-      at: new Date(Date.now() + index + 1).toISOString(),
-    })).filter((message) => message.content)
-    : [{ id: randomUUID(), actor: 'interviewer', content: FIXED_OPENING, at: new Date(Date.now() + 1).toISOString() }]
-  if (messages.length === 0) throw Object.assign(new Error('导入的内容是空的'), { statusCode: 400 })
-
   const interview = {
     id: randomUUID(),
-    title: (input.title ?? '').trim().slice(0, 120) || '一次关于传承的对话',
+    title: (input.title ?? '').trim() || '一次关于传承的对话',
     mode,
     status: 'active',
-    source: imported.length > 0 ? 'import' : 'interview',
-    folder: typeof input.folder === 'string' ? input.folder : '',
-    respondentName: cleanText(input.respondentName, 40) || respondent?.name || '',
     createdAt: now,
     snapshot: {
       interviewer: { name: config.interviewer.name, version: config.interviewer.version, persona: config.interviewer.persona, skills: config.interviewer.skills },
       respondent: respondent ? { id: respondent.id, name: respondent.name, persona: respondent.persona, skills: respondent.skills, corpus: respondent.corpus } : null,
     },
-    messages,
+    messages: [
+      { id: randomUUID(), actor: 'interviewer', content: FIXED_OPENING, at: new Date(Date.now() + 1).toISOString() },
+    ],
   }
   await writeInterview(store, interview)
   return interview
@@ -377,28 +276,69 @@ export function appendMessage(interview, actor, content, extra = {}) {
  */
 export function toMarkdown(interview) {
   const lines = [`# ${interview.title}`, '']
-  lines.push(`- 模式：${interview.mode === 'human' ? '真人访谈' : '模拟访谈'}`)
+  if (interview.source === 'import') {
+    lines.push(`- 来源：导入记录${interview.originalName ? `（${interview.originalName}）` : ''}`)
+  } else {
+    lines.push(`- 模式：${interview.mode === 'human' ? '真人访谈' : '模拟访谈'}`)
+    lines.push(`- 采访者版本：v${interview.snapshot?.interviewer?.version ?? ''}`)
+  }
   lines.push(`- 状态：${interview.status === 'ended' ? '已结束' : '进行中'}`)
   lines.push(`- 开始时间：${interview.createdAt}`)
-  lines.push(`- 采访者版本：v${interview.snapshot?.interviewer?.version ?? ''}`)
-  if (interview.respondentName) lines.push(`- 受访者：${interview.respondentName}`)
   if (interview.snapshot?.respondent) lines.push(`- 受访者（模拟）：${interview.snapshot.respondent.name}`)
-  if (interview.source === 'import') lines.push('- 来源：导入的纪要')
-  if (interview.summary?.text) {
-    lines.push(`- 纪要总结：${interview.summary.mode ?? ''} · ${interview.summary.at ?? ''}`)
-  }
   lines.push('', '---', '')
-  if (interview.summary?.text) {
-    lines.push('## 纪要总结', '', interview.summary.text, '', '---', '')
-  }
   let round = 0
   for (const message of interview.messages) {
     if (message.actor === 'interviewer') {
       round += 1
       lines.push(`## 第 ${round} 轮 · 采访者`, '', message.content, '')
+    } else if (message.actor === 'unknown') {
+      lines.push('**原始记录**', '', message.content, '')
     } else {
       lines.push('**受访者**', '', message.content, '')
     }
   }
+  const summary = summariesMarkdown(interview)
+  if (summary) lines.push('', '---', '', summary)
   return lines.join('\n')
+}
+
+/** 把已生成的总结附在导出末尾。 */
+export function summariesMarkdown(interview) {
+  const lines = []
+  const record = interview.summaries?.record?.text
+  const interviewer = interview.summaries?.interviewer?.text
+  if (record) lines.push('## 访谈纪要', '', record, '')
+  if (interviewer) lines.push('## 采访者复盘', '', interviewer, '')
+  return lines.join('\n')
+}
+
+/* ------------------------------------------------------------------ *
+ * 文件夹
+ * ------------------------------------------------------------------ */
+
+/** 文件夹名上限 24 字，合并空白。 */
+export function normalizeFolderName(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 24)
+}
+
+/**
+ * 读取文件夹列表；没有文件时返回空数组。
+ * @param {{root: string}} store
+ */
+export async function readFolders(store) {
+  try {
+    const rows = JSON.parse(await readFile(join(store.root, 'folders.json'), 'utf8'))
+    return Array.isArray(rows) ? rows.filter((row) => row?.id && row?.name) : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * 写入文件夹列表。
+ * @param {{root: string}} store
+ * @param {any[]} folders
+ */
+export async function writeFolders(store, folders) {
+  await writeJson(join(store.root, 'folders.json'), folders)
 }

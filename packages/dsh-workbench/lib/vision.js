@@ -17,16 +17,15 @@ export const EMPTY_VISION_STATE = {
 const STATUSES = ['pending', 'discussing', 'clear', 'paused', 'withdrawn']
 const KINDS = ['explicit', 'hypothesis']
 const IMPACTS = ['adds', 'changes', 'clarifies', 'no_change', 'new_vision', 'pause']
-const ACTIONS = ['core_vision', 'experience', 'major_question', 'rule', 'switch', 'clarify', 'pause', 'end']
+const ACTIONS = ['experience', 'major_question', 'rule', 'summarize', 'switch', 'pause', 'end']
 
 /** skill 由 action 推出，阶段再由 skill 推出；三处保持一致。 */
 export const ACTION_SKILL = {
-  core_vision: 'core_vision_sensing',
   experience: 'experience_probing',
   major_question: 'contradiction_testing',
   rule: 'rule_formulation',
+  summarize: 'core_vision_sensing',
   switch: 'switch',
-  clarify: 'clarify',
   pause: 'pause',
   end: 'end',
 }
@@ -177,7 +176,7 @@ export function applyVisionDelta(previous, delta, context) {
   }
 
   const focus = delta?.focus && typeof delta.focus === 'object' ? delta.focus : {}
-  const nextAction = ACTIONS.includes(focus.action) ? focus.action : 'clarify'
+  const nextAction = ACTIONS.includes(focus.action) ? focus.action : 'summarize'
   const activeId = clean(focus.id, 60)
   state.activeVisionId = state.visions.some((item) => item.id === activeId) ? activeId : null
   state.nextAction = nextAction
@@ -268,19 +267,23 @@ export function visionContextText(state) {
 export const VISION_CONTRACT = [
   '',
   '',
-  '# 本轮输出格式（优先于上文「只输出这个角色要说的话」的约定；标记会被服务端删除，受访者看不到）',
+  '# 本轮输出格式（与上文冲突时以本节为准；标记会被服务端删除，受访者看不到）',
   '',
   '先输出一行内部标记，空一行，再写正文：',
-  '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|core_vision|switch|clarify|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
+  '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|summarize|switch|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
   '',
   '规则：',
   '- 先快速扫视其他愿景：这段回答明确涉及哪条，就更新那条；没有涉及就不写，不必逐条检查。',
-  '- 首轮建立 2 到 5 条传承愿景；之后基本不新增，只有受访者主动提出与既有愿景相对独立的重要关切时，才新增一条并带 keyword。',
+  '- 首轮建立 1 到 5 条传承愿景，只有一条也正常；之后基本不新增，只有受访者主动提出与既有愿景相对独立的重要关切时，才新增一条并带 keyword。',
   '- keyword 是 2 到 8 个字的日常说法（如「专注」「技术观」「怎么带人」），要让人一眼看懂；不要自造生僻缩写或四字黑话（反例：「案例与重吵」）。',
   '- 理解随身可改：有新依据就更新同一条 understanding 的 text，并在 basis 里写依据、reason 里写为什么改；不要为了保留旧说法另建条目。',
   '- sources 填这条理解依据的受访者消息 ID（正文里「受访者消息ID：」之后的那段），可以多条；没有单一出处可以留空，但理解本身要能从对话里成立。',
   '- tension 只在存在真实张力时填写，写「什么新信息会改变这条理解」；不确定就留空，不猜测。',
   '- 没有变化的愿景不写进 changes；本轮无新增或修改时 changes 可以是空数组。',
+  '- 固定取值：status 取 pending / discussing / clear / paused / withdrawn；kind 取 explicit 或 hypothesis；impact 取所列六个之一；action 取所列七个之一。不要自造取值。',
+  '- 标记必须是完整 JSON：thinking 后面不要再加逗号，写完 } 直接接 -->；引号与括号要成对。',
+  '- 没有新的理解缺口时用 summarize：把当前理解综合地说给他听，给他补充或纠正的空间，再按讨论进展和他的意愿推进；他主动转向、暂停或明确结束时，直接回应。',
+  '- 一次写定：正文只写一版，不反复重写措辞；选题最多比较两个候选，选定一个就写，不再回头换。',
   '- 正文与标记互不影响：承接、解释与追问照常写，不要为了标记压缩正文。',
   '- 正文里不要出现标记、字段名或阶段编号。',
 ].join('\n')
@@ -289,7 +292,7 @@ export const VISION_CONTRACT = [
 export const VISION_REMINDER = [
   '（本轮格式要求，优先于其他约定：先扫一眼其他愿景有没有被这段回答明确涉及，再输出一行',
   '<!--PARABLE-VISION {"changes":[…],"relation":{…},"focus":{"id":"…","action":"…","purpose":"…"},"thinking":"…"}-->',
-  '然后空一行写正文；标记会被服务端删除。没有涉及就不写。）',
+  '然后空一行写正文；标记会被服务端删除。没有涉及就不写。正文一次写定，不反复改写。）',
 ].join('\n')
 
 const PATTERNS = [
@@ -298,6 +301,29 @@ const PATTERNS = [
   /^\s*```(?:json)?\s*(\{[\s\S]*?\})\s*```/i,
   /^\s*(\{[\s\S]*?\})\s*(?:\n\n|\n)/,
 ]
+
+/**
+ * 模型偶尔会多写一个逗号，或在结尾漏掉引号/大括号；能修就修，不整轮丢掉。
+ * @param {string} text
+ * @returns {any | null}
+ */
+function parseMarkerJson(text) {
+  const raw = String(text ?? '').trim()
+  const stripTrailingComma = (value) => value.replace(/,\s*([}\]])/g, '$1').replace(/,\s*$/, '')
+  const trimmed = stripTrailingComma(raw)
+  const candidates = [raw, trimmed]
+  if (trimmed.endsWith('}')) candidates.push(`${trimmed.slice(0, -1)}"}`)
+  if (trimmed.endsWith('"')) candidates.push(`${trimmed}}`)
+  if (trimmed.endsWith('}') && trimmed.lastIndexOf('"') < trimmed.length - 1) candidates.push(`${trimmed}"`)
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate)
+    } catch {
+      // 继续试下一种修法。
+    }
+  }
+  return null
+}
 
 /**
  * 从采访者输出里剥离内部标记，并取出增量。
@@ -312,12 +338,11 @@ export function parseVisionReply(raw) {
   for (const pattern of PATTERNS) {
     const found = pattern.exec(text)
     if (!found) continue
-    try {
-      delta = JSON.parse(found[1])
+    const parsed = parseMarkerJson(found[1])
+    if (parsed) {
+      delta = parsed
       match = found
       break
-    } catch {
-      // 换下一种形式继续试。
     }
   }
 
