@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.2'
+const CLIENT_VERSION = '0.2.3'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -1589,6 +1589,24 @@ function About() {
     ),
 
     h('section', { className: 'pw-about-sec' },
+      eyebrow('Charter / 活的宪章'),
+      h('h3', {
+        style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
+      }, '宪章不只是一组条款'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: '0 0 4px', maxWidth: 780 } },
+        '一份还能继续生长的宪章，除了写下「怎么做」，还要留下「为什么这样做」：这些安排从哪些经历里长出来、当时在哪些代价之间做了取舍、哪些地方其实还没有想清楚。'),
+      h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0, maxWidth: 780 } },
+        '这样下一代遇到新情况时，能理解规则而不是照抄；要改的时候，也知道改的是什么、为什么改。'),
+      h('div', { className: 'pw-rules' },
+        rule('01 / BASIS', '每条规则有来由', '能回到具体的事与当时的判断，而不是只剩一句结论。'),
+        rule('02 / OPEN', '未决就标未决', '还没想清楚的地方如实保留，不替家族提前拍板。'),
+        rule('03 / REVISE', '允许被修订', '把条件、代价与依据一起留下，下一代才知道从哪里改起。'),
+      ),
+      h('div', { className: 'pw-about-note' },
+        'Parable 提供的是理解、依据与未决；条款起草、法律判断与定稿仍由律师和有权主体完成。'),
+    ),
+
+    h('section', { className: 'pw-about-sec' },
       eyebrow('Method / 访谈方法'),
       h('h3', {
         style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
@@ -1638,7 +1656,7 @@ const TABS = [
   { id: 'interview', label: '访谈', index: '01' },
   { id: 'records', label: '记录', index: '02' },
   { id: 'settings', label: '设置', index: '03' },
-  { id: 'about', label: '说明', index: '04' },
+  { id: 'about', label: '说明' },
 ]
 
 /**
@@ -1745,7 +1763,9 @@ function Shell({ children, tab, onTab, status, version, wall = false }) {
         },
       },
         tab === item.id ? h('span', { className: 'pw-nav-dot' }) : null,
-        h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : (walled ? '#5A6572' : T.faint), letterSpacing: '.1em' } }, item.index),
+        item.index
+          ? h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : (walled ? '#5A6572' : T.faint), letterSpacing: '.1em' } }, item.index)
+          : null,
         item.label,
       )),
     ),
