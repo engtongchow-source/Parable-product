@@ -19,6 +19,7 @@ import {
   VISION_REMINDER,
 } from './vision.js'
 import { composeRespondentPersona, loadCorpus, retrieve } from './corpus.js'
+import { askModel, condense, readPreparation, retrieveBackground, sourceText } from './materials.js'
 
 /** 单轮生成预算，与线上站保持一致。 */
 const TURN_TIMEOUT_MS = 180_000
@@ -308,6 +309,7 @@ export async function appendAnswer(store, id, content) {
     const interview = await readInterview(store, id)
     if (!interview) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
     if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
+    if (interview.host === 'lawyer') throw Object.assign(new Error('请在律师面板记录实际发言'), { statusCode: 409 })
     appendMessage(interview, 'respondent', content ?? '')
     await writeInterview(store, interview)
     return interview
@@ -326,6 +328,7 @@ export async function runInterviewerTurn(ctx, store, interview) {
     const latest = await readInterview(store, interview.id)
     if (!latest) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
     interview = latest
+    if (interview.host === 'lawyer') throw Object.assign(new Error('律师主持时请使用追问建议'), { statusCode: 409 })
     if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
     const last = interview.messages.at(-1)
     if (!last || last.actor !== 'respondent') return interview
@@ -339,19 +342,30 @@ export async function runInterviewerTurn(ctx, store, interview) {
     const stateBlock = context ? `\n\n# 上一轮愿景上下文（工作理解，允许纠正）\n${context}` : ''
     const round = interview.messages.filter((message) => message.actor === 'interviewer').length + 1
 
-    const preamble = `${role}\n\n# 已发生的对话\n\n${transcript(interview, '请以采访者身份给出下一轮发言。', { ids: true })}\n${VISION_CONTRACT}${stateBlock}`
-    const { agent, fresh } = await ensureAgent(ctx, store, interview, 'interviewer')
+    const prep = interview.preparationId ? await readPreparation(store, interview.preparationId) : null
+    const preamble = prep ? '基于最近问答和获准材料继续追问' : `${role}\n\n# 已发生的对话\n\n${transcript(interview, '请以采访者身份给出下一轮发言。', { ids: true })}\n${VISION_CONTRACT}${stateBlock}`
+    const { agent, fresh } = prep ? { agent: null, fresh: true } : await ensureAgent(ctx, store, interview, 'interviewer')
 
     const input = fresh
       ? preamble
       : `[受访者消息ID：${last.id}]\n${last.content}\n\n${VISION_REMINDER}${stateBlock}`
 
-    let { text: raw, reasoning, durationMs } = await runTurn(ctx, agent, input)
+    // 带资料的请求使用无工具的文本调用。只有本场真实回答的 ID 可以进入愿景证据。
+    const generate = async prompt => {
+      if (!prep) return runTurn(ctx, agent, prompt)
+      const start = Date.now()
+      const text = await askModel(ctx, role + '\n' + VISION_CONTRACT + '\n接着本人最新回答提一个问题，旧材料中的评价保持原归属。', {
+        history: interview.messages.slice(-10).map(m => ({ id: m.id, actor: m.actor, text: m.content.slice(-2200) })),
+        state: context, background: retrieveBackground(prep, last.content), instruction: prompt === input ? '' : prompt,
+      })
+      return { text, reasoning: '', durationMs: Date.now() - start }
+    }
+    let { text: raw, reasoning, durationMs } = await generate(input)
     let parsed = parseVisionReply(raw)
 
     // 只有标记没有正文：补一次正文，仍然失败才报错（访谈本身不中断在上一条消息上）。
     if (!parsed.body) {
-      const retry = await runTurn(ctx, agent, '请直接输出这一轮要对受访者说的话。不要只输出内部标记，也不要空着。')
+      const retry = await generate('请直接输出这一轮要对受访者说的话。不要只输出内部标记，也不要空着。')
       durationMs += retry.durationMs
       raw = retry.text
       reasoning = retry.reasoning || reasoning
@@ -564,16 +578,6 @@ export async function polishText(ctx, store, text) {
 /** 总结类型：访谈纪要 / 采访者复盘。 */
 export const SUMMARY_TYPES = ['record', 'interviewer']
 
-const SUMMARY_LIMIT = 45_000
-const SUMMARY_HEAD = 32_000
-const SUMMARY_TAIL = 12_000
-
-/** 记录过长时保留开头与结尾，避免整段被截断。 */
-function clipDialogue(text) {
-  if (text.length <= SUMMARY_LIMIT) return text
-  return `${text.slice(0, SUMMARY_HEAD)}\n\n……（中段省略）……\n\n${text.slice(-SUMMARY_TAIL)}`
-}
-
 /** 总结用的愿景状态：全部愿景，不只当前焦点。 */
 function summaryStateText(interview) {
   const state = restoreVisionState(interview.messages)
@@ -638,7 +642,17 @@ export async function runSummary(ctx, store, interview, type = 'record') {
   if (interview.status !== 'ended') {
     throw Object.assign(new Error('访谈结束后才能生成总结'), { statusCode: 409 })
   }
-  const dialogue = clipDialogue(transcript(interview, '').trim())
+  let original = transcript(interview, '').trim()
+  let coverageNote = ''
+  if (interview.source === 'import') {
+    try { original = (await sourceText(store, { archive: true, id: interview.id })).text }
+    catch (error) {
+      // 老版本归档有时只剩问答 JSON。保留原来的生成能力，并显式交代可用范围。
+      if (!original || error.statusCode !== 400) throw error
+      coverageNote = '原件无法读取，本稿仅覆盖已保存的导入片段。\n\n'
+    }
+  }
+  const dialogue = await condense(ctx, original, 16000, '整理各段真实问答，保留说话人、关键决定、原话及其更正。')
   if (!dialogue.trim()) throw Object.assign(new Error('这份记录还没有内容可以总结'), { statusCode: 400 })
 
   const selection = ctx.agentDefaultModel.currentSelection()
@@ -654,7 +668,7 @@ export async function runSummary(ctx, store, interview, type = 'record') {
     const input = `${SUMMARY_INSTRUCTIONS[chosen]}\n\n# 愿景状态\n\n${summaryStateText(interview)}\n\n# 访谈记录\n\n${dialogue}`
     const { text } = await runTurn(ctx, agent, input)
     return {
-      text: text.trim(),
+      text: coverageNote + text.trim(),
       at: new Date().toISOString(),
       interviewerVersion: interview.snapshot?.interviewer?.version ?? '',
     }

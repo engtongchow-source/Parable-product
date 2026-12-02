@@ -45,4 +45,8 @@ parable-product/
 
 ## 路线
 
+**中文**　工作台 0.3.0 支持从首页导入家族旧资料，按出处核对模型提取的访谈线索，选择 AI 或律师主持。律师可使用文字、分角色听写、可选的双人云转写及语音播报。[使用与配置](packages/dsh-workbench/README.md) · [产品与技术规划](docs/document-import-plan.md)
+
+**English**　Workbench 0.3.0 can prepare AI-led or lawyer-led interviews from existing family records, with source-linked findings, optional live speech input, and spoken prompts. [Usage and setup](packages/dsh-workbench/README.md) · [Design plan](docs/document-import-plan.md)
+
 见 [docs/roadmap.md](docs/roadmap.md)。下一步是 P5 愿景上下文：先把 `applyVisionDelta` / `validateVisionState` 抽到 `domain/vision.js`，插件与网站共同引用。

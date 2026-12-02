@@ -53,7 +53,7 @@ export async function openStore(home = process.env.DSH_HOME ?? join(homedir(), '
  * @param {string} path
  * @param {unknown} value
  */
-async function writeJson(path, value) {
+export async function writeJson(path, value) {
   const tmp = `${path}.${randomUUID()}.tmp`
   await writeFile(tmp, JSON.stringify(value, null, 2), 'utf8')
   await rename(tmp, path)
@@ -240,17 +240,19 @@ export async function createInterview(store, input) {
     : null
   const now = new Date().toISOString()
   const interview = {
-    id: randomUUID(),
+    id: input.preparationId || randomUUID(),
     title: (input.title ?? '').trim() || '一次关于传承的对话',
     mode,
     status: 'active',
+    ...(input.host ? { host: input.host, respondentName: input.person || '', preparationId: input.preparationId,
+      ...(input.host === 'lawyer' && input.opening ? { proposedOpening: input.opening } : {}) } : {}),
     createdAt: now,
     snapshot: {
       interviewer: { name: config.interviewer.name, version: config.interviewer.version, persona: config.interviewer.persona, skills: config.interviewer.skills },
       respondent: respondent ? { id: respondent.id, name: respondent.name, persona: respondent.persona, skills: respondent.skills, corpus: respondent.corpus } : null,
     },
-    messages: [
-      { id: randomUUID(), actor: 'interviewer', content: FIXED_OPENING, at: new Date(Date.now() + 1).toISOString() },
+    messages: input.host === 'lawyer' ? [] : [
+      { id: randomUUID(), actor: 'interviewer', content: input.opening || FIXED_OPENING, at: new Date(Date.now() + 1).toISOString() },
     ],
   }
   await writeInterview(store, interview)
@@ -290,7 +292,7 @@ export function toMarkdown(interview) {
   for (const message of interview.messages) {
     if (message.actor === 'interviewer') {
       round += 1
-      lines.push(`## 第 ${round} 轮 · 采访者`, '', message.content, '')
+      lines.push(`## 第 ${round} 轮 · ${message.host === 'lawyer' ? '律师' : '采访者'}`, '', message.content, '')
     } else if (message.actor === 'unknown') {
       lines.push('**原始记录**', '', message.content, '')
     } else {

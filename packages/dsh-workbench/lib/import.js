@@ -78,7 +78,7 @@ function readZipEntry(buffer, wanted) {
       if (method === 0) return data.toString('utf8')
       if (method === 8) {
         try {
-          return inflateRawSync(data).toString('utf8')
+          return inflateRawSync(data, { maxOutputLength: 64 * 1024 * 1024 }).toString('utf8')
         } catch {
           return null
         }
@@ -263,7 +263,7 @@ function titleFromFilename(filename) {
  * @param {string} filename 原始文件名，决定解析方式与默认标题
  * @returns {{title: string, format: 'docx'|'text', messages: any[], speakers: any[], chars: number}}
  */
-export function parseDocument(buffer, filename) {
+export function readDocumentText(buffer, filename) {
   const name = String(filename ?? '')
   const lower = name.toLowerCase()
   const extension = /\.([a-z0-9]+)$/.exec(lower)?.[1] ?? ''
@@ -290,6 +290,13 @@ export function parseDocument(buffer, filename) {
   text = text.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   if (!text) throw badRequest('文件里没有可读的文字', 'EMPTY_TEXT')
 
+  return { text, format }
+}
+
+/** 记录页继续使用原有问答视图；访前分析直接使用上面的完整文本。 */
+export function parseDocument(buffer, filename) {
+  const { text, format } = readDocumentText(buffer, filename)
+  const name = String(filename ?? '')
   const parsed = parseTranscript(text)
   // 标题优先取文件里第一行短标题，否则用文件名。
   const firstLine = text.split('\n').find((line) => line.trim())?.trim() ?? ''

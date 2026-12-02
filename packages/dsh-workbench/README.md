@@ -1,5 +1,17 @@
 # Parable 工作台
 
+## 0.3.0 · 用旧资料开始传承访谈
+
+**中文**　进入「访谈」，选择真人访谈的主持方式，勾选「用已有资料开始访谈」。输入受访者，上传同一家族的 DOCX、UTF-8 TXT 或 Markdown，也可选已保存的记录。逐份设定发言人和用途后，点击分析。只有「模型可分析并引用」的材料会提交给 DSH 当前模型。简报中的线索可打开原段，并用作第一问。原件和处理结果存于 DSH 数据目录；已完成的分块可在重试时复用。
+
+律师现场可键入实际发言，或在支持中文语音识别的浏览器中「按角色听写」，暂停后更换角色。律师侧会读取稳定转写并建议追问，可以切换静默显示或朗读所选问题。收音、校订及保存实际发言与建议各自独立。家属版可在访谈结束后的总结页勾选本人发言导出。
+
+可选的「双人云转写」将麦克风音频发送至 Deepgram。使用此方式需为 **DSH 宿主进程**设置环境变量 `PARABLE_DEEPGRAM_KEY` 并重启，服务密钥需要具备获取短期令牌的权限。首次为每位说话人指定律师或当事人，断线重连后重新核对。浏览器听写由浏览器及其语音服务处理；实际可用性取决于浏览器和麦克风。朗读通过系统当前音频输出播放，播放前暂停收音。[语音服务认证](https://developers.deepgram.com/guides/fundamentals/token-based-authentication)
+
+**English**　On the Interview landing page, choose the AI or lawyer as host and select “用已有资料开始访谈”. Add DOCX, UTF-8 text, Markdown, or saved interviews from the family, identify the narrator, and set each source's permitted use. The configured DSH model analyzes eligible sources in chunks. Review the brief, inspect the cited passages, and choose an opening. Completed extraction chunks can be reused on retry.
+
+The lawyer can type, use browser dictation with manually assigned roles, or enable optional Deepgram streaming transcription. Set `PARABLE_DEEPGRAM_KEY` for the DSH host and restart it to enable the cloud option. Audio is sent to Deepgram only after that option is selected and confirmed. Map speaker labels to participants and check the transcript before saving. Suggested questions stay separate from actual speech. Pause capture to read a question aloud through the current system output. After the interview, the narrator can select passages for a family copy.
+
 装在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）里的家族传承访谈工作台。
 
 一场访谈 = 一个 DSH session。采访者、模拟受访者、润色助手各跑在独立会话里，问答、配置与导出都留在本机。

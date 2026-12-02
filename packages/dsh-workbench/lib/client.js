@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.20'
+const CLIENT_VERSION = '0.3.0'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -65,6 +65,13 @@ const CSS = `
 .pw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .pw-link { text-decoration: none; }
 .pw-link:hover { color: #8C6A3A !important; }
+.pw-materials { border: 1px solid #DFD5C4; background: #FFFDF8; border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; margin: 12px 0; max-height: 60vh; overflow: auto; }
+.pw-material-row,.pw-tools { display: flex; flex-wrap: wrap; align-items:center; gap:8px; }
+.pw-material-row strong { flex-basis: 100%; overflow-wrap:anywhere; }
+.pw-materials select,.pw-tools select,.pw-materials textarea,.pw-materials input:not([type=checkbox]) { padding:7px; max-width:100%; border:1px solid #DDD5C7; border-radius:6px; color:#1B2432; background:#FFF; }
+.pw-materials textarea { flex:1 1 14rem; }
+.pw-field,.pw-prep-review { display:grid; gap:8px; }
+.pw-excerpt { white-space:pre-wrap; overflow-wrap:anywhere; max-height:12rem; overflow:auto; }
 .pw-textarea { resize: vertical; }
 .pw-textarea:focus, .pw-input:focus { outline: none; border-color: #C6A472; box-shadow: 0 0 0 3px rgba(168,130,76,.13); }
 .pw-dot { animation: pwPulse 1.6s ease-in-out infinite; }
@@ -507,9 +514,90 @@ const fmtTime = (iso) => {
  * 访谈空间
  * ------------------------------------------------------------------ */
 
-function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
+/** 经办人先选择资料用途，只有点击分析后才会调用配置好的模型。 */
+function PreparationForm({ interviews, onStart, busy, title, host }) {
+  const [person, setPerson] = useState('')
+  const [sources, setSources] = useState([])
+  const [prep, setPrep] = useState(null)
+  const [topic, setTopic] = useState(0)
+  const [excerpt, setExcerpt] = useState('')
+  const [page, setPage] = useState(null)
+  const [status, setStatus] = useState('')
+  const [working, setWorking] = useState(false)
+  const pending = useRef(false)
+  const update = (index, field, value) => {
+    setSources(rows => rows.map((row, i) => i === index ? { ...row, [field]: value } : row))
+    setPrep(null); setExcerpt('')
+  }
+  const add = ref => {
+    setSources(rows => rows.some(row => row.id === ref.id) ? rows : [...rows, { ...ref, kind: '旧访谈', author: '', access: 'use' }])
+    setPrep(null); setExcerpt('')
+  }
+  const upload = async files => {
+    if (pending.current) return
+    pending.current = true; setWorking(true)
+    try {
+      for (const file of files) {
+        setStatus('正在读取 ' + file.name)
+        const response = await fetch('/parable-api/materials?name=' + encodeURIComponent(file.name), { method: 'POST', body: file })
+        const ref = await response.json()
+        if (!response.ok) throw new Error(ref.error)
+        add(ref)
+      }
+      setStatus('')
+    } catch (err) { setStatus(err.message) }
+    finally { pending.current = false; setWorking(false) }
+  }
+  const analyze = async () => {
+    if (pending.current) return
+    pending.current = true; setWorking(true); setStatus('模型正在逐段读取并核对引文…')
+    try {
+      const result = await api('/preparations', { method: 'POST', body: JSON.stringify({ person, sources }) })
+      setPrep(result); setTopic(0); setStatus('')
+    } catch (err) { setStatus(err.message) }
+    finally { pending.current = false; setWorking(false) }
+  }
+  const inspect = async (index, paragraph) => {
+    try {
+      const lines = await api('/preparations/' + prep.id + '/sources/' + index + '?p=' + paragraph, {headers:{'x-parable-private':prep.privateKey}})
+      setExcerpt(lines.map(row => '§' + row.p + ' ' + row.text).join('\n'))
+      setPage({ index, first:lines[0]?.p || 1, last:lines.at(-1)?.p || 1, end:lines.length < 3 })
+    } catch (err) { setStatus(err.message) }
+  }
+  const field = (name, control) => h('label', { className: 'pw-field' }, name, control)
+  return h('fieldset', { className: 'pw-materials', disabled: working || busy },
+    field('本次受访者', h('input', { className: 'pw-input', value: person, onChange: e => { setPerson(e.target.value); setPrep(null); setExcerpt('') } })),
+    field('上传同一家族的材料', h('input', { type: 'file', multiple: true, accept: '.docx,.txt,.md,.markdown', onChange: e => { const files = Array.from(e.target.files); e.target.value = ''; void upload(files) } })),
+    field('或选取已有记录', h('select', { className: 'pw-select', value: '', onChange: e => {
+      const row = interviews.find(r => r.id === e.target.value)
+      if (row) add({ id: row.id, archive: true, name: row.title })
+    } }, h('option', { value: '' }, '选择记录'), interviews.filter(r => r.mode !== 'simulation').map(r => h('option', { key: r.id, value: r.id }, r.title)))),
+    sources.map((s, index) => h('div', { key: s.id, className: 'pw-material-row' },
+      h('strong', null, s.name),
+      h('select', { 'aria-label': s.name + '的类型', value: s.kind, onChange: e => update(index, 'kind', e.target.value) }, ['旧访谈','家族宪章','律师纪要','家书或其他'].map(k => h('option', { key:k }, k))),
+      h('input', { 'aria-label': '作者或发言人', placeholder: '作者或发言人（可留空）', value: s.author, onChange: e => update(index, 'author', e.target.value) }),
+      h('select', { 'aria-label': s.name + '的用途', value: s.access, onChange: e => update(index, 'access', e.target.value) }, h('option', { value: 'use' }, '模型可分析并引用'), h('option', { value: 'private' }, '仅律师查看'), h('option', { value: 'exclude' }, '本次排除')))),
+    h(Button, { disabled: working || !person.trim() || !sources.some(s => s.access === 'use'), onClick: analyze }, prep ? '重新分析' : '交给 DSH 默认模型分析'),
+    status && h('p', { role: 'status' }, status),
+    prep && h('div', { className: 'pw-prep-review' },
+      h('strong', null, '访前简报'), h('p', { style: { whiteSpace: 'pre-wrap' } }, prep.brief),
+      h('small', null, prep.sources.filter(s=>s.access==='use').map(s=>s.name+' · 已分析 '+s.chunks+' 块').join(' / ')),
+      field('选择开场线索', h('select', { value: topic, onChange: e => {setTopic(Number(e.target.value)); setExcerpt('')} },
+        prep.evidence.map((item,i) => h('option', { key:i, value:i }, item.point)), h('option', { value:-1 }, '从本人想讲的事情开始'))),
+      prep.evidence[topic] && h('div', null, h('p', null, prep.evidence[topic].question),
+        h(Button, { size:'sm', onClick: () => inspect(prep.evidence[topic].source, prep.evidence[topic].p) }, prep.evidence[topic].name + ' §' + prep.evidence[topic].p)),
+      prep.sources.map((s,i) => s.access === 'private' && h(Button,{ key:s.id, size:'sm',onClick:()=>inspect(i,1) },'律师查看 · '+s.name)),
+      excerpt && h('div',null,h('pre', { className:'pw-excerpt' }, excerpt),
+        h(Button,{size:'sm',disabled:page.first<=1,onClick:()=>inspect(page.index,Math.max(1,page.first-2))},'上一段'),
+        h(Button,{size:'sm',disabled:page.end,onClick:()=>inspect(page.index,page.last+1)},'下一段')),
+      h(Button, { variant:'primary', disabled:busy, onClick:()=>onStart({ title, mode:'human', host, preparationId:prep.id, topic, freeOpening:topic < 0 }) }, '以这份资料开始访谈')))
+}
+
+function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }) {
   const [title, setTitle] = useState('')
   const [mode, setMode] = useState('human')
+  const [materials, setMaterials] = useState(false)
+  const [host, setHost] = useState('ai')
   const [respondentId, setRespondentId] = useState(respondents[0]?.id ?? '')
 
   const modeCard = (value, index, name, desc, disabled) => {
@@ -644,10 +732,14 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
           }),
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 'auto', paddingTop: 24 } },
-          h('span', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint } }, `模型路由：${modelLabel}`),
-          h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId }) },
+          mode === 'human' ? h('div', {className:'pw-tools'},
+            h('select', { 'aria-label':'真人访谈主持方式', value:host, onChange:e=>setHost(e.target.value) }, h('option',{value:'ai'},'当事人与 AI 对话'), h('option',{value:'lawyer'},'律师主持 · AI 辅助')),
+            h('label',null,h('input',{ type:'checkbox', checked:materials, onChange:e=>setMaterials(e.target.checked) }),'用已有资料开始访谈'))
+            : h('span',null,modelLabel),
+          !(mode === 'human' && materials) && h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId, host }) },
             busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
         ),
+        mode === 'human' && materials && h(PreparationForm, { interviews, busy, onStart, title, host }),
       ),
       guide,
     ),
@@ -676,7 +768,7 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 7 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 12.5, fontWeight: 600, color: T.inkSoft } },
-          isUnknown ? '原始记录' : isInterviewer ? `采访者 · 第 ${questionNo} 轮` : (respondentName || '受访者')),
+          isUnknown ? '原始记录' : isInterviewer ? `${message.host === 'lawyer' ? '律师' : '采访者'} · 第 ${questionNo} 轮` : (respondentName || '受访者')),
         h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, fmtTime(message.at)),
       ),
       h('div', {
@@ -907,7 +999,222 @@ function TraceCard({ item }) {
   )
 }
 
-function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary }) {
+/** 浏览器听写由操作者指定角色；配置双人转写后，可把服务返回的声道标签对应到人。 */
+function LawyerDesk({ interview, onSaved, onFinish, changeHost }) {
+  const key = 'parable-lawyer:' + interview.id
+  const [rows, setRows] = useState(() => { try { return JSON.parse(sessionStorage.getItem(key) || '[]') } catch { return [] } })
+  const [actor, setActor] = useState('interviewer')
+  const [live, setLive] = useState(false)
+  const [interim, setInterim] = useState('')
+  const [error, setError] = useState('')
+  const [suggestion, setSuggestion] = useState('')
+  const [references, setReferences] = useState([])
+  const [voice, setVoice] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [auto, setAuto] = useState(true)
+  const stop = useRef(null)
+  const finishCapture = useRef(null)
+  const session = useRef(0)
+  const currentActor = useRef(actor)
+  const map = useRef({})
+  const inFlight = useRef(false)
+  const latestRequest = useRef(0)
+  const mounted = useRef(true)
+  const stopCapture = () => {
+    session.current++
+    stop.current?.(); stop.current = null
+    finishCapture.current = null
+    setLive(false); setInterim('')
+  }
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false; session.current++; stop.current?.(); window.speechSynthesis?.cancel() }
+  }, [])
+  useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(rows)) } catch {} }, [key, rows])
+  const append = (content, role, speaker = '') => {
+    const segment = { id: crypto.randomUUID(), at: new Date().toISOString(), actor: role, speaker, rawText: content, content }
+    setRows(prev => [...prev, segment])
+  }
+  const request = async () => {
+    const revision = ++latestRequest.current
+    try {
+      const data = await api('/interviews/' + interview.id + '/suggest', { method:'POST', body:JSON.stringify({ draft:rows.map(r=>({ actor:r.actor, text:r.content })) }) })
+      if (mounted.current && revision === latestRequest.current) {
+        setSuggestion(data.question); setReferences(data.references || [])
+      }
+    } catch (e) { if (mounted.current && revision === latestRequest.current) setError(e.message) }
+  }
+  // 临时字幕不触发生成；停顿以后读稳定片段。后来的纠错使旧请求的回复失效。
+  useEffect(() => {
+    latestRequest.current++
+    setSuggestion(!rows.length && !interview.messages.length ? interview.proposedOpening || '' : '')
+    setReferences([])
+    if (!auto || !rows.at(-1)?.content.trim() || rows.at(-1)?.actor !== 'respondent') return
+    const timer = setTimeout(request, 1600)
+    return () => clearTimeout(timer)
+  }, [rows, auto, interview.messages.length])
+  const startLocal = () => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recognition) { setError('此浏览器未提供听写，可键入或选择双人云转写。'); return }
+    window.speechSynthesis?.cancel()
+    const recognition = new Recognition()
+    const generation = ++session.current
+    recognition.lang = 'zh-CN'; recognition.interimResults = true; recognition.continuous = true
+    recognition.onresult = event => {
+      if (generation !== session.current) return
+      let partial = ''
+      for (let i=event.resultIndex; i<event.results.length; i++) {
+        const result = event.results[i]
+        if (result.isFinal) append(result[0].transcript, currentActor.current)
+        else partial += result[0].transcript
+      }
+      setInterim(partial)
+    }
+    recognition.onerror = e => { if (generation === session.current) setError('听写中断：' + e.error) }
+    recognition.onend = () => { if (generation === session.current) { setLive(false); setInterim(''); stop.current = null; finishCapture.current = null } }
+    stop.current = () => recognition.abort()
+    finishCapture.current = () => recognition.stop()
+    try { recognition.start(); setLive(true); setError('') } catch (e) { stopCapture(); setError(e.message) }
+  }
+  const startCloud = async () => {
+    if (!window.confirm('开始后，麦克风音频将发送至 Deepgram，用于中文转写和区分说话人。继续吗？')) return
+    window.speechSynthesis?.cancel()
+    const generation = ++session.current
+    let stream, socket, recorder, closing = false, closeTimer
+    const close = () => {
+      clearTimeout(closeTimer)
+      if (recorder?.state === 'recording') recorder.stop()
+      stream?.getTracks().forEach(track => track.stop())
+      if (socket && socket.readyState < 2) socket.close()
+    }
+    stop.current = close; setLive(true); setError(''); map.current = {}
+    try {
+      const { token } = await api('/interviews/' + interview.id + '/speech-token', { method:'POST', body:'{}' })
+      if (session.current !== generation) return
+      stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true } })
+      if (session.current !== generation) { close(); return }
+      socket = new WebSocket('wss://api.deepgram.com/v1/listen?model=nova-2&language=zh-CN&diarize=true&interim_results=true&punctuate=true', ['bearer', token])
+      socket.onopen = () => {
+        if (session.current !== generation) { close(); return }
+        try {
+          recorder = new MediaRecorder(stream, { mimeType:'audio/webm;codecs=opus' })
+          recorder.ondataavailable = e => { if (socket.readyState === 1 && e.data.size) socket.send(e.data) }
+          // 正常暂停时，录音器先发最后一个数据块。服务确认最后一段后才释放连接。
+          recorder.onstop = () => {
+            if (closing && socket.readyState === 1) socket.send(JSON.stringify({type:'CloseStream'}))
+          }
+          recorder.start(250)
+          finishCapture.current = () => {
+            if (closing) return
+            closing = true
+            recorder.stop()
+            stream.getTracks().forEach(track=>track.stop())
+            closeTimer = setTimeout(() => { if (generation === session.current) { stopCapture(); setError('转写结束确认超时，请核对最后一段。') } }, 10000)
+          }
+        } catch (e) { setError(e.message); stopCapture() }
+      }
+      socket.onmessage = event => {
+        if (session.current !== generation) return
+        const msg = JSON.parse(event.data)
+        const alt = msg.channel?.alternatives?.[0]
+        if (!alt?.transcript) return
+        setInterim(msg.is_final ? '' : alt.transcript)
+        if (!msg.is_final) return
+        // 一条最终结果可能跨两位发言人。按词的说话人拆开，未知身份留待核对。
+        const groups = []
+        for (const w of alt.words || []) {
+          const speaker = String(w.speaker ?? '?')
+          if (groups.at(-1)?.speaker !== speaker) groups.push({ speaker, words:[] })
+          groups.at(-1).words.push(w.punctuated_word || w.word)
+        }
+        if (!groups.length) append(alt.transcript, 'unknown')
+        for (const g of groups) {
+          const tag = generation + '/' + g.speaker
+          append(g.words.join(''), map.current[tag] || 'unknown', tag)
+        }
+      }
+      socket.onerror = () => { if (session.current === generation) setError('双人云转写连接失败，可切换至按角色听写。') }
+      socket.onclose = () => { if (session.current === generation) { if (!closing) setError('双人收音已中断，请核对最后一段后重新开启。'); stopCapture() } }
+    } catch (e) { if (session.current === generation) { stopCapture(); setError(e.message) } }
+  }
+  const save = async () => {
+    if (inFlight.current) return
+    const batch = rows
+    inFlight.current = true; setSaving(true); setError('')
+    try {
+      const result = await api('/interviews/' + interview.id + '/live', {method:'POST',body:JSON.stringify({segments:batch})})
+      if (!mounted.current) return
+      const ids = new Set(batch.map(s=>s.id))
+      setRows(prev=>prev.filter(s=>!ids.has(s.id))); onSaved(result)
+    } catch (e) { if (mounted.current) setError(e.message) }
+    finally { inFlight.current = false; if (mounted.current) setSaving(false) }
+  }
+  const speak = text => {
+    if (!text) return
+    // 播报前暂停麦克风，系统的提问不会被当作回答录入。
+    stopCapture()
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'zh-CN'; window.speechSynthesis.speak(utterance)
+  }
+  const chooseRole = (row, value) => {
+    if (row.speaker) map.current[row.speaker] = value
+    setRows(prev => prev.map(s => s.id === row.id || (row.speaker && s.speaker === row.speaker) ? { ...s, actor:value } : s))
+  }
+  return h('section', { className:'pw-materials' },
+    h('strong', null, '律师现场辅助'),
+    h('div', { className:'pw-tools' },
+      h('select', { 'aria-label':'当前听写角色', disabled:live, value:actor, onChange:e=>{currentActor.current=e.target.value; setActor(e.target.value)} }, h('option',{value:'interviewer'},'律师'), h('option',{value:'respondent'},'当事人')),
+      h(Button, { size:'sm', disabled:live, onClick:startLocal }, '按角色听写'),
+      h(Button, { size:'sm', disabled:live, onClick:startCloud }, '双人云转写'),
+      h(Button, { size:'sm', disabled:!live, onClick:()=>finishCapture.current ? finishCapture.current() : stopCapture() }, '暂停收音'),
+      h(Button, { size:'sm', onClick:()=>append('',actor) }, '键入发言')),
+    live && h('div', { role:'status' }, interim || '正在收音…'),
+    rows.map(row=>h('div',{ key:row.id, className:'pw-material-row' },
+      h('select',{ value:row.actor, disabled:saving, 'aria-label':'核对说话人', onChange:e=>chooseRole(row,e.target.value) },
+        h('option',{value:'unknown'},'请指定说话人 '+row.speaker), h('option',{value:'interviewer'},'律师'), h('option',{value:'respondent'},'当事人')),
+      h('textarea',{ 'aria-label':'实际发言', value:row.content, disabled:saving, onChange:e=>setRows(prev=>prev.map(s=>s.id===row.id?{...s,content:e.target.value}:s)) }),
+      h(Button,{size:'sm',disabled:saving,onClick:()=>setRows(prev=>prev.filter(s=>s.id!==row.id))},'移除此段'))),
+    h('div',{ className:'pw-tools' },
+      h(Button,{disabled:saving || !rows.length || rows.some(s=>s.actor==='unknown'||!s.content.trim()),onClick:save},'保存实际发言'),
+      h('label',null,h('input',{ type:'checkbox', checked:auto, onChange:e=>setAuto(e.target.checked) }),'停顿时建议追问'),
+      h(Button,{onClick:request},'给我一个追问'),
+      h('label',null,h('input',{type:'checkbox',checked:voice,disabled:!window.speechSynthesis,onChange:e=>{setVoice(e.target.checked);window.speechSynthesis?.cancel()}}),'启用语音播报')),
+    suggestion && h('div',{className:'pw-prep-review'},h('strong',null,'建议问法'),h('p',null,suggestion),
+      references.length > 0 && h('details',null,h('summary',null,'本轮参考材料'),references.map((r,i)=>h('p',{key:i},r.name+' §'+r.p+' · '+r.speaker+'：'+r.quote))),
+      voice && h(Button,{disabled:live,title:live?'暂停收音后播报，保留句尾转写':'朗读所选问题',onClick:()=>speak(suggestion)},'朗读这道问题'),
+      voice && h(Button,{onClick:()=>window.speechSynthesis.cancel()},'停止播报')),
+    error && h('p',{role:'alert'},error),
+    h('div',{className:'pw-tools'},
+      h(Button,{disabled:live||saving||rows.length>0,onClick:()=>changeHost('ai')},'交给 AI 主持'),
+      h(Button,{disabled:live||saving||rows.length>0,onClick:onFinish},'结束访谈')))
+}
+
+/** 只展示已许可引用的证据。来源点击后按段回查，本场提问与家属导出均不复制原始材料。 */
+function SessionSources({ id }) {
+  const [open, setOpen] = useState(false)
+  const [prep, setPrep] = useState(null)
+  const [excerpt, setExcerpt] = useState('')
+  useEffect(() => {
+    if (!open || prep) return
+    let active = true
+    api('/preparations/' + id).then(data => { if (active) setPrep(data) }, e => { if (active) setExcerpt(e.message) })
+    return () => { active = false }
+  }, [id, open, prep])
+  return h('details', { className:'pw-materials', onToggle:e=>setOpen(e.currentTarget.open) },
+    h('summary',null,'访前简报与出处'),
+    open && prep && h('div',null,h('p',{style:{whiteSpace:'pre-wrap'}},prep.brief),
+      prep.evidence.map((item,i)=>h('details',{key:i},h('summary',null,item.point),
+        h('blockquote',null,item.quote), h(Button,{size:'sm',onClick:async()=>{
+          try {
+            const page=await api('/preparations/'+id+'/sources/'+item.source+'?p='+item.p)
+            setExcerpt(page.map(r=>'§'+r.p+' '+r.text).join('\n'))
+          } catch(e) { setExcerpt(e.message) }
+        }},item.name+' §'+item.p)))),
+    open && excerpt && h('pre',{className:'pw-excerpt'},excerpt))
+}
+
+function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary, onSaved, changeHost }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
@@ -916,9 +1223,17 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
   const boxRef = useRef(null)
   const ended = interview.status === 'ended'
   const simulation = interview.mode === 'simulation'
-  const respondentName = interview.snapshot?.respondent?.name ?? ''
+  const respondentName = interview.respondentName || interview.snapshot?.respondent?.name || ''
+  const [readAloud, setReadAloud] = useState(false)
   const last = interview.messages.at(-1)
   const waiting = !ended && last?.actor === 'interviewer'
+  useEffect(() => {
+    if (!readAloud || ended || interview.host === 'lawyer' || last?.actor !== 'interviewer' || !window.speechSynthesis) return
+    const utterance = new SpeechSynthesisUtterance(last.content)
+    utterance.lang = 'zh-CN'
+    window.speechSynthesis.speak(utterance)
+    return () => window.speechSynthesis.cancel()
+  }, [readAloud, last?.id, ended, interview.host])
 
   useEffect(() => {
     const box = boxRef.current
@@ -994,6 +1309,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
   }
 
   const startListening = () => {
+    window.speechSynthesis?.cancel()
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!SpeechRecognition) {
       setVoiceNote('当前浏览器不支持语音输入，可改用键盘输入。')
@@ -1112,6 +1428,10 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
         }, '新建访谈'),
       ),
     ),
+    interview.preparationId && h(SessionSources,{id:interview.preparationId}),
+    !ended && interview.mode === 'human' && interview.host !== 'lawyer' && h('div',{className:'pw-tools'},
+      h(Button,{size:'sm',disabled:busy || listening || Boolean(draft.trim()),onClick:()=>changeHost('lawyer')},'由律师接手'),
+      h('label',null,h('input',{type:'checkbox',checked:readAloud,disabled:!window.speechSynthesis,onChange:e=>setReadAloud(e.target.checked)}),'朗读 AI 问题')),
     simulation
       ? h('div', { className: 'pw-vision-slot', style: { display: 'flex', justifyContent: 'flex-end', padding: '0 6px 10px', position: 'relative', zIndex: 6 } },
         h(VisionPanel, { state: visionState, stage }))
@@ -1161,6 +1481,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
       }, interview.source === 'import'
         ? '这是一份导入的访谈记录，只读；可以在「记录」里查看或导出。'
         : '这场访谈已经结束。你可以在「访谈记录」里回看或导出。')
+      : interview.host === 'lawyer' ? h(LawyerDesk,{key:interview.id,interview,onSaved,onFinish,changeHost})
       : h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 16, marginTop: 8 } },
         simulation && waiting
           ? h('div', null,
@@ -1911,6 +2232,25 @@ function renderSummaryText(text) {
   return nodes
 }
 
+/** 家属用稿只从本人勾选的发言生成，排除内部笔记、未采用建议及调试信息。 */
+function FamilyReview({ interview }) {
+  const [selected, setSelected] = useState([])
+  const [recipient, setRecipient] = useState('')
+  const answers = interview.messages.filter(m => m.actor === 'respondent')
+  const exportFile = () => {
+    const paragraphs = answers.filter(m => selected.includes(m.id)).map(m => m.content)
+    const text = ['# 价值观传承记录', interview.title, recipient.trim() ? '留给：' + recipient.trim() : '', ...paragraphs].filter(Boolean).join('\n\n')
+    const url = URL.createObjectURL(new Blob([text], {type:'text/markdown;charset=utf-8'}))
+    const link = document.createElement('a')
+    link.href = url; link.download = '传承记录-' + interview.id + '.md'; link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return h('details',{className:'pw-materials'},h('summary',null,'本人审阅 · 选择留给家人的段落'),
+    h('input',{'aria-label':'留给谁',value:recipient,placeholder:'留给谁（可选）',onChange:e=>setRecipient(e.target.value)}),
+    answers.map(m=>h('label',{key:m.id},h('input',{type:'checkbox',checked:selected.includes(m.id),onChange:e=>setSelected(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}),m.content)),
+    h(Button,{disabled:!selected.length,onClick:exportFile},'导出所选段落'))
+}
+
 function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }) {
   const active = SUMMARY_TABS.find((item) => item.id === tab) ?? SUMMARY_TABS[0]
   const tabs = interview.source === 'import' ? SUMMARY_TABS.filter((item) => item.id === 'record') : SUMMARY_TABS
@@ -2019,6 +2359,7 @@ function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }
         },
       }, item.label))),
     card(body),
+    interview.mode === 'human' && interview.status === 'ended' && h(FamilyReview,{interview}),
   )
 }
 
@@ -2505,7 +2846,13 @@ function WorkbenchPage() {
   } else {
     body = current
       ? h(Conversation, {
-        interview: current, busy, running,
+        key: current.id, interview: current, busy, running,
+        onSaved: item => { setCurrent(prev => prev?.id === item.id ? item : prev); void refresh() },
+        changeHost: host => guard(async () => {
+          const epoch = epochRef.current
+          const next = await api('/interviews/' + current.id + '/host', { method:'POST', body:JSON.stringify({host}) })
+          if (epoch === epochRef.current) setCurrent(next)
+        }),
         onAnswer: async (content) => { await answer(content) },
         onSimulate: simulate,
         onStop: () => { stopRef.current = true },
@@ -2515,7 +2862,7 @@ function WorkbenchPage() {
         onSummary: openSummary,
       })
       : h(InterviewLanding, {
-        busy,
+        busy, interviews,
         modelLabel: 'DSH 默认模型',
         respondents: config?.respondents ?? [],
         onStart: start,

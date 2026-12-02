@@ -7,10 +7,11 @@
 
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { extname, join } from 'node:path'
+import { basename, extname, join } from 'node:path'
 
 import {
   createInterview,
+  appendMessage,
   listInterviews,
   normalizeFolderName,
   openStore,
@@ -25,14 +26,15 @@ import {
 } from './store.js'
 import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
 import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
+import { askModel, invalid, prepare, readPreparation, readSourceParagraphs, retrieveBackground, uploadSource } from './materials.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.2.20'
+export const VERSION = '0.3.0'
 
 /** 需要的 Cordis 服务。 */
-export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
+export const inject = ['webServer', 'agentLoop', 'agentDefaultModel', 'llm']
 
 /** 本插件独占的 HTTP 路由前缀。 */
 const PREFIX = '/parable-api'
@@ -89,9 +91,9 @@ async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
  * Cordis 插件入口。
  * @param {import('@deepseek-ai/cordis').Context} ctx
  */
-export function apply(ctx) {
+export function apply(ctx, config = {}) {
   let storePromise
-  const store = () => (storePromise ??= openStore())
+  const store = () => (storePromise ??= openStore(config.dataHome))
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
@@ -131,6 +133,24 @@ export function apply(ctx) {
         if (route === '/state' && method === 'GET') {
           const [config, interviews, folders] = await Promise.all([readConfig(root), listInterviews(root), readFolders(root)])
           reply(res, 200, { version: VERSION, config, interviews, folders })
+          return
+        }
+
+        if (route === '/materials' && method === 'POST') {
+          reply(res, 201, await uploadSource(root, url.searchParams.get('name') || '', await readRawBody(req)))
+          return
+        }
+        if (route === '/preparations' && method === 'POST') {
+          reply(res, 201, await prepare(ctx, root, await readBody(req)))
+          return
+        }
+        const preparationRoute = route.match(/^\/preparations\/([\w-]+)(?:\/sources\/(\d+))?$/)
+        if (preparationRoute && method === 'GET') {
+          const prep = await readPreparation(root, preparationRoute[1])
+          const page = Number(url.searchParams.get('p') || 1)
+          if (!Number.isSafeInteger(page) || page < 1) throw invalid('无效段号')
+          const publicView = { id: prep.id, person: prep.person, evidence: prep.evidence, brief: prep.brief }
+          reply(res, 200, preparationRoute[2] === undefined ? publicView : await readSourceParagraphs(root, prep, Number(preparationRoute[2]), page, req.headers['x-parable-private']))
           return
         }
 
@@ -226,7 +246,7 @@ export function apply(ctx) {
             mode: 'import',
             source: 'import',
             format: parsed.format,
-            originalName: String(body?.originalName ?? fileName).slice(0, 160),
+            originalName: basename(String(body?.originalName || fileName)).replace(/[<>:"|?*]/g, '_').slice(-160) || fileName,
             respondentName: String(body?.respondentName ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
             status: 'ended',
             folder,
@@ -270,8 +290,23 @@ export function apply(ctx) {
         if (route === '/interviews' && method === 'POST') {
           const body = await readBody(req)
           const config = await readConfig(root)
+          if (body.preparationId) {
+            const prep = await readPreparation(root, body.preparationId)
+            // 同一次准备仅创建一次；重试直接恢复，不重复计费或生成首问。
+            const created = await withInterviewLock(prep.id, async () => {
+              const existing = await readInterview(root, prep.id)
+              if (existing) return existing
+              const clue = prep.evidence[Number(body.topic) || 0]
+              const opening = body.freeOpening ? '' : clue?.question
+              return createInterview(root, { config, preparationId: prep.id, person: prep.person, opening,
+                host: body.host === 'lawyer' ? 'lawyer' : 'ai', title: body.title || prep.person + '的传承访谈' })
+            })
+            reply(res, 201, created)
+            return
+          }
           const interview = await createInterview(root, {
             config,
+            host: body.mode === 'human' && body.host === 'lawyer' ? 'lawyer' : undefined,
             title: body?.title,
             mode: body?.mode,
             respondentId: body?.respondentId,
@@ -280,7 +315,7 @@ export function apply(ctx) {
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder|host|live|suggest|speech-token))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
@@ -369,6 +404,57 @@ export function apply(ctx) {
 
         if (method !== 'POST') {
           reply(res, 405, { error: '方法不支持', code: 'METHOD_NOT_ALLOWED' })
+          return
+        }
+
+        if (['host', 'live', 'suggest', 'speech-token'].includes(action)) {
+          if (interview.status !== 'active' || interview.mode !== 'human') throw invalid('需要进行中的真人访谈', 409)
+          const body = await readBody(req)
+          if (action === 'speech-token') {
+            if (interview.host !== 'lawyer') throw invalid('双人收音需要律师主持', 409)
+            const key = process.env.PARABLE_DEEPGRAM_KEY
+            if (!key) throw invalid('尚未配置双人云转写。可使用按角色听写或键入。', 409)
+            const result = await fetch('https://api.deepgram.com/v1/auth/grant', {
+              method: 'POST', headers: { Authorization: 'Token ' + key }, signal: AbortSignal.timeout(15000),
+            })
+            if (!result.ok) throw invalid('无法获取临时语音凭据，请检查转写服务配置', 502)
+            reply(res, 200, { token: (await result.json()).access_token })
+            return
+          }
+          if (action === 'suggest') {
+            if (interview.host !== 'lawyer') throw invalid('仅律师主持可请求现场建议', 409)
+            const prep = interview.preparationId ? await readPreparation(root, interview.preparationId) : null
+            const turns = interview.messages.slice(-8).map(m => ({ actor: m.actor, text: m.content.slice(-1800) }))
+            for (const item of (Array.isArray(body.draft) ? body.draft.slice(-8) : [])) {
+              if (typeof item.text === 'string' && ['interviewer','respondent'].includes(item.actor)) turns.push({actor:item.actor, text:item.text.slice(-1800)})
+            }
+            const background = retrieveBackground(prep, turns.at(-1)?.text || '')
+            const question = await askModel(ctx, '你是律师的访谈助手。根据最新实际回答和获准材料给出一个适合当面的中文开放式追问，仅返回问句。保留归属，接纳更正，不重复已答问题。', {
+              turns, background,
+            })
+            reply(res, 200, { question, references: background ? JSON.parse(background).sources : [], after: interview.messages.at(-1)?.id || '' })
+            return
+          }
+          const updated = await withInterviewLock(id, async () => {
+            const fresh = await readInterview(root, id)
+            if (fresh?.status !== 'active') throw invalid('访谈已结束', 409)
+            if (action === 'host') {
+              if (!['lawyer', 'ai'].includes(body.host)) throw invalid('无效主持方式')
+              fresh.host = body.host
+              if (body.host === 'ai' && !fresh.messages.length) appendMessage(fresh, 'interviewer', '您今天最想从哪件事讲起？')
+              releaseAgent(id)
+            } else {
+              if (fresh.host !== 'lawyer') throw invalid('主持方式已经改变', 409)
+              if (!Array.isArray(body.segments) || !body.segments.length) throw invalid('没有要保存的发言')
+              for (const s of body.segments) {
+                if (!/^[a-zA-Z0-9-]{8,80}$/.test(s.id || '') || !['interviewer', 'respondent'].includes(s.actor) || typeof s.content !== 'string' || !s.content.trim()) throw invalid('请核对每段文字和说话人')
+                if (fresh.messages.some(m => m.id === s.id)) continue
+                appendMessage(fresh, s.actor, s.content, { id: s.id, host: 'lawyer', rawText: String(s.rawText || ''), capturedAt: s.at || null })
+              }
+            }
+            return writeInterview(root, fresh)
+          })
+          reply(res, 200, updated)
           return
         }
 
