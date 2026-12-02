@@ -25,13 +25,15 @@ import {
   writeInterview,
 } from './store.js'
 import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
-import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
+import { MAX_IMPORT_BYTES, parseDocument, transcriptFromText } from './import.js'
 import { askModel, invalid, prepare, readPreparation, readSourceParagraphs, retrieveBackground, uploadSource } from './materials.js'
+
+import { documentArchive } from './documents.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.3.0'
+export const VERSION = '0.4.0'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel', 'llm']
@@ -92,6 +94,7 @@ async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
  * @param {import('@deepseek-ai/cordis').Context} ctx
  */
 export function apply(ctx, config = {}) {
+  let archive
   let storePromise
   const store = () => (storePromise ??= openStore(config.dataHome))
 
@@ -136,6 +139,28 @@ export function apply(ctx, config = {}) {
           return
         }
 
+        archive ??= documentArchive(ctx, root)
+        if (route === '/documents' && method === 'GET') {
+          reply(res, 200, await archive.list())
+          return
+        }
+        if (route === '/documents' && method === 'POST') {
+          reply(res, 201, await archive.upload(url.searchParams.get('name') || '', await readRawBody(req)))
+          return
+        }
+        const documentRoute = route.match(/^\/documents\/([a-f0-9]{64})(?:\/(analyze|transcript))?$/)
+        if (documentRoute) {
+          const [, id, action] = documentRoute
+          if (!action && method === 'GET') reply(res, 200, await archive.detail(id))
+          else if (!action && method === 'PUT') reply(res, 200, await archive.label(id, await readBody(req)))
+          else if (action === 'analyze' && method === 'POST') reply(res, 202, await archive.analyze(id))
+          else if (action === 'transcript' && method === 'GET') {
+            const doc = await archive.detail(id)
+            const parsed = transcriptFromText(doc.paragraphs.join('\n'), doc.name, doc.format)
+            reply(res, 200, { ...parsed, messages: undefined, turns: parsed.messages.length, sample: parsed.messages.slice(0, 6) })
+          } else reply(res, 405, { error: '不支持的文档操作' })
+          return
+        }
         if (route === '/materials' && method === 'POST') {
           reply(res, 201, await uploadSource(root, url.searchParams.get('name') || '', await readRawBody(req)))
           return
@@ -231,11 +256,21 @@ export function apply(ctx, config = {}) {
           const body = await readBody(req)
           const token = String(body?.token ?? '').replace(/[^a-zA-Z0-9-]/g, '')
           const tmpDir = join(root.root, 'imports', 'tmp')
-          const names = await readdir(tmpDir).catch(() => [])
-          const fileName = names.find((name) => name.startsWith(`${token}.`))
-          if (!token || !fileName) throw Object.assign(new Error('导入文件已过期，请重新选择'), { statusCode: 400, code: 'IMPORT_EXPIRED' })
-          const buffer = await readFile(join(tmpDir, fileName))
-          const parsed = parseDocument(buffer, fileName)
+          let fileName, buffer, parsed
+          if (body.documentId) {
+            const doc = await archive.detail(body.documentId)
+            const original = await archive.original(doc.id)
+            fileName = original.name
+            buffer = original.bytes
+            parsed = transcriptFromText(doc.paragraphs.join('\n'), doc.name, doc.format)
+          } else {
+            // 兼容仍持有旧版导入预览令牌的客户端。
+            const names = await readdir(tmpDir).catch(() => [])
+            fileName = names.find(name => name.startsWith(token + '.'))
+            if (!token || !fileName) throw invalid('导入文件已过期，请重新选择')
+            buffer = await readFile(join(tmpDir, fileName))
+            parsed = parseDocument(buffer, fileName)
+          }
           const id = randomUUID()
           const now = new Date().toISOString()
           const folders = await readFolders(root)
@@ -265,7 +300,7 @@ export function apply(ctx, config = {}) {
           await mkdir(dir, { recursive: true })
           await writeFile(join(dir, interview.originalName || fileName), buffer)
           await writeInterview(root, interview)
-          await unlink(join(tmpDir, fileName)).catch(() => {})
+          if (!body.documentId) await unlink(join(tmpDir, fileName)).catch(() => {})
           reply(res, 201, interview)
           return
         }

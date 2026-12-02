@@ -5,7 +5,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
-import { readDocumentText } from './import.js'
+import { extractDocument } from './document-text.js'
 import { readInterview, writeJson } from './store.js'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -39,7 +39,7 @@ export async function askModel(ctx, instruction, data) {
   return answer
 }
 
-function jsonReply(text) {
+export function jsonReply(text) {
   try { return JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi, '')) }
   catch { throw invalid('模型未返回有效的结构化结果，请重试', 502) }
 }
@@ -63,13 +63,13 @@ export function* documentChunks(text, limit = 4000) {
 
 export async function uploadSource(store, name, buffer) {
   const filename = basename(name).slice(-160)
-  const { text } = readDocumentText(buffer, filename)
+  const { text, pages } = await extractDocument(buffer, filename)
   const id = hash(Buffer.concat([Buffer.from(filename + '\0'), buffer]))
   const dir = join(store.root, 'materials', id)
   await mkdir(dir, { recursive: true })
   // 相同哈希的原件和正文完全相同。元数据在完整落盘后才发布。
   await writeFile(join(dir, 'original' + extname(filename).toLowerCase()), buffer, { flag: 'wx' }).catch(err => { if (err.code !== 'EEXIST') throw err })
-  await writeJson(join(dir, 'source.json'), { name: filename, text })
+  await writeJson(join(dir, 'source.json'), { name: filename, text, pages })
   return { id, name: filename, chars: text.length }
 }
 
@@ -83,7 +83,7 @@ export async function sourceText(store, ref) {
     }
     const name = basename(record.originalName || '')
     const buffer = await readFile(join(store.root, 'imports', id, name)).catch(() => { throw invalid('旧记录缺少原件，请重新上传以读取全文') })
-    return { name, text: readDocumentText(buffer, name).text }
+    return { name, text: (await extractDocument(buffer, name)).text }
   }
   try { return JSON.parse(await readFile(join(store.root, 'materials', id, 'source.json'), 'utf8')) }
   catch { throw invalid('找不到上传的文件，请重选') }

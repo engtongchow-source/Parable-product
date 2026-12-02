@@ -296,6 +296,11 @@ export function readDocumentText(buffer, filename) {
 /** 记录页继续使用原有问答视图；访前分析直接使用上面的完整文本。 */
 export function parseDocument(buffer, filename) {
   const { text, format } = readDocumentText(buffer, filename)
+  return transcriptFromText(text, filename, format)
+}
+
+/** 已归档的 PDF、Word 或文本可直接使用同一套说话人识别。 */
+export function transcriptFromText(text, filename, format) {
   const name = String(filename ?? '')
   const parsed = parseTranscript(text)
   // 标题优先取文件里第一行短标题，否则用文件名。

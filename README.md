@@ -26,7 +26,7 @@ parable-product/
 
 装在 DSH 里的访谈工作台：真人/模拟访谈、语音输入与自动润色、记录与导出、采访者设置（只读查看）。
 
-记录页支持文件夹分组与筛选，每份纪要可生成三档总结（整体梳理 / 受访者要点 / 采访者复盘）；已有的 Word（`.docx`）或文本纪要可以直接导入。
+记录页支持文件夹分组与筛选，每份纪要可生成三档总结（整体梳理 / 受访者要点 / 采访者复盘）；文档页可将归档纪要导入为访谈记录。
 
 详见 [packages/dsh-workbench/README.md](packages/dsh-workbench/README.md)。
 
@@ -45,8 +45,12 @@ parable-product/
 
 ## 路线
 
-**中文**　工作台 0.3.0 支持从首页导入家族旧资料，按出处核对模型提取的访谈线索，选择 AI 或律师主持。律师可使用文字、分角色听写、可选的双人云转写及语音播报。[使用与配置](packages/dsh-workbench/README.md) · [产品与技术规划](docs/document-import-plan.md)
+**中文**　在「文档」上传 DOCX、带文字层的 PDF、UTF-8 TXT 或 Markdown（每份最多 15 MB）。上传成功后，DSH 当前模型在后台逐段生成总结。打开文档并点击总结下的引用，可在旁边查看带高亮的原文；PDF 同时显示页码。支持按名称搜索，组合筛选用户命名的家族、内容种类和文件格式。单份文档可修改归档信息，也可导入为访谈记录。历史上传件可手动生成首份总结，旧版标为私阅的资料保留在原访谈准备中。
 
-**English**　Workbench 0.3.0 can prepare AI-led or lawyer-led interviews from existing family records, with source-linked findings, optional live speech input, and spoken prompts. [Usage and setup](packages/dsh-workbench/README.md) · [Design plan](docs/document-import-plan.md)
+真人访谈勾选「用已有资料开始访谈」，通过「选择文件」和「选择已有记录」打开右侧窗口，按名称搜索并多选。点击「开始访谈」后，模型根据所选资料准备开场。 [使用与配置](packages/dsh-workbench/README.md)
+
+**English**　Upload DOCX, text-layer PDF, UTF-8 TXT or Markdown files (up to 15 MB each) in Documents. The configured DSH model summarizes each new upload in the background. Open a summary and select a citation to highlight the exact passage in the adjacent reader. PDF citations include page numbers. Search by filename and combine family, content category and format filters. Open a document to edit its labels or convert it into an interview record. Previously uploaded documents can be analyzed on demand. Legacy private sources retain their restricted preparation view.
+
+For a human interview, enable “用已有资料开始访谈”. Open either picker on the right to search and select multiple archived documents or records. Start the interview to prepare an opening from the selected sources. [Usage and setup](packages/dsh-workbench/README.md)
 
 见 [docs/roadmap.md](docs/roadmap.md)。下一步是 P5 愿景上下文：先把 `applyVisionDelta` / `validateVisionState` 抽到 `domain/vision.js`，插件与网站共同引用。

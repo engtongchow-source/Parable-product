@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.3.0'
+const CLIENT_VERSION = '0.4.0'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -251,6 +251,43 @@ const CSS = `
   border: 1px solid #D8C39C; transform: rotate(45deg); background: #F7F3EA; }
 .pw-node { position: absolute; left: 13px; width: 7px; height: 7px; transform: rotate(45deg);
   border: 1px solid #CDBB97; background: #FBF7EE; }
+.pw-docs { width:100%; max-width:1160px; margin:0 auto; color:#27354a }
+.pw-doc-head,.pw-doc-filters,.pw-doc-row,.pw-prep-picks .pw-tools { display:flex; gap:14px; align-items:center; flex-wrap:wrap }
+.pw-doc-head { justify-content:space-between }
+.pw-doc-head h2,.pw-doc-panel h3,.pw-source-picker h3 { font-family:Georgia,"Songti SC",serif; margin:6px 0 12px; overflow-wrap:anywhere }
+.pw-doc-head h2 { flex:1 }
+.pw-doc-head .pw-btn:first-child { order:1 }
+.pw-doc-hint,.pw-doc-row span,.pw-doc-row small,.pw-doc-panel small,.pw-pick-list small { color:#66685d; font-size:13px; line-height:1.7 }
+.pw-doc-filters { align-items:end; padding:15px 0 22px }
+.pw-doc-field { display:grid; gap:5px; color:#605848; font-size:13px; min-width:120px }
+.pw-doc-field input,.pw-doc-field select,.pw-source-picker input[type=search] { padding:9px 12px; background:#fffdf8; color:#27354a; border:1px solid #d8cebc; border-radius:8px }
+.pw-doc-list { border-top:1px solid #d8cebc }
+.pw-doc-row { background:#fffdf8; border:0; border-bottom:1px solid #ded5c4; color:inherit; width:100%; padding:16px; text-align:left; cursor:pointer }
+.pw-doc-row:hover,.pw-pick-list label:hover { background:#f4eddf }
+.pw-doc-row strong { flex:1; min-width:150px; overflow-wrap:anywhere }
+.pw-doc-row small { min-width:5em; text-align:end }
+.pw-doc-spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start }
+.pw-doc-panel,.pw-source-picker { background:#fffdf8; border:1px solid #d8cebc; border-radius:14px; padding:20px; overflow-wrap:anywhere }
+.pw-doc-panel article { border-top:1px solid #e7e0d3; padding:10px 0; line-height:1.8 }
+.pw-doc-panel article h4 { margin:4px 0 }
+.pw-doc-panel article p { margin:4px 0 8px; white-space:pre-wrap }
+.pw-doc-panel { max-height:65vh; overflow:auto }
+.pw-doc-panel:last-child { display:flex; flex-direction:column }
+.pw-source-pane { overflow:auto; line-height:1.9; white-space:pre-wrap; min-height:4em }
+.pw-source-pane small,.pw-pick-list small { display:block }
+.pw-source-pane mark { background:#ffdc78; color:#302514 }
+.pw-citation { cursor:pointer; border:1px solid #d8c5a2; border-radius:5px; background:#faf4e7; color:#654e2e; margin:0 6px 4px 0 }
+.pw-citation[aria-pressed=true] { background:#f5ddac }
+.pw-doc-error { white-space:pre-line; color:#873e30 }
+.pw-prep-picks { margin-top:16px }
+.pw-landing:has(.pw-source-picker) { animation:none }
+.pw-source-overlay { position:fixed; inset:0; z-index:80; display:flex; justify-content:flex-end; align-items:center; padding:16px; background:#18233735 }
+.pw-source-picker { width:min(360px,100%); max-height:80vh; display:flex; flex-direction:column; gap:12px; box-shadow:0 12px 40px #26324633; animation:pw-slide-in .16s ease-out }
+@keyframes pw-slide-in { from { transform:translateX(30px); opacity:0 } }
+.pw-pick-list { overflow:auto; max-height:50vh }
+.pw-pick-list label { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #e7e0d3; cursor:pointer }
+@media(max-width:800px) { .pw-doc-spread { grid-template-columns:1fr } .pw-doc-field { min-width:0 } }
+
 .pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #C2A678; display: inline-block; }
 .pw-colophon { display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
@@ -514,83 +551,192 @@ const fmtTime = (iso) => {
  * 访谈空间
  * ------------------------------------------------------------------ */
 
-/** 经办人先选择资料用途，只有点击分析后才会调用配置好的模型。 */
+
+/** 资料目录只有在打开文档页或访前选择器时才读取。后台生成期间只轮询轻量索引。 */
+function useDocuments() {
+  const [rows, setRows] = useState([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const seq = useRef(0)
+  const reload = useCallback(async () => {
+    const request = ++seq.current
+    try {
+      const data = await api('/documents')
+      if (request === seq.current) { setRows(data); setError('') }
+    } catch (err) { if (request === seq.current) setError(err.message) }
+    finally { if (request === seq.current) setLoading(false) }
+  }, [])
+  useEffect(() => { void reload(); return () => { seq.current++ } }, [reload])
+  const pending = rows.some(row => row.status === 'pending')
+  useEffect(() => {
+    if (!pending) return
+    const timer = setInterval(reload, 3000)
+    return () => clearInterval(timer)
+  }, [pending, reload])
+  return { rows, loading, error, reload }
+}
+
+const docStatus = { idle: '待分析', pending: '正在分析', done: '总结已就绪', failed: '分析失败' }
+const contentKinds = ['家谱', '家族宪章', '访谈纪要', '书信', '回忆录', '其他']
+const formatName = value => ({ docx: 'Word', txt: 'TXT', md: 'Markdown', pdf: 'PDF' })[value] || value
+const docField = (label, child) => h('label', { className: 'pw-doc-field' }, label, child)
+const matchingName = (text, query) => text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+const docError = message => message && h('p', { role: 'alert', className: 'pw-doc-error' }, message)
+
+/** 只有引文经过服务端逐字比对后才显示按钮；高亮位置采用同一份归档正文的段号和偏移。 */
+function DocumentReader({ row, families, kinds, onRefresh, onImport, onBack }) {
+  const [doc, setDoc] = useState(null)
+  const [family, setFamily] = useState(row.family)
+  const [kind, setKind] = useState(row.kind)
+  const [citation, setCitation] = useState(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [page, setPage] = useState(0)
+  const pageSize = 48
+  const mark = useRef(null)
+  const reader = useRef(null)
+  useEffect(() => {
+    let active = true
+    api('/documents/' + row.id).then(data => { if (active) { setDoc(data); setError('') } })
+      .catch(err => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [row.id, row.status, reloadKey])
+  useEffect(() => {
+    // 只滚动原文栏，保留正在阅读的总结位置；窄屏时将原文栏带入视野。
+    if (!mark.current) return
+    const pane = reader.current
+    pane.scrollTop += mark.current.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 3
+    if (window.matchMedia('(max-width: 800px)').matches) pane.scrollIntoView({ block: 'center' })
+  }, [citation])
+  async function update(action) {
+    setSaving(true); setError('')
+    try {
+      await api('/documents/' + row.id + (action === 'save' ? '' : '/analyze'), action === 'save'
+        ? { method: 'PUT', body: JSON.stringify({ family, kind }) } : { method: 'POST' })
+      await onRefresh()
+    } catch (err) { setError(err.message) }
+    finally { setSaving(false) }
+  }
+  const withSuggestions = (value, onChange, list) => h('input', { value, list, maxLength: 80, placeholder: '选择或输入名称', onChange: e => onChange(e.target.value) })
+  const location = p => (doc?.pages?.[p-1] ? '第 ' + doc.pages[p-1] + ' 页 · ' : '') + '第 ' + p + ' 段'
+  return h('section', { className: 'pw-docs pw-fade' },
+    h('div', { className: 'pw-doc-head' }, h(Button, { onClick: onBack, size:'sm' }, '返回文档'), h('h2', null, row.name)),
+    h('div', { className: 'pw-doc-filters' },
+      docField('家族', withSuggestions(family,setFamily,'pw-families')), docField('内容种类', withSuggestions(kind,setKind,'pw-kinds')),
+      h('datalist', {id:'pw-families'}, families.map(k=>h('option',{key:k,value:k}))),
+      h('datalist', {id:'pw-kinds'}, kinds.map(k=>h('option',{key:k,value:k}))),
+      h(Button,{disabled:saving || (row.family === family && row.kind === kind),onClick:()=>update('save')},'保存分类'),
+      h(Button,{onClick:()=>onImport(row)},'导入为访谈记录')),
+    docError(error), error && !doc && h(Button,{onClick:()=>setReloadKey(k=>k+1)},'重新读取'),
+    h('div', {className:'pw-doc-spread'},
+      h('section', {className:'pw-doc-panel'}, h('h3',null,'文档总结'),
+        row.status !== 'done' && h('p', {role:'status'}, row.error || docStatus[row.status]),
+        ['idle','failed'].includes(row.status) && h(Button,{disabled:saving,onClick:()=>update('analyze')},row.status === 'idle' ? '生成总结' : '重试分析'),
+        doc?.sections.map((s,i)=>h('article',{key:i},h('h4',null,s.title),h('p',null,s.body),
+          s.citations.map((c,j)=>h('button',{type:'button',className:'pw-citation',key:j,title:c.quote,
+            'aria-pressed':citation?.section===i && citation?.index===j,
+            onClick:()=>{setPage(Math.floor((c.p-1)/pageSize));setCitation({...c,section:i,index:j})}},location(c.p)))))),
+      h('section', {className:'pw-doc-panel'},h('h3',null,'原文'),h('small',null,row.name),
+        doc && doc.paragraphs.length > pageSize && h('div',{className:'pw-tools'},
+          h(Button,{size:'sm',disabled:page===0,onClick:()=>{setPage(page-1);reader.current.scrollTop=0}},'上一组'),
+          h('small',null,(page+1)+' / '+Math.ceil(doc.paragraphs.length/pageSize)),
+          h(Button,{size:'sm',disabled:(page+1)*pageSize>=doc.paragraphs.length,onClick:()=>{setPage(page+1);reader.current.scrollTop=0}},'下一组')),
+        h('div',{ref:reader,className:'pw-source-pane',tabIndex:0,'aria-label':'文档原文'},
+          !doc && h('p',null,'正在读取原文…'),
+          doc?.paragraphs.slice(page*pageSize,(page+1)*pageSize).map((line,index)=>{
+            const i=page*pageSize+index
+            const c = citation?.p === i+1 ? citation : null
+            return h('p',{key:i}, h('small',null,location(i+1)), c
+              ? [line.slice(0,c.offset),h('mark',{key:'quote',ref:mark},line.slice(c.offset,c.offset+c.quote.length)),line.slice(c.offset+c.quote.length)] : line)
+          })))))
+}
+
+function Documents({ onImport }) {
+  const {rows, reload, loading, error} = useDocuments()
+  const [selected, setSelected] = useState('')
+  const [query, setQuery] = useState('')
+  const [family, setFamily] = useState('*')
+  const [kind, setKind] = useState('*')
+  const [format, setFormat] = useState('*')
+  const [uploading, setUploading] = useState(false)
+  const [failures, setFailures] = useState([])
+  const picker = useRef(null)
+  const unique = key => [...new Set(rows.map(row => row[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh'))
+  const current = rows.find(row=>row.id === selected)
+  const families = unique('family'), kinds = unique('kind')
+  async function upload(files) {
+    setUploading(true); setFailures([])
+    for (const file of files) {
+      try {
+        const response = await fetch('/parable-api/documents?name='+encodeURIComponent(file.name), {method:'POST',body:file})
+        if (!response.ok) throw new Error((await response.json()).error || '上传失败')
+        await reload()
+      } catch (err) { setFailures(list=>[...list,file.name+' · '+err.message]) }
+    }
+    setUploading(false)
+  }
+  if (current) return h(DocumentReader,{key:current.id,row:current,families,kinds:[...new Set([...contentKinds,...kinds])],onRefresh:reload,onImport,onBack:()=>setSelected('')})
+  const filter = (label,value,set,values,formatLabel = s=>s) => docField(label,h('select',{'aria-label':label,value,onChange:e=>set(e.target.value)},
+    h('option',{value:'*'},'全部'),values.map(k=>h('option',{value:k,key:k},formatLabel(k) || '未分类'))))
+  const filtered = rows.filter(row => matchingName(row.name,query) && (family === '*' || row.family === family)
+    && (kind === '*' || row.kind === kind) && (format === '*' || row.format === format))
+  return h('section',{className:'pw-docs pw-fade'},
+    h('div',{className:'pw-doc-head'},h('h2',null,'文档'),h(Button,{variant:'primary',disabled:uploading,onClick:()=>picker.current.click()},uploading?'正在上传…':'上传文档'),
+      h('input',{ref:picker,type:'file',multiple:true,hidden:true,accept:'.docx,.pdf,.md,.markdown,.txt',onChange:e=>{const files=Array.from(e.target.files);e.target.value='';void upload(files)}})),
+    h('p',{className:'pw-doc-hint'},'支持 Word、文字版 PDF、TXT 和 Markdown，单份上限 15 MB。上传后由当前 DSH 模型生成带出处的总结。'),
+    h('div',{className:'pw-doc-filters'},docField('按名称搜索',h('input',{type:'search',placeholder:'输入文件名',value:query,onChange:e=>setQuery(e.target.value)})),
+      filter('家族',family,setFamily,['',...families]),filter('内容种类',kind,setKind,['',...kinds]),filter('文件格式',format,setFormat,unique('format'),formatName)),
+    docError([error,...failures].filter(Boolean).join('\n')), error && h(Button,{onClick:reload},'重新读取'),
+    h('div',{className:'pw-doc-list'},filtered.map(row=>h('button',{className:'pw-doc-row',key:row.id,type:'button',onClick:()=>setSelected(row.id)},
+      h('strong',null,row.name),h('span',null,[row.family || '未归档家族',row.kind || '未分类',formatName(row.format)].join(' · ')),h('small',null,docStatus[row.status])))),
+    !filtered.length && !error && h('p',null,loading?'正在读取文档…':rows.length?'没有符合条件的文档。':'文档库中还没有文件。'))
+}
+
+/** 选择结果由父表单持有。搜索、切换窗口或关闭窗口均会保留已勾选的资料。 */
+function SourcePicker({ title, rows, selected, toggle, onClose, loading, error, retry }) {
+  const [query,setQuery] = useState('')
+  const panel = useRef(null)
+  useEffect(()=>{
+    const previous=document.activeElement
+    panel.current.querySelector('input').focus()
+    return ()=>previous?.focus()
+  },[])
+  const visible = rows.filter(row=>matchingName(row.name,query))
+  function keydown(event) {
+    if (event.key === 'Escape') onClose()
+    if (event.key !== 'Tab') return
+    const controls=panel.current.querySelectorAll('input,button')
+    const first=controls[0], last=controls[controls.length-1]
+    if (event.shiftKey && document.activeElement===first) {event.preventDefault(); last.focus()}
+    if (!event.shiftKey && document.activeElement===last) {event.preventDefault(); first.focus()}
+  }
+  return h('div',{className:'pw-source-overlay',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
+    h('section',{className:'pw-source-picker',ref:panel,role:'dialog','aria-modal':true,'aria-label':title,onKeyDown:keydown},
+      h('h3',null,title),h('input',{type:'search','aria-label':'搜索名称',placeholder:'按名称搜索',value:query,onChange:e=>setQuery(e.target.value)}),
+      h('div',{className:'pw-pick-list'},visible.map(row=>h('label',{key:row.id},
+        h('input',{type:'checkbox',checked:selected.some(s=>s.id===row.id && s.archive===row.archive),onChange:()=>toggle(row)}),
+        h('span',null,row.name,row.info && h('small',null,row.info))))),
+      docError(error),error && h(Button,{onClick:retry},'重新读取'),
+      !visible.length && !error && h('p',null,loading?'正在读取…':query?'没有匹配的资料。':'暂无可选资料。'),
+      h(Button,{variant:'primary',onClick:onClose},'完成选择')))
+}
+
 function PreparationForm({ interviews, onStart, busy, title, host }) {
-  const [person, setPerson] = useState('')
-  const [sources, setSources] = useState([])
-  const [prep, setPrep] = useState(null)
-  const [topic, setTopic] = useState(0)
-  const [excerpt, setExcerpt] = useState('')
-  const [page, setPage] = useState(null)
-  const [status, setStatus] = useState('')
-  const [working, setWorking] = useState(false)
-  const pending = useRef(false)
-  const update = (index, field, value) => {
-    setSources(rows => rows.map((row, i) => i === index ? { ...row, [field]: value } : row))
-    setPrep(null); setExcerpt('')
-  }
-  const add = ref => {
-    setSources(rows => rows.some(row => row.id === ref.id) ? rows : [...rows, { ...ref, kind: '旧访谈', author: '', access: 'use' }])
-    setPrep(null); setExcerpt('')
-  }
-  const upload = async files => {
-    if (pending.current) return
-    pending.current = true; setWorking(true)
-    try {
-      for (const file of files) {
-        setStatus('正在读取 ' + file.name)
-        const response = await fetch('/parable-api/materials?name=' + encodeURIComponent(file.name), { method: 'POST', body: file })
-        const ref = await response.json()
-        if (!response.ok) throw new Error(ref.error)
-        add(ref)
-      }
-      setStatus('')
-    } catch (err) { setStatus(err.message) }
-    finally { pending.current = false; setWorking(false) }
-  }
-  const analyze = async () => {
-    if (pending.current) return
-    pending.current = true; setWorking(true); setStatus('模型正在逐段读取并核对引文…')
-    try {
-      const result = await api('/preparations', { method: 'POST', body: JSON.stringify({ person, sources }) })
-      setPrep(result); setTopic(0); setStatus('')
-    } catch (err) { setStatus(err.message) }
-    finally { pending.current = false; setWorking(false) }
-  }
-  const inspect = async (index, paragraph) => {
-    try {
-      const lines = await api('/preparations/' + prep.id + '/sources/' + index + '?p=' + paragraph, {headers:{'x-parable-private':prep.privateKey}})
-      setExcerpt(lines.map(row => '§' + row.p + ' ' + row.text).join('\n'))
-      setPage({ index, first:lines[0]?.p || 1, last:lines.at(-1)?.p || 1, end:lines.length < 3 })
-    } catch (err) { setStatus(err.message) }
-  }
-  const field = (name, control) => h('label', { className: 'pw-field' }, name, control)
-  return h('fieldset', { className: 'pw-materials', disabled: working || busy },
-    field('本次受访者', h('input', { className: 'pw-input', value: person, onChange: e => { setPerson(e.target.value); setPrep(null); setExcerpt('') } })),
-    field('上传同一家族的材料', h('input', { type: 'file', multiple: true, accept: '.docx,.txt,.md,.markdown', onChange: e => { const files = Array.from(e.target.files); e.target.value = ''; void upload(files) } })),
-    field('或选取已有记录', h('select', { className: 'pw-select', value: '', onChange: e => {
-      const row = interviews.find(r => r.id === e.target.value)
-      if (row) add({ id: row.id, archive: true, name: row.title })
-    } }, h('option', { value: '' }, '选择记录'), interviews.filter(r => r.mode !== 'simulation').map(r => h('option', { key: r.id, value: r.id }, r.title)))),
-    sources.map((s, index) => h('div', { key: s.id, className: 'pw-material-row' },
-      h('strong', null, s.name),
-      h('select', { 'aria-label': s.name + '的类型', value: s.kind, onChange: e => update(index, 'kind', e.target.value) }, ['旧访谈','家族宪章','律师纪要','家书或其他'].map(k => h('option', { key:k }, k))),
-      h('input', { 'aria-label': '作者或发言人', placeholder: '作者或发言人（可留空）', value: s.author, onChange: e => update(index, 'author', e.target.value) }),
-      h('select', { 'aria-label': s.name + '的用途', value: s.access, onChange: e => update(index, 'access', e.target.value) }, h('option', { value: 'use' }, '模型可分析并引用'), h('option', { value: 'private' }, '仅律师查看'), h('option', { value: 'exclude' }, '本次排除')))),
-    h(Button, { disabled: working || !person.trim() || !sources.some(s => s.access === 'use'), onClick: analyze }, prep ? '重新分析' : '交给 DSH 默认模型分析'),
-    status && h('p', { role: 'status' }, status),
-    prep && h('div', { className: 'pw-prep-review' },
-      h('strong', null, '访前简报'), h('p', { style: { whiteSpace: 'pre-wrap' } }, prep.brief),
-      h('small', null, prep.sources.filter(s=>s.access==='use').map(s=>s.name+' · 已分析 '+s.chunks+' 块').join(' / ')),
-      field('选择开场线索', h('select', { value: topic, onChange: e => {setTopic(Number(e.target.value)); setExcerpt('')} },
-        prep.evidence.map((item,i) => h('option', { key:i, value:i }, item.point)), h('option', { value:-1 }, '从本人想讲的事情开始'))),
-      prep.evidence[topic] && h('div', null, h('p', null, prep.evidence[topic].question),
-        h(Button, { size:'sm', onClick: () => inspect(prep.evidence[topic].source, prep.evidence[topic].p) }, prep.evidence[topic].name + ' §' + prep.evidence[topic].p)),
-      prep.sources.map((s,i) => s.access === 'private' && h(Button,{ key:s.id, size:'sm',onClick:()=>inspect(i,1) },'律师查看 · '+s.name)),
-      excerpt && h('div',null,h('pre', { className:'pw-excerpt' }, excerpt),
-        h(Button,{size:'sm',disabled:page.first<=1,onClick:()=>inspect(page.index,Math.max(1,page.first-2))},'上一段'),
-        h(Button,{size:'sm',disabled:page.end,onClick:()=>inspect(page.index,page.last+1)},'下一段')),
-      h(Button, { variant:'primary', disabled:busy, onClick:()=>onStart({ title, mode:'human', host, preparationId:prep.id, topic, freeOpening:topic < 0 }) }, '以这份资料开始访谈')))
+  const { rows, loading, error, reload } = useDocuments()
+  const [picker,setPicker] = useState('')
+  const [sources,setSources] = useState([])
+  const toggle = row => setSources(prev => prev.some(s=>s.id===row.id && s.archive===row.archive)
+    ? prev.filter(s=>s.id!==row.id || s.archive!==row.archive) : [...prev,row])
+  const records = interviews.filter(r=>r.mode!=='simulation').map(r=>({id:r.id,name:r.title,archive:true,kind:'旧访谈',info:fmtTime(r.createdAt)}))
+  const files = rows.map(r=>({id:r.id,name:r.name,archive:false,kind:r.kind || '文档',info:[r.family,r.kind,formatName(r.format)].filter(Boolean).join(' · ')}))
+  return h('div',{className:'pw-prep-picks'},
+    h('div',{className:'pw-tools'},...['file','record'].map(type=>h(Button,{key:type,disabled:busy,onClick:()=>setPicker(type)},
+      (type==='file'?'选择文件':'选择已有记录')+'（'+sources.filter(s=>s.archive===(type==='record')).length+'）')),
+      h(Button,{variant:'primary',disabled:busy || !sources.length,onClick:()=>onStart({title,host,mode:'human',sources:sources.map(({id,archive,kind})=>({id,archive,kind,access:'use'}))})},busy?'正在准备访谈…':'开始访谈')),
+    sources.length>0 && h('p',{className:'pw-doc-hint'},sources.map(s=>s.name).join('、')),
+    picker && h(SourcePicker,{title:picker==='file'?'选择文件':'选择已有记录',rows:picker==='file'?files:records,selected:sources,toggle,onClose:()=>setPicker(''),
+      loading:picker==='file' && loading,error:picker==='file' && error,retry:reload}))
 }
 
 function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }) {
@@ -670,8 +816,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
       h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
         '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
     ),
-    // 右栏随左栏一起被拉伸；模拟模式左栏更高时，把下方这张卡推到栏底。
-    h('div', { style: { marginTop: 'auto' } },
+    // 右栏按自身内容排列，展开资料选择不会改变两张卡片之间的距离。
+    h('div', null,
       card([
         eyebrow('我们期待'),
         belief('01', '重新发现创始人的智慧', '从具体经历里，发现传承愿景的本质。'),
@@ -681,10 +827,10 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
   )
 
   return h('div', {
-    className: 'pw-fade',
+    className: 'pw-fade pw-landing',
     style: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '8px 0' },
   },
-    h('div', { style: { width: '100%', maxWidth: 1160, marginTop: 'auto', marginBottom: 'auto' } },
+    h('div', { style: { width: '100%', maxWidth: 1160 } },
     h('div', { className: 'pw-landing-grid' },
       h('div', { style: { minWidth: 0, display: 'flex', flexDirection: 'column' } },
         h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
@@ -1596,7 +1742,7 @@ function ConfirmDialog({ open, title, body, confirmLabel = '确认', busy, onCan
   )
 }
 
-function Records({ interviews, folders, onOpen, onExport, onEnd, onSummary, onImport, onMove, onCreateFolder, onDeleteFolder }) {
+function Records({ interviews, folders, onOpen, onExport, onEnd, onSummary, onMove, onCreateFolder, onDeleteFolder }) {
   const [collapsed, setCollapsed] = useState(false)
   const [filter, setFilter] = useState('all')
   const [creating, setCreating] = useState(false)
@@ -1634,7 +1780,6 @@ function Records({ interviews, folders, onOpen, onExport, onEnd, onSummary, onIm
     ),
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, letterSpacing: '.06em' } }, `共 ${interviews.length} 场`),
-      onImport ? h(Button, { size: 'sm', variant: 'gold', onClick: onImport }, '导入记录') : null,
     ),
   )
 
@@ -1998,7 +2143,8 @@ function About() {
 const TABS = [
   { id: 'interview', label: '访谈', index: '01' },
   { id: 'records', label: '记录', index: '02' },
-  { id: 'settings', label: '设置', index: '03' },
+  { id: 'documents', label: '文档', index: '03' },
+  { id: 'settings', label: '设置', index: '04' },
   { id: 'about', label: '说明' },
 ]
 
@@ -2367,48 +2513,31 @@ function SummaryView({ interview, tab, busy, onTab, onBack, onGenerate, onSave }
  * 导入外部记录
  * ------------------------------------------------------------------ */
 
-function ImportDialog({ folders, onClose, onDone }) {
+function ImportDialog({ document, folders, onClose, onDone }) {
   const [preview, setPreview] = useState(null)
-  const [fileName, setFileName] = useState('')
+  const fileName = document.name
   const [title, setTitle] = useState('')
   const [respondentName, setRespondentName] = useState('')
   const [folder, setFolder] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const fileRef = useRef(null)
-
-  const pick = async (file) => {
-    if (!file) return
-    setFileName(file.name)
-    setPreview(null)
-    setError('')
-    setBusy(true)
-    try {
-      const buffer = await file.arrayBuffer()
-      const response = await fetch(`/parable-api/import/preview?filename=${encodeURIComponent(file.name)}`, {
-        method: 'POST',
-        body: buffer,
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || `解析失败（HTTP ${response.status}）`)
-      setPreview(data)
-      setTitle(data.title || '')
-    } catch (err) {
-      setError(String(err?.message || err))
-    } finally {
-      setBusy(false)
-    }
-  }
+  useEffect(() => {
+    let active = true
+    api('/documents/' + document.id + '/transcript').then(data => {
+      if (active) { setPreview(data); setTitle(data.title) }
+    }).catch(err => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [document.id])
 
   const submit = async () => {
-    if (!preview?.token) return
+    if (!preview) return
     setBusy(true)
     setError('')
     try {
       const data = await api('/interviews/import', {
         method: 'POST',
         body: JSON.stringify({
-          token: preview.token,
+          documentId: document.id,
           title,
           respondentName,
           folder,
@@ -2452,26 +2581,8 @@ function ImportDialog({ folders, onClose, onDone }) {
           style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 20, color: T.faint, lineHeight: 1 },
         }, '×')),
       h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, marginBottom: 18 } },
-        '支持 .docx / .txt / .md。会尽量识别「采访者：」「受访者：」这类说话人标记；认不出时整篇作为一份原始记录。'),
-
-      field('选择文件', h('div', { style: { display: 'flex', gap: 10, alignItems: 'center' } },
-        h('button', {
-          type: 'button', className: 'pw-btn', disabled: busy,
-          onClick: () => fileRef.current?.click(),
-          style: {
-            fontFamily: T.sans, fontSize: 13, padding: '9px 14px', borderRadius: 9, cursor: 'pointer',
-            border: `1px solid ${T.line}`, background: '#FFFDF8', color: T.inkSoft,
-          },
-        }, preview ? '重新选择' : '选择文件'),
-        h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-          fileName || '未选择'),
-        h('input', {
-          ref: fileRef, type: 'file', accept: '.docx,.txt,.md,text/plain',
-          style: { display: 'none' },
-          onChange: (event) => { const file = event.target.files?.[0]; event.target.value = ''; pick(file) },
-        }))),
-
-      busy ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, padding: '10px 0' } }, '正在解析…') : null,
+        '从归档文档「' + fileName + '」识别说话人并生成访谈记录。'),
+      !preview && !error && h('p',null,'正在识别记录…'),
       error ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: '#8A3B29', background: '#FBEEEA', border: '1px solid #E2BBAF', borderRadius: 9, padding: '9px 11px', marginBottom: 14 } }, error) : null,
 
       preview ? h('div', null,
@@ -2481,7 +2592,7 @@ function ImportDialog({ folders, onClose, onDone }) {
             fontFamily: T.sans, fontSize: 12.5, color: T.inkSoft, lineHeight: 1.9, marginBottom: 16,
           },
         },
-          h('div', null, `识别结果：${preview.format === 'docx' ? 'Word' : '文本'} · ${preview.turns} 段 · ${preview.chars} 字`),
+          h('div', null, `识别结果：${formatName(preview.format)} · ${preview.turns} 段 · ${preview.chars} 字`),
           preview.speakers?.length
             ? h('div', null, `说话人：${preview.speakers.map((s) => `${s.label}${s.role === 'interviewer' ? '（采访者）' : s.role === 'respondent' ? '（受访者）' : '（未识别）'}`).join('、')}`)
             : h('div', null, '没有识别出说话人，将作为一份原始记录导入。'),
@@ -2507,7 +2618,7 @@ function ImportDialog({ folders, onClose, onDone }) {
 
       h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 } },
         h(Button, { disabled: busy, onClick: onClose }, '取消'),
-        h(Button, { variant: 'primary', disabled: busy || !preview?.token, onClick: submit }, busy ? '处理中…' : '导入')),
+        h(Button, { variant: 'primary', disabled: busy || !preview, onClick: submit }, busy ? '处理中…' : '导入')),
     ),
   )
 }
@@ -2622,6 +2733,10 @@ function WorkbenchPage() {
 
   const start = (input) => guard(async () => {
     epochRef.current += 1
+    if (input.sources?.length) {
+      const prep = await api('/preparations', { method: 'POST', body: JSON.stringify({ person: '本次受访者', sources: input.sources }) })
+      input = { mode: input.mode, host: input.host, title: input.title || '一次关于传承的对话', preparationId: prep.id }
+    }
     const interview = await api('/interviews', { method: 'POST', body: JSON.stringify(input) })
     setCurrent(interview)
     setTab('interview')
@@ -2809,8 +2924,11 @@ function WorkbenchPage() {
   const importDone = async (interview) => {
     setImportOpen(false)
     setNotice(`已导入「${interview.title}」。`)
+    epochRef.current += 1
+    setCurrent(interview)
+    setSummaryView(null)
+    setTab('interview')
     await refresh()
-    await openRecord(interview.id)
   }
 
   let body
@@ -2830,6 +2948,8 @@ function WorkbenchPage() {
     body = config
       ? h(Settings, { config, onSave: saveConfig, busy, saved: Boolean(notice) })
       : h('div', { style: { color: T.muted, fontFamily: T.sans, fontSize: 13 } }, '正在读取配置…')
+  } else if (tab === 'documents') {
+    body = h(Documents, { onImport: setImportOpen })
   } else if (tab === 'records') {
     body = h(Records, {
       interviews,
@@ -2838,7 +2958,6 @@ function WorkbenchPage() {
       onExport: exportRecord,
       onEnd: setPendingEnd,
       onSummary: openSummary,
-      onImport: () => setImportOpen(true),
       onMove: moveRecord,
       onCreateFolder: createFolder,
       onDeleteFolder: deleteFolder,
@@ -2893,7 +3012,7 @@ function WorkbenchPage() {
     }),
     importOpen
       ? h(ImportDialog, {
-        folders,
+        document: importOpen, folders,
         onClose: () => setImportOpen(false),
         onDone: importDone,
       })

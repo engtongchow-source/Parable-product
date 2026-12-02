@@ -1,14 +1,22 @@
 # Parable 工作台
 
-## 0.3.0 · 用旧资料开始传承访谈
+## 0.4.0 · 文档与访谈资料选择
 
-**中文**　进入「访谈」，选择真人访谈的主持方式，勾选「用已有资料开始访谈」。输入受访者，上传同一家族的 DOCX、UTF-8 TXT 或 Markdown，也可选已保存的记录。逐份设定发言人和用途后，点击分析。只有「模型可分析并引用」的材料会提交给 DSH 当前模型。简报中的线索可打开原段，并用作第一问。原件和处理结果存于 DSH 数据目录；已完成的分块可在重试时复用。
+**中文**　在「文档」上传 DOCX、带文字层的 PDF、UTF-8 TXT 或 Markdown（每份最多 15 MB）。上传成功后，DSH 当前模型在后台逐段生成总结。打开文档并点击总结下的引用，可在旁边查看带高亮的原文；PDF 同时显示页码。支持按名称搜索，组合筛选用户命名的家族、内容种类和文件格式。单份文档可修改归档信息，也可导入为访谈记录。历史上传件可手动生成首份总结，旧版标为私阅的资料保留在原访谈准备中。
+
+真人访谈勾选「用已有资料开始访谈」，通过「选择文件」和「选择已有记录」打开右侧窗口，按名称搜索并多选。点击「开始访谈」后，模型根据所选资料准备开场。
 
 律师现场可键入实际发言，或在支持中文语音识别的浏览器中「按角色听写」，暂停后更换角色。律师侧会读取稳定转写并建议追问，可以切换静默显示或朗读所选问题。收音、校订及保存实际发言与建议各自独立。家属版可在访谈结束后的总结页勾选本人发言导出。
 
 可选的「双人云转写」将麦克风音频发送至 Deepgram。使用此方式需为 **DSH 宿主进程**设置环境变量 `PARABLE_DEEPGRAM_KEY` 并重启，服务密钥需要具备获取短期令牌的权限。首次为每位说话人指定律师或当事人，断线重连后重新核对。浏览器听写由浏览器及其语音服务处理；实际可用性取决于浏览器和麦克风。朗读通过系统当前音频输出播放，播放前暂停收音。[语音服务认证](https://developers.deepgram.com/guides/fundamentals/token-based-authentication)
 
-**English**　On the Interview landing page, choose the AI or lawyer as host and select “用已有资料开始访谈”. Add DOCX, UTF-8 text, Markdown, or saved interviews from the family, identify the narrator, and set each source's permitted use. The configured DSH model analyzes eligible sources in chunks. Review the brief, inspect the cited passages, and choose an opening. Completed extraction chunks can be reused on retry.
+PDF 文字提取使用随插件分发的 @hyzyla/pdfium 3.0.0。对应授权文件位于 lib/vendor/pdfium。
+
+**English**　Upload DOCX, text-layer PDF, UTF-8 TXT or Markdown files (up to 15 MB each) in Documents. The configured DSH model summarizes each new upload in the background. Open a summary and select a citation to highlight the exact passage in the adjacent reader. PDF citations include page numbers. Search by filename and combine family, content category and format filters. Open a document to edit its labels or convert it into an interview record. Previously uploaded documents can be analyzed on demand. Legacy private sources retain their restricted preparation view.
+
+For a human interview, enable “用已有资料开始访谈”. Open either picker on the right to search and select multiple archived documents or records. Start the interview to prepare an opening from the selected sources.
+
+PDF text extraction uses the bundled @hyzyla/pdfium 3.0.0. The associated licenses are in lib/vendor/pdfium.
 
 The lawyer can type, use browser dictation with manually assigned roles, or enable optional Deepgram streaming transcription. Set `PARABLE_DEEPGRAM_KEY` for the DSH host and restart it to enable the cloud option. Audio is sent to Deepgram only after that option is selected and confirmed. Map speaker labels to participants and check the transcript before saving. Suggested questions stay separate from actual speech. Pause capture to read a question aloud through the current system output. After the interview, the narrator can select passages for a family copy.
 
@@ -23,6 +31,7 @@ The lawyer can type, use browser dictation with manually assigned roles, or enab
 | 访谈空间 | 新建真人/模拟访谈；固定开场不调模型；逐轮追问；结束；导出 Markdown / JSON |
 | 模拟访谈 | 本地虚构人物与 Jobs 历史人物（本地语料检索）；单步或连续 N 轮，可暂停 |
 | 语音输入 | 浏览器语音识别转写；停止后自动润色一次，可「还原」回原始转写 |
+| 文档 | 原件归档、三维度分类、模型总结、引用原文对照和记录导入 |
 | 记录 | 按场次列表；进行中可一键结束（带确认）；只读回看与导出；每场可下载调试记录（`.debug.jsonl`） |
 | 采访者视角 | 模拟访谈右侧：阶段、聚焦愿景、愿景清单（含张力点）与逐轮思考；阶段由本轮 skill 推出 |
 | 设置 | 采访者人设 / 方法文本（只读，产品方维护）；新访谈按当前版本建档，旧访谈保留快照 |

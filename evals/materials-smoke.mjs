@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createServer } from 'node:http'
-import { apply as workbench } from '../packages/dsh-workbench/lib/index.js'
+import { apply as workbench, VERSION } from '../packages/dsh-workbench/lib/index.js'
 import { documentChunks, prepare, uploadSource, askModel } from '../packages/dsh-workbench/lib/materials.js'
 import { openStore } from '../packages/dsh-workbench/lib/store.js'
 
@@ -84,7 +84,7 @@ async function smoke(ctx) {
       assert.ok(data.evidence.some(x=>x.quote.includes('文末例外')))
       await assert.rejects(()=>askModel({...fixture,llm:{async *stream(){yield {type:'finish',reason:{kind:'error',failure:{code:'MISSING_CREDENTIAL'}}} } }},'测',{}),/MISSING_CREDENTIAL/)
     }
-    return {version:'0.3.0',evidence:prep.evidence.length,opening:created.messages[0].content,followup:continued.messages[2].content,lawyerSuggestion:suggestion.question}
+    return {version:VERSION,evidence:prep.evidence.length,opening:created.messages[0].content,followup:continued.messages[2].content,lawyerSuggestion:suggestion.question}
   } finally {
     if (server?.listening) await new Promise(resolve=>server.close(resolve))
     // 清理仅限 mkdtemp 创建、位于系统临时目录的虚构测试档案。
