@@ -29,7 +29,7 @@ import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.2.20'
+export const VERSION = '0.2.34'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
@@ -90,6 +90,11 @@ async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
  * @param {import('@deepseek-ai/cordis').Context} ctx
  */
 export function apply(ctx) {
+  let speech
+  ctx.inject?.(['speechController'], scope => scope.effect(() => {
+    speech = scope.speechController
+    return () => { speech = undefined }
+  }))
   let storePromise
   const store = () => (storePromise ??= openStore())
 
@@ -113,6 +118,36 @@ export function apply(ctx) {
         if (rejection) {
           res.statusCode = rejection
           res.end()
+          return
+        }
+
+        if (route === '/voice' && (method === 'GET' || method === 'POST')) {
+          const controller = speech
+          const catalog = controller?.catalog()
+          const provider = catalog?.providers.find(p => p.id === 'sensevoice-local' && p.location === 'host-local')
+          if (!provider || !['ready','standby','waking'].includes(provider.preparation.phase)) {
+            reply(res, 503, {error:'本地语音尚未就绪，请在 DSH 的语音输入设置中准备 SenseVoice 模型。'})
+            return
+          }
+          const {maxAudioBytes, maxDurationSeconds} = catalog
+          if (method === 'GET') {
+            reply(res, 200, {maxAudioBytes, maxDurationSeconds})
+            return
+          }
+          if (req.headers['content-type'] !== 'audio/wav') {
+            reply(res, 415, {error:'录音格式无效，请重新录制。'})
+            return
+          }
+          const abort = new AbortController()
+          res.once('close', () => abort.abort())
+          try {
+            const audio = await readRawBody(req, maxAudioBytes)
+            const result = await controller.transcribe({audioBase64:audio.toString('base64'), providerId:provider.id, language:'zh'}, abort.signal)
+            if (!res.destroyed) reply(res, 200, {text:result.text})
+          } catch (error) {
+            if (!res.destroyed) reply(res, error.statusCode === 413 ? 413 : 502,
+              {error:error.statusCode === 413 ? '录音过长，请缩短后重试。' : '本地转写失败，请检查 DSH 语音输入设置后重试。'})
+          }
           return
         }
 
@@ -433,6 +468,22 @@ export function apply(ctx) {
         }
 
         if (action === 'step') {
+          if (req.headers.accept === 'application/x-ndjson') {
+            res.writeHead(200, {'content-type':'application/x-ndjson; charset=utf-8','cache-control':'no-store, no-transform','x-accel-buffering':'no'})
+            res.flushHeaders()
+            const send = event => {
+              if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event)+'\n')
+            }
+            try {
+              const updated = await runInterviewerTurn(ctx, root, interview, text => send({type:'preview',text}))
+              send({type:'complete',interview:updated})
+            } catch(error) {
+              send({type:'error',error:error.statusCode ? error.message : '未能生成下一问，请重试。'})
+            } finally {
+              res.end()
+            }
+            return
+          }
           const updated = await runInterviewerTurn(ctx, root, interview)
           reply(res, 200, updated)
           return

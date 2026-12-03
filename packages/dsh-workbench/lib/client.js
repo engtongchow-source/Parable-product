@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.2.20'
+const CLIENT_VERSION = '0.2.34'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -238,6 +238,7 @@ const CSS = `
   color: rgba(150, 108, 52, .62); font-size: 26px; letter-spacing: .08em;
   transform: rotate(-6deg); user-select: none;
 }
+.pw-caret { display:inline-block; width:2px; height:1em; margin-left:2px; vertical-align:text-bottom; background:currentColor; animation:pwPulse 1s infinite; }
 .pw-thread { position: absolute; left: 16px; top: 10px; bottom: 0; width: 1px;
   background: linear-gradient(180deg, #E0D5BE, #E0D5BE 70%, transparent); }
 .pw-thread-top { position: absolute; left: 12px; top: 2px; width: 9px; height: 9px;
@@ -472,6 +473,27 @@ function Toast({ error, notice, onClose, action }) {
  * 数据请求
  * ------------------------------------------------------------------ */
 
+async function streamedStep(id, onPreview) {
+  const response = await fetch(`/parable-api/interviews/${id}/step`, {
+    method:'POST', headers:{accept:'application/x-ndjson'},
+  })
+  if (!response.ok) throw new Error(`未能生成下一问（HTTP ${response.status}）`)
+  const decoder = new TextDecoder()
+  let pending = ''
+  for await (const bytes of response.body) {
+    pending += decoder.decode(bytes, {stream:true})
+    const lines = pending.split('\n')
+    pending = lines.pop()
+    for (const line of lines) {
+      const event = JSON.parse(line)
+      if (event.type === 'preview') onPreview(event.text)
+      if (event.type === 'complete') return event.interview
+      if (event.type === 'error') throw new Error(event.error)
+    }
+  }
+  throw new Error('连接已中断，请重新打开访谈记录查看本轮结果。')
+}
+
 async function api(path, init) {
   const response = await fetch(`/parable-api${path}`, {
     ...init,
@@ -655,12 +677,23 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents }) {
   )
 }
 
-function MessageBubble({ message, index, questionNo, respondentName }) {
+function MessageBubble({ message, animate, streaming, index, questionNo, respondentName }) {
+  const text = message.content
+  const [visible, setVisible] = useState(0)
+  const [skip, setSkip] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  useEffect(() => {
+    if (!animate || skip || visible >= text.length) return
+    const timer = setTimeout(() => setVisible(visible + 1), 1000 / 15)
+    return () => clearTimeout(timer)
+  }, [animate, skip, visible, text.length])
+  const revealing = animate && !skip && visible < text.length
   const isUnknown = message.actor === 'unknown'
   const isInterviewer = message.actor === 'interviewer'
   return h('article', {
     id: `msg-${message.id}`,
-    className: 'pw-fade',
+    className: animate ? undefined : 'pw-fade',
+    title: revealing ? '双击立即显示全文' : undefined,
+    onDoubleClick: revealing ? () => setSkip(true) : undefined,
     style: { display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 26, scrollMarginTop: 12 },
   },
     h('div', {
@@ -677,7 +710,7 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
       h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 7 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 12.5, fontWeight: 600, color: T.inkSoft } },
           isUnknown ? '原始记录' : isInterviewer ? `采访者 · 第 ${questionNo} 轮` : (respondentName || '受访者')),
-        h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, fmtTime(message.at)),
+        h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, streaming ? '正在生成…' : fmtTime(message.at)),
       ),
       h('div', {
         style: {
@@ -687,7 +720,11 @@ function MessageBubble({ message, index, questionNo, respondentName }) {
           fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.ink,
           whiteSpace: 'pre-wrap', wordBreak: 'break-word',
         },
-      }, message.content),
+      }, revealing ? text.slice(0,visible) : text,
+      (revealing || streaming) ? h('span', {className:'pw-caret','aria-hidden':true}) : null),
+      message.visionStale === true
+        ? h('p', {style:{fontSize:12,color:T.inkSoft}}, '本轮愿景状态未更新，访谈正文已保存。')
+        : null,
     ),
   )
 }
@@ -907,7 +944,49 @@ function TraceCard({ item }) {
   )
 }
 
-function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary }) {
+function speechError(code, detail) {
+  return ({
+    NotAllowedError:'麦克风权限被拒绝，请检查系统和浏览器权限。',
+    NotReadableError:'无法读取麦克风，请检查设备连接和占用情况。',
+    NotFoundError:'没有找到麦克风。',
+  })[code] ?? detail ?? '语音输入失败，可重试或使用键盘。'
+}
+
+// DSH speech.transcribe accepts 16 kHz mono PCM16 WAV.
+async function recordingAsWave(blob, seconds) {
+  const decoder = new AudioContext()
+  let audio
+  try { audio = await decoder.decodeAudioData(await blob.arrayBuffer()) }
+  finally { await decoder.close() }
+  const offline = new OfflineAudioContext(1, Math.max(1, Math.floor(Math.min(audio.duration, seconds) * 16000)), 16000)
+  const source = offline.createBufferSource()
+  source.buffer = audio
+  source.connect(offline.destination)
+  source.start()
+  const samples = (await offline.startRendering()).getChannelData(0)
+  const wave = new DataView(new ArrayBuffer(44 + samples.length * 2))
+  const tag = (offset, text) => [...text].forEach((char,i) => wave.setUint8(offset+i,char.charCodeAt(0)))
+  tag(0,'RIFF')
+  wave.setUint32(4,wave.byteLength-8,true)
+  tag(8,'WAVE')
+  tag(12,'fmt ')
+  wave.setUint32(16,16,true)
+  wave.setUint16(20,1,true)
+  wave.setUint16(22,1,true)
+  wave.setUint32(24,16000,true)
+  wave.setUint32(28,32000,true)
+  wave.setUint16(32,2,true)
+  wave.setUint16(34,16,true)
+  tag(36,'data')
+  wave.setUint32(40,samples.length*2,true)
+  for (let i=0;i<samples.length;i++) {
+    const value = Math.max(-1,Math.min(1,samples[i]))
+    wave.setInt16(44+i*2,value*(value<0?32768:32767),true)
+  }
+  return wave.buffer
+}
+
+function Conversation({ interview, preview, animatedId, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
@@ -916,14 +995,16 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
   const boxRef = useRef(null)
   const ended = interview.status === 'ended'
   const simulation = interview.mode === 'simulation'
+  const showRail = simulation || (interview.mode === 'human' && interview.source !== 'import')
   const respondentName = interview.snapshot?.respondent?.name ?? ''
   const last = interview.messages.at(-1)
   const waiting = !ended && last?.actor === 'interviewer'
+  const displayMessages = preview ? [...interview.messages, {actor:'interviewer',content:preview}] : interview.messages
 
   useEffect(() => {
     const box = boxRef.current
     if (box) box.scrollTop = box.scrollHeight
-  }, [interview.messages.length, busy])
+  }, [interview.messages.length, busy, preview])
 
   const questionNumbers = useMemo(() => {
     let n = 0
@@ -949,13 +1030,14 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
 
   const submit = async () => {
     const content = draft.trim()
-    if (!content || busy) return
-    setDraft('')
-    setInterim('')
-    setVoiceNote('')
-    setPolished(false)
-    rawSnapshot.current = ''
-    await onAnswer(content)
+    if (!content || busy || recorder.current) return
+    await onAnswer(content, () => {
+      polishRun.current?.abort()
+      updateDraft('')
+      setVoiceNote('')
+      setPolished(false)
+      rawSnapshot.current = ''
+    })
   }
 
   // 草稿按场次存在本地，刷新或误关页面都不会丢。
@@ -970,104 +1052,137 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
 
   /* ---------------- 语音输入与润色 ---------------- */
 
-  const [listening, setListening] = useState(false)
-  const [interim, setInterim] = useState('')
+  const [voicePhase, setVoicePhase] = useState('')
+  const listening = voicePhase === 'recording'
   const [voiceNote, setVoiceNote] = useState('')
   const [polishing, setPolishing] = useState(false)
   const [polished, setPolished] = useState(false)
   const recorder = useRef(null)
   const rawSnapshot = useRef('')
-  const draftRef = useRef('')
+  const draftRef = useRef(draft)
+  const polishRun = useRef(null)
 
-  useEffect(() => { draftRef.current = draft }, [draft])
-
-  const speechSupported = typeof window !== 'undefined'
-    && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
-
-  useEffect(() => {
-    if (!speechSupported) setVoiceNote('当前浏览器不提供语音识别，仍可键盘输入或直接润色。')
-  }, [speechSupported])
-
-  const stopListening = () => {
-    try { recorder.current?.stop() } catch { /* 已经停止 */ }
-    setListening(false)
+  const updateDraft = value => {
+    draftRef.current = value
+    setDraft(value)
   }
+  const appendTranscript = text => updateDraft([draftRef.current.trimEnd(), text.trim()].filter(Boolean).join(' '))
 
-  const startListening = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) {
-      setVoiceNote('当前浏览器不支持语音输入，可改用键盘输入。')
+  const polishDraft = async () => {
+    if (polishRun.current) return
+    const before = draftRef.current
+    const text = before.trim()
+    if (!text) {
+      setVoiceNote('先输入或说点什么，再润色。')
       return
     }
+    const run = new AbortController()
+    polishRun.current = run
+    setPolishing(true)
+    setVoiceNote('正在润色草稿…')
+    try {
+      const result = await api('/polish', { method:'POST', body:JSON.stringify({text}), signal:run.signal })
+      if (run.signal.aborted || !result?.text) return
+      if (draftRef.current !== before) {
+        setVoiceNote('草稿有新修改，已保留当前内容。')
+        return
+      }
+      rawSnapshot.current = before
+      updateDraft(result.text)
+      setPolished(true)
+      setVoiceNote('已润色，可继续修改。')
+    } catch (error) {
+      if (!run.signal.aborted) setVoiceNote(`润色失败：${error.message}。已保留原草稿。`)
+    } finally {
+      if (polishRun.current === run) {
+        polishRun.current = null
+        setPolishing(false)
+      }
+    }
+  }
+
+  function finishVoice(run, note = '') {
+    if (recorder.current !== run) return false
+    recorder.current = null
+    clearTimeout(run.timer)
+    setVoicePhase('')
+    setVoiceNote(note)
+    return true
+  }
+
+  async function startLocalVoice(run) {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+      throw new Error('当前页面无法录音，请检查麦克风权限，或使用 DSH 桌面端、本机回环地址或 HTTPS。')
+    const {maxDurationSeconds, maxAudioBytes} = await api('/voice', {signal:run.abort.signal})
+    if (recorder.current !== run) return
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true})
+    const stopTracks = () => stream.getTracks().forEach(track => track.stop())
+    run.release = stopTracks
+    if (recorder.current !== run) { stopTracks(); return }
+    const chunks = []
+    const media = new MediaRecorder(stream)
+    const seconds = Math.min(maxDurationSeconds, Math.floor((maxAudioBytes - 44) / 32000))
+    if (seconds < 1) throw new Error('本地转写服务的录音上限过低。')
+    run.stop = () => { if (media.state === 'recording') media.stop() }
+    media.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
+    media.onerror = () => { stopTracks(); finishVoice(run, '录音中断，请重新录制。') }
+    media.onstop = async () => {
+      stopTracks()
+      if (recorder.current !== run) return
+      clearTimeout(run.timer)
+      setVoicePhase('finishing')
+      try {
+        if (!chunks.length) throw new Error('录音为空，请重试。')
+        const audio = await recordingAsWave(new Blob(chunks, {type:media.mimeType}), seconds)
+        if (recorder.current !== run) return
+        const result = await api('/voice', {method:'POST', body:audio, headers:{'content-type':'audio/wav'}, signal:run.abort.signal})
+        if (recorder.current !== run) return
+        const text = result.text?.trim()
+        if (text) appendTranscript(text)
+        finishVoice(run, text ? '已在本机转写，可编辑或手动润色。' : '没有识别到语音。')
+      } catch (error) {
+        finishVoice(run, error.message)
+      }
+    }
+    media.start()
+    setVoicePhase('recording')
+    run.timer = setTimeout(() => stopListening(), seconds * 1000)
+  }
+
+  function stopListening() {
+    const run = recorder.current
+    if (!run?.stop) return
+    setVoicePhase('finishing')
+    try { run.stop() } catch {
+      run.release?.()
+      finishVoice(run, '录音已中断，已保留识别到的文字。')
+    }
+  }
+
+  async function startListening() {
+    if (recorder.current || polishRun.current) return
+    const run = {abort:new AbortController()}
+    recorder.current = run
+    setVoicePhase('starting')
     setVoiceNote('')
     setPolished(false)
-    const recognition = new SpeechRecognition()
-    recognition.lang = 'zh-CN'
-    recognition.continuous = true
-    recognition.interimResults = true
-
-    recognition.onresult = (event) => {
-      let finals = ''
-      let pending = ''
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results[i]
-        if (result.isFinal) finals += result[0].transcript
-        else pending += result[0].transcript
-      }
-      setInterim(pending)
-      if (finals) {
-        rawSnapshot.current = `${rawSnapshot.current}${finals.trim()}`.replace(/\s+/g, ' ').trim()
-        setDraft((prev) => (prev ? `${prev} ${finals.trim()}` : finals.trim()))
-      }
-    }
-    recognition.onerror = (event) => {
-      setListening(false)
-      const reason = event?.error === 'not-allowed'
-        ? '麦克风权限被拒绝，请在浏览器地址栏允许后重试。'
-        : event?.error === 'network'
-          ? '语音识别服务不可用（网络或区域限制），可改用键盘输入。'
-          : '语音识别没有启动成功，可改用键盘输入。'
-      setVoiceNote(reason)
-    }
-    recognition.onend = () => {
-      setListening(false)
-      setInterim('')
-      const captured = rawSnapshot.current
-      if (captured && !polishing) void polishDraft(true)
-    }
-
-    rawSnapshot.current = ''
-    recognition.start()
-    recorder.current = recognition
-    setListening(true)
-  }
-
-  const polishDraft = async (auto) => {
-    const text = (draftRef.current || '').trim()
-    if (!text) {
-      if (!auto) setVoiceNote('先输入或说点什么，再润色。')
-      return
-    }
-    if (!auto) rawSnapshot.current = text
-    setPolishing(true)
-    setVoiceNote(auto ? '语音转写完成后自动润色…' : '')
     try {
-      const result = await api('/polish', { method: 'POST', body: JSON.stringify({ text }) })
-      if (result?.text) {
-        setDraft(result.text)
-        setPolished(true)
-        setVoiceNote(auto ? '语音已转写并润色，可直接发送或继续修改。' : '已润色，可继续修改。')
-      }
+      await startLocalVoice(run)
     } catch (error) {
-      setVoiceNote(`润色失败：${error.message}`)
-    } finally {
-      setPolishing(false)
+      try { run.release?.() } catch { /* 已关闭 */ }
+      finishVoice(run, speechError(error.name, error.message))
     }
   }
 
   useEffect(() => () => {
-    try { recorder.current?.abort() } catch { /* 页面已离开 */ }
-  }, [])
+    const run = recorder.current
+    recorder.current = null
+    clearTimeout(run?.timer)
+    run?.abort.abort()
+    try { run?.release?.() } catch { /* 页面已离开 */ }
+    polishRun.current?.abort()
+    polishRun.current = null
+  }, [ended])
 
   return h('div', { className: 'pw-fade', style: { display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 480 } },
     h('div', {
@@ -1112,7 +1227,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
         }, '新建访谈'),
       ),
     ),
-    simulation
+    showRail
       ? h('div', { className: 'pw-vision-slot', style: { display: 'flex', justifyContent: 'flex-end', padding: '0 6px 10px', position: 'relative', zIndex: 6 } },
         h(VisionPanel, { state: visionState, stage }))
       : null,
@@ -1123,25 +1238,27 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
       h('div', { style: { position: 'relative', minHeight: '100%' } },
         h('div', { className: 'pw-thread' }),
         h('div', { className: 'pw-thread-top' }),
-        interview.messages.map((message, index) => h('div', {
-          key: message.id,
+        displayMessages.map((message, index) => h('div', {
+          key: !message.id || message.id === animatedId ? 'new-question' : message.id,
           style: { display: 'flex', gap: 28, alignItems: 'flex-start' },
         },
           h('div', { style: { flex: 1, minWidth: 0 } },
             h(MessageBubble, {
               message,
+              animate: !message.id || message.id === animatedId,
+              streaming: !message.id,
               index,
-              questionNo: questionNumbers[index],
+              questionNo: questionNumbers[index] ?? ((questionNumbers.at(-1) ?? 0) + 1),
               respondentName,
             })),
-          simulation
+          showRail
             ? h('div', { className: 'pw-trace-cell', style: { width: 292, flex: '0 0 292px', paddingTop: 26 } },
               message.actor === 'interviewer' && questionNumbers[index] > 1
                 ? h(TraceCard, { item: { message, round: questionNumbers[index], trace: message.trace } })
                 : null)
             : null,
         )),
-        busy ? h('div', {
+        !preview && busy ? h('div', {
           style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
         },
           h('span', { className: 'pw-dot' }, '●'),
@@ -1195,9 +1312,9 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
                 h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                   h('button', {
                     type: 'button', className: 'pw-btn',
-                    title: listening ? '停止录音' : '语音输入',
+                    title: listening ? '停止录音' : '本地语音输入',
                     onClick: listening ? stopListening : startListening,
-                    disabled: busy,
+                    disabled: !listening && (busy || Boolean(voicePhase) || polishing),
                     style: {
                       display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer',
                       fontFamily: T.sans, fontSize: 12.5, padding: '7px 12px', borderRadius: 999,
@@ -1210,15 +1327,15 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
                       h('rect', { x: 9, y: 3, width: 6, height: 11, rx: 3 }),
                       h('path', { d: 'M5 11a7 7 0 0 0 14 0M12 18v3' }),
                     ),
-                    listening ? h('span', { className: 'pw-dot' }, '录音中…') : '语音输入',
+                    listening ? h('span', { className: 'pw-dot' }, '录音中…') : voicePhase === 'starting' ? '正在启动…' : voicePhase === 'finishing' ? '正在转写…' : '本地语音输入',
                   ),
                   h(Button, {
-                    size: 'sm', variant: 'gold', disabled: busy || polishing || !draft.trim(), onClick: () => polishDraft(false),
+                    size: 'sm', variant: 'gold', disabled: busy || polishing || Boolean(voicePhase) || !draft.trim(), onClick: polishDraft,
                   }, polishing ? '润色中…' : '润色'),
                   polished
                     ? h('button', {
                       type: 'button',
-                      onClick: () => { setDraft(rawSnapshot.current || draft); setPolished(false); setVoiceNote('已还原为原始转写。') },
+                      onClick: () => { updateDraft(rawSnapshot.current || draft); setPolished(false); setVoiceNote('已还原为原始转写。') },
                       className: 'pw-link',
                       style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 12, color: T.faint, padding: 0 },
                     }, '还原')
@@ -1227,7 +1344,7 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
               ),
               h('textarea', {
                 className: 'pw-textarea pw-input', value: draft, rows: 4,
-                onChange: (event) => { setDraft(event.target.value); setPolished(false) },
+                onChange: (event) => { updateDraft(event.target.value); setPolished(false) },
                 onKeyDown: (event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') submit()
                 },
@@ -1238,15 +1355,12 @@ function Conversation({ interview, busy, running, onAnswer, onSimulate, onStop, 
                   padding: '13px 15px', transition: 'border-color .18s ease, box-shadow .18s ease',
                 },
               }),
-              interim
-                ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint, fontStyle: 'italic', marginTop: 6 } }, `识别中：${interim}`)
-                : null,
               voiceNote
-                ? h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginTop: 8 } }, voiceNote)
+                ? h('div', {role:'status', style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginTop: 8 } }, voiceNote)
                 : null,
               h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 } },
                 h(Button, { variant: 'danger', size: 'sm', disabled: busy, onClick: onFinish }, '结束访谈'),
-                h(Button, { variant: 'primary', disabled: busy || !draft.trim(), onClick: submit }, busy ? '正在生成…' : '发送回答', h('span', { 'aria-hidden': true }, '↗')),
+                h(Button, { variant: 'primary', disabled: busy || Boolean(voicePhase) || !draft.trim(), onClick: submit }, busy ? '正在生成…' : '发送回答', h('span', { 'aria-hidden': true }, '↗')),
               ),
             )
             : h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
@@ -2184,6 +2298,7 @@ function WorkbenchPage() {
   const [interviews, setInterviews] = useState([])
   const [folders, setFolders] = useState([])
   const [current, setCurrent] = useState(null)
+  const [nextQuestion, setNextQuestion] = useState(null)
   const [summaryView, setSummaryView] = useState(null)
   const [importOpen, setImportOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -2273,6 +2388,7 @@ function WorkbenchPage() {
   }
 
   const leave = () => {
+    setNextQuestion(null)
     epochRef.current += 1
     setCurrent(null)
     setError('')
@@ -2287,15 +2403,31 @@ function WorkbenchPage() {
     await refresh()
   })
 
-  const answer = (content) => guard(async () => {
+  const nextStep = async (id, epoch) => {
+    setNextQuestion(null)
+    try {
+      const result = await streamedStep(id, text => {
+        if (epoch === epochRef.current) setNextQuestion({id,text})
+      })
+      if (epoch !== epochRef.current) return null
+      setNextQuestion({id, messageId:result.messages.at(-1)?.id})
+      return result
+    } catch(error) {
+      if (epoch === epochRef.current) setNextQuestion(null)
+      throw error
+    }
+  }
+
+  const answer = (content, onSaved) => guard(async () => {
     if (!current) return
     const epoch = epochRef.current
     const id = current.id
     let updated = current
     if (content) updated = await api(`/interviews/${id}/answer`, { method: 'POST', body: JSON.stringify({ content }) })
     if (epoch !== epochRef.current) return
+    onSaved?.()
     setCurrent(updated)
-    const stepped = await api(`/interviews/${id}/step`, { method: 'POST', body: '{}' })
+    const stepped = await nextStep(id, epoch)
     if (epoch !== epochRef.current) return
     setCurrent(stepped)
     await refresh()
@@ -2314,7 +2446,7 @@ function WorkbenchPage() {
         if (epoch !== epochRef.current) break
         setCurrent(answered)
         if (stopRef.current) break
-        const stepped = await api(`/interviews/${id}/step`, { method: 'POST', body: '{}' })
+        const stepped = await nextStep(id, epoch)
         if (epoch !== epochRef.current) break
         setCurrent(stepped)
         if (stepped.status === 'ended') break
@@ -2348,6 +2480,7 @@ function WorkbenchPage() {
   }
 
   const openRecord = async (id) => {
+    setNextQuestion(null)
     epochRef.current += 1
     const interview = await loadInterview(id)
     if (!interview) return
@@ -2505,8 +2638,10 @@ function WorkbenchPage() {
   } else {
     body = current
       ? h(Conversation, {
-        interview: current, busy, running,
-        onAnswer: async (content) => { await answer(content) },
+        key:current.id, interview: current, busy, running,
+        preview:nextQuestion?.id === current.id ? nextQuestion.text : undefined,
+        animatedId:nextQuestion?.id === current.id ? nextQuestion.messageId : undefined,
+        onAnswer: answer,
         onSimulate: simulate,
         onStop: () => { stopRef.current = true },
         onFinish: finish,
