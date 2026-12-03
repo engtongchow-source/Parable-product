@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.2'
+const CLIENT_VERSION = '0.7.3'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -298,35 +298,37 @@ const CSS = `
 .pw-pick-list label { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #e7e0d3; cursor:pointer }
 @media(max-width:800px) { .pw-doc-spread { grid-template-columns:1fr } .pw-doc-field { min-width:0 } }
 
-.pw-session { width:100%; min-width:0; flex:none; container-type:inline-size; container-name:session }
-.pw-session-grid { display:grid; gap:22px; align-items:start; margin-top:16px; grid-template-columns:minmax(0,1fr) }
-.pw-session-grid.has-brief { grid-template-columns:minmax(0,1.55fr) minmax(245px,1fr) }
-.pw-session-main { min-width:0 }
-.pw-focus-question { background:#fffdf8; border:1px solid #dbd0ba; border-left:4px solid #a8824c; border-radius:12px; padding:16px 20px; margin:0 0 12px; overflow-wrap:anywhere }
-.pw-focus-question small { font-size:12px; color:#745833; font-weight:600 }
-.pw-focus-question p { white-space:pre-wrap; margin:7px 0 0; font-family:Georgia,"Songti SC",serif; color:#1e2e48; font-size:clamp(18px,2.1cqw,24px); line-height:1.65 }
-.pw-session-aside { min-width:0; background:#fcfaf4; border:1px solid #dfd5c4; border-radius:12px; padding:16px 18px; overflow-wrap:anywhere; max-height:65vh; overflow:auto; position:sticky; top:0 }
+.pw-session { display:flex; flex-direction:column; flex:1; width:100%; height:100%; min-height:480px; min-width:0; container-type:inline-size; container-name:session }
+.pw-session-grid { position:relative; display:grid; flex:1; min-height:0; gap:20px; grid-template-columns:minmax(0,1fr) }
+.pw-session-grid.has-brief { grid-template-columns:minmax(0,1fr) clamp(260px,28cqw,360px) }
+.pw-session-main { min-width:0; min-height:0; display:flex; flex-direction:column; container:conversation / inline-size }
+.pw-session-aside { min-width:0; min-height:0; margin-top:12px; background:#fcfaf4; border:1px solid #dfd5c4; border-radius:12px; padding:16px 18px; overflow-wrap:anywhere; overflow:auto }
+.pw-session-aside[hidden] { display:none }
+.pw-session-aside:focus-visible { outline:2px solid #A8824C; outline-offset:-2px }
+.pw-brief-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px }
 .pw-session-aside h3,.pw-session-aside h4 { margin:0 0 10px; color:#253248 }
 .pw-session-aside h3 { font-family:Georgia,"Songti SC",serif; font-size:19px }
 .pw-brief-points { margin:0; padding:0; list-style:none }
 .pw-brief-points li + li,.pw-evidence { border-top:1px solid #e6ddce; margin-top:12px; padding-top:12px }
 .pw-brief-points p,.pw-evidence-point p,.pw-passage p { margin:4px 0; font-size:14px; line-height:1.75 }
-.pw-cite-link,.pw-brief-jump { color:#72542e; background:transparent; border:0; text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; padding:4px 0; overflow-wrap:anywhere }
+.pw-cite-link { color:#72542e; background:transparent; border:0; text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; padding:4px 0; overflow-wrap:anywhere }
 .pw-passage { background:#fffdf8; border:1px solid #dfd5c4; border-radius:8px; padding:10px; margin:6px 0 }
 .pw-passage-head { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .pw-passage small { display:block; color:#706957 }
 .pw-passage mark { background:#ffdf86 }
-.pw-evidence summary,.pw-session-history summary { cursor:pointer; padding:7px 0; color:#3d4d60 }
-.pw-session-history { border-top:1px solid #ded5c4; margin-top:14px }
-.pw-session-history .pw-scroll { max-height:45vh }
+.pw-evidence summary { cursor:pointer; padding:7px 0; color:#3d4d60 }
 .pw-session-tools { margin:12px 0; font-size:13px }
-.pw-brief-jump { display:none }
 .pw-session-head { flex-wrap:wrap }
 .pw-session-head > div { flex-wrap:wrap; min-width:0 }
-@container session (max-width:650px) {
+@container session (max-width:850px) {
  .pw-session-grid.has-brief { grid-template-columns:minmax(0,1fr) }
- .pw-session-aside { position:static; max-height:none }
- .pw-brief-jump { display:inline-block; margin:0 0 6px }
+ .pw-session-aside { position:absolute; z-index:8; inset:0 0 auto auto; width:min(100%,360px); max-height:calc(100% - 12px); box-shadow:0 8px 26px #2D241D33 }
+}
+@container conversation (max-width:680px) {
+ .pw-trace-cell { display:none !important }
+}
+@container conversation (max-width:850px) {
+ .pw-session-grid.has-brief .pw-trace-cell { display:none !important }
 }
 
 .pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #C2A678; display: inline-block; }
@@ -481,7 +483,7 @@ function ensureStyle() {
  * 基础组件
  * ------------------------------------------------------------------ */
 
-function Button({ children, variant = 'ghost', size = 'md', disabled, onClick, title, style }) {
+function Button({ children, variant = 'ghost', size = 'md', disabled, onClick, title, style, buttonRef, ...attributes }) {
   const base = {
     display: 'inline-flex', alignItems: 'center', gap: 8,
     fontFamily: T.sans, fontWeight: 500, cursor: disabled ? 'not-allowed' : 'pointer',
@@ -496,7 +498,7 @@ function Button({ children, variant = 'ghost', size = 'md', disabled, onClick, t
     danger: { background: 'transparent', color: T.red, borderColor: '#E7CFC8' },
   }
   return h('button', {
-    type: 'button', className: 'pw-btn', disabled, title, onClick,
+    ...attributes, ref:buttonRef, type: 'button', className: 'pw-btn', disabled, title, onClick,
     style: { ...base, ...variants[variant], ...style },
   }, children)
 }
@@ -1566,11 +1568,13 @@ function Passage({ id, item, onClose }) {
       }))
 }
 
-function SessionSources({ id, opening }) {
+function SessionSources({ id, opening, visible, onClose }) {
   const [prep,setPrep] = useState(null)
   const [error,setError] = useState('')
   const [attempt,setAttempt] = useState(0)
   const [active,setActive] = useState('')
+  const panel = useRef(null)
+  useEffect(() => { if (visible) panel.current?.focus() }, [visible])
   useEffect(()=>{
     let live=true
     setError('')
@@ -1596,9 +1600,10 @@ function SessionSources({ id, opening }) {
         title:item.quote,onClick:()=>setActive(prev=>prev===key?'':key)},(i===openingIndex?'首问出处 · ':'')+label+' · 第 '+item.p+' 段'),
       active===key && h(Passage,{key,id,item,onClose:()=>setActive('')}))
   }
-  return h('aside',{id:'pw-interview-brief',className:'pw-session-aside','aria-label':'访前简报与出处',tabIndex:-1},
-    h('h3',null,'访前简报'),
-    h('button',{type:'button',className:'pw-brief-jump',onClick:()=>document.getElementById('pw-current-turn')?.focus()},'返回当前对话 ↑'),
+  return h('aside',{ref:panel,id:'pw-interview-brief',className:'pw-session-aside pw-scroll','aria-label':'访前简报与出处',hidden:!visible,tabIndex:-1,
+    onKeyDown:event=>{ if (event.key === 'Escape') { event.stopPropagation(); onClose() } }},
+    h('div',{className:'pw-brief-head'},h('h3',null,'访前简报'),
+      h(Button,{size:'sm',onClick:onClose},'关闭访前简报')),
     error && h('div',{role:'alert'},error,h(Button,{onClick:()=>setAttempt(n=>n+1)},'重新读取')),
     !prep && !error && h('p',{role:'status'},'正在读取简报…'),
     prep && h(React.Fragment,null,
@@ -1619,6 +1624,12 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
   })
   const [limit, setLimit] = useState(3)
+  const [briefOpen, setBriefOpen] = useState(false)
+  const briefToggle = useRef(null)
+  const closeBrief = () => {
+    setBriefOpen(false)
+    briefToggle.current?.focus()
+  }
   const boxRef = useRef(null)
   const sessionRef = useRef(null)
   // 首页常滚到最底部才能点击开始。建立或打开一场访谈时，把主阅读区定位到当前问题。
@@ -1747,13 +1758,8 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     return () => window.speechSynthesis.cancel()
   }, [readAloud, last?.id, ended, interview.host])
 
-  // 真人当轮的问答使用页面本身的滚动区域，短窗口也会给问题完整的自然高度。
-  const displaySession = Boolean(interview.preparationId)
-  const focused = displaySession && !ended && !simulation && interview.host !== 'lawyer'
   const pending = preview?.text ? {actor:preview.action === 'simulate' ? 'respondent' : 'interviewer', content:preview.text} : null
-  const showingCurrent = focused && (pending || last)
-  const historyMessages = showingCurrent && !pending ? interview.messages.slice(0,-1) : interview.messages
-  const displayMessages = pending && !focused ? [...historyMessages, pending] : historyMessages
+  const displayMessages = pending ? [...interview.messages, pending] : interview.messages
   const isAnimatedQuestion = message => message.actor === 'interviewer' && (message === pending || message.id === animation?.messageId)
   const messageKey = message => {
     if (message === pending) return message.actor === 'interviewer' ? `question:${preview.previousMessageId}` : 'simulated-preview'
@@ -1776,6 +1782,11 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         h('h2', { style: { fontFamily: T.serif, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, interview.title),
       ),
       h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
+        interview.preparationId && h(Button, {
+          buttonRef:briefToggle, size:'sm', variant:briefOpen ? 'gold' : 'ghost',
+          'aria-expanded':briefOpen, 'aria-controls':'pw-interview-brief',
+          onClick:()=>setBriefOpen(open=>!open),
+        }, briefOpen ? '收起简报' : '访前简报'),
         h(Button, { size: 'sm', onClick: () => onExport('md') }, '导出'),
         h(Button, {
           size: 'sm',
@@ -1829,14 +1840,14 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
               questionNo: questionNumbers[index] ?? ((questionNumbers.at(-1) ?? 0) + 1),
               respondentName,
             })),
-          showRail && !focused
+          showRail
             ? h('div', { className: 'pw-trace-cell', style: { width: 292, flex: '0 0 292px', paddingTop: 26 } },
               message.actor === 'interviewer' && questionNumbers[index] > 1
                 ? h(TraceCard, { item: { message, round: questionNumbers[index], trace: message.trace } })
                 : null)
             : null,
         )),
-        !pending && busy && !focused ? h('div', {
+        !pending && busy ? h('div', {
           style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
         },
           h('span', { className: 'pw-dot' }, '●'),
@@ -1904,7 +1915,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
                 ),
               ),
               h('textarea', {
-                className: 'pw-textarea pw-input', 'aria-label':'您的回答', value: draft, readOnly:busy, rows: focused ? 3 : 4,
+                className: 'pw-textarea pw-input', 'aria-label':'您的回答', value: draft, readOnly:busy, rows: 4,
                 onChange: (event) => { updateDraft(event.target.value); setPolished(false) },
                 onKeyDown: (event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') submit()
@@ -1930,32 +1941,13 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
             ),
       )
 
-  if (!displaySession) return h('div', {className:'pw-fade',style:{display:'flex',flexDirection:'column',flex:1,height:'100%',minHeight:480}},
-    header,hostControls,vision,history,composer)
-
   return h('section',{className:'pw-fade pw-session',ref:sessionRef},
     header,
-    h('div',{className:'pw-session-grid'+(interview.preparationId?' has-brief':'')},
-      h('div',{className:'pw-session-main',id:'pw-current-turn',tabIndex:-1},
-        showingCurrent && h('section',{className:'pw-focus-question','aria-label':waiting || pending ? '当前问题' : '最近的发言'},
-          h(MessageBubble, {
-            key:messageKey(pending || last),
-            message:pending || last,
-            animate:isAnimatedQuestion(pending || last),
-            streaming:Boolean(pending),
-            questionNo:(questionNumbers.at(-1) || 0) + (pending ? 1 : 0),
-            respondentName,
-          })),
-        interview.preparationId && h('button',{type:'button',className:'pw-brief-jump',onClick:()=>document.getElementById('pw-interview-brief')?.focus()},'查看访前简报 ↓'),
-        ended && history,
-        composer,
-        hostControls,
-        !ended && historyMessages.length>0 && h('details',{className:'pw-session-history'},
-          h('summary',null,'此前对话（'+historyMessages.length+' 条）'),history)),
-      h('div', null,
-        vision,
-        h(SessionSources,{key:interview.preparationId,id:interview.preparationId,
-          opening:interview.messages[0]?.actor==='interviewer' ? interview.messages[0].content : interview.proposedOpening}))))
+    h('div',{className:briefOpen ? 'pw-session-grid has-brief' : 'pw-session-grid'},
+      h('div',{className:'pw-session-main'},hostControls,vision,history,composer),
+      interview.preparationId && h(SessionSources,{key:interview.preparationId,id:interview.preparationId,
+        opening:interview.messages[0]?.actor==='interviewer' ? interview.messages[0].content : interview.proposedOpening,
+        visible:briefOpen,onClose:closeBrief})))
 }
 
 /* ------------------------------------------------------------------ *

@@ -1,6 +1,6 @@
 # Parable 工作台
 
-## 0.7.2 · 文档资料与访谈
+## 文档资料与访谈
 
 在「文档」上传资料，查看带出处的总结，或选择资料开始真人访谈。可以由 AI 或律师主持。真人访谈和律师按角色听写共用 DSH 本地 SenseVoice。首次使用时，在 DSH 插件管理启用「语音输入」并准备 SenseVoice 模型。转写文字进入草稿，真人访谈可以手动润色和还原，律师可以核对发言内容和角色后统一保存。
 
@@ -8,9 +8,9 @@ Upload source files under Documents to review summaries with citations or to pre
 
 ## 0.6.0 · 访谈开场与简报
 
-用已有资料开始访谈时，工作台会优先读取所选文档已完成的总结，逐条核对引文与原文位置。全部文档都可复用时，简报取每份文档的一个要点，首问取自已有主题，启动阶段无需调用模型。选中访谈记录、总结尚未完成或引文不匹配时，页面会显示正在核对的文件和分析块。开始后，当前问题和回答框位于主栏，右栏常显访前简报，点击出处可查看高亮原文。窄屏可以在对话和简报之间跳转。
+用已有资料开始访谈时，工作台会优先读取所选文档已完成的总结，逐条核对引文与原文位置。全部文档都可复用时，简报取每份文档的一个要点，首问取自已有主题，启动阶段无需调用模型。选中访谈记录、总结尚未完成或引文不匹配时，页面会显示正在核对的文件和分析块。开始后，完整问答和输入框显示在同一对话区。点击页头的「访前简报」可展开简报，点击出处可查看高亮原文。收起简报后可继续使用全宽对话区，再次打开时保留上次展开的引文。
 
-When starting an interview, the workbench first checks completed document summaries and verifies their citations against the source text. If all selected documents qualify, it assembles one brief point per document and opens with a question based on an existing topic, with no model call during startup. For interview records, unfinished summaries or invalid citations, progress identifies the source and chunk being checked. The main column shows the current question and reply box. The adjacent brief links to highlighted passages. Narrow screens provide shortcuts between the conversation and the brief.
+When starting an interview, the workbench first checks completed document summaries and verifies their citations against the source text. If all selected documents qualify, it assembles one brief point per document and opens with a question based on an existing topic, with no model call during startup. For interview records, unfinished summaries or invalid citations, progress identifies the source and chunk being checked. The conversation shows the full timeline and reply box. Open the collapsible briefing from the interview header to view highlighted source passages. Closing it restores the full conversation width and keeps the selected citation available when reopened.
 
 
 ## 0.5.0 · 回收站
