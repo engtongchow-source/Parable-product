@@ -281,21 +281,18 @@ const CSS = `
 .pw-about { width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; }
 .pw-about-sec + .pw-about-sec { margin-top: 84px; }
 .pw-about-sec.pw-cases-section { min-width: 0; margin-top: 36px; }
-.pw-cases-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.pw-cases-heading { margin-bottom: 14px; }
 .pw-cases-heading h3 { margin: 0 0 5px; font-family: ${T.serif}; font-size: 23px; font-weight: 600; color: ${T.ink}; }
 .pw-cases-heading p { margin: 0; color: ${T.muted}; font-size: 13px; line-height: 1.8; }
-.pw-cases-nav { display: flex; flex-shrink: 0; gap: 7px; }
-.pw-cases-nav button { border: 1px solid ${T.line}; background: ${T.card}; color: ${T.navy}; border-radius: 8px; width: 36px; height: 36px; font-size: 18px; cursor: pointer; }
-.pw-cases-nav button:disabled { opacity: .38; cursor: default; }
-.pw-cases-nav button:not(:disabled):hover { background: ${T.goldSoft}; }
 .pw-cases-list {
   display: flex; align-items: stretch; gap: 12px; margin: 0; padding: 2px 1px 9px; list-style: none;
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 1px;
-  scrollbar-width: thin; scrollbar-color: #bbaa8c transparent;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
-.pw-cases-list:focus-visible, .pw-cases-nav button:focus-visible { outline: 2px solid ${T.gold}; outline-offset: 2px; }
+.pw-cases-list.is-static { scrollbar-width: thin; scrollbar-color: #bbaa8c transparent; }
+.pw-cases-list:focus-visible { outline: 2px solid ${T.gold}; outline-offset: 2px; }
+.pw-cases-help { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pw-case {
-  box-sizing: border-box; flex: 0 0 min(82%, 270px); min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 7px;
+  box-sizing: border-box; flex: 0 0 min(82%, 270px); min-width: 0; display: flex; flex-direction: column; gap: 7px;
   padding: 14px 15px 12px; background: ${T.card}; border: 1px solid ${T.line}; border-radius: 12px;
 }
 .pw-case-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -306,9 +303,7 @@ const CSS = `
 .pw-case-result { border-top: 1px solid ${T.lineSoft}; margin: auto 0 0; padding-top: 7px; }
 .pw-cases-footnote { margin: 9px 0 0; color: ${T.muted}; font-size: 11.5px; line-height: 1.7; }
 @media (max-width: 540px) {
-  .pw-cases-heading { gap: 10px; }
   .pw-cases-heading h3 { font-size: 19px; }
-  .pw-cases-nav button { width: 32px; height: 32px; }
 }
 .pw-about-eyebrow {
   font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
@@ -1691,86 +1686,83 @@ const ABOUT_CASES = [
   { name: '安踏', years: '1991—2026', kind: '兄弟共创 · 信托持股 · 下一代历练', line: '一次分配可以按贡献解释，下一代没参与那段创业。', end: '交接进行中' },
 ]
 
-function scrollCaseTrack(node, direction, loop = false) {
-  const [first, second] = node.children
-  const step = second.offsetLeft - first.offsetLeft
-  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-  if (loop && node.scrollLeft + node.clientWidth >= node.scrollWidth - 2) {
-    node.scrollTo({ left: 0, behavior: 'auto' })
-    return
-  }
-  node.scrollBy({ left: direction * step, behavior })
-}
-
 function CaseStrip() {
   const track = useRef(null)
-  const lastScrolled = useRef(-Infinity)
-  const [canBack, setCanBack] = useState(false)
-  const [canNext, setCanNext] = useState(true)
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
   const [inView, setInView] = useState(false)
 
   useEffect(() => {
     const node = track.current
-    const measure = () => {
-      setCanBack(node.scrollLeft > 2)
-      setCanNext(node.scrollLeft + node.clientWidth < node.scrollWidth - 2)
-    }
-    const observer = new ResizeObserver(measure)
     const visibility = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.5), { threshold: 0.5 })
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onScroll = () => {
-      lastScrolled.current = performance.now()
-      measure()
-    }
-    const onMotionChange = (event) => { if (event.matches) setPlaying(false) }
-    observer.observe(node)
+    const onMotionChange = (event) => setReducedMotion(event.matches)
     visibility.observe(node)
     motion.addEventListener('change', onMotionChange)
-    node.addEventListener('scroll', onScroll, { passive: true })
-    measure()
     return () => {
-      observer.disconnect()
       visibility.disconnect()
       motion.removeEventListener('change', onMotionChange)
-      node.removeEventListener('scroll', onScroll)
     }
   }, [])
 
   useEffect(() => {
-    if (!playing || !inView) return
+    if (reducedMotion || paused || hovered || focused || !inView) return
     const node = track.current
-    const hoverSupported = window.matchMedia('(hover: hover)')
-    const timer = setInterval(() => {
-      if (document.hidden || node.matches(':focus-within') || (hoverSupported.matches && node.matches(':hover'))) return
-      if (node.scrollWidth <= node.clientWidth + 2 || performance.now() - lastScrolled.current < 3000) return
-      scrollCaseTrack(node, 1, true)
-    }, 5000)
-    return () => clearInterval(timer)
-  }, [playing, inView])
+    let period, frame, previousTime
+    let position = node.scrollLeft
+    let lastApplied = position
+    const measure = () => { period = node.children[ABOUT_CASES.length].offsetLeft - node.firstElementChild.offsetLeft }
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    measure()
+    const advance = (time) => {
+      const elapsed = Math.min(time - (previousTime ?? time), 40)
+      previousTime = time
+      if (!document.hidden && period > node.clientWidth) {
+        if (node.scrollLeft !== lastApplied) position = node.scrollLeft
+        // At the seam the same cards occupy the same positions in both runs.
+        position = (position + elapsed * 0.034) % period
+        node.scrollLeft = position
+        lastApplied = node.scrollLeft
+      }
+      frame = requestAnimationFrame(advance)
+    }
+    frame = requestAnimationFrame(advance)
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+  }, [reducedMotion, paused, hovered, focused, inView])
 
-  const move = (direction) => scrollCaseTrack(track.current, direction)
   const navigate = (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.key === ' ' && !reducedMotion) {
+      event.preventDefault()
+      setPaused(value => !value)
+      return
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    move(event.key === 'ArrowLeft' ? -1 : 1)
+    const node = track.current
+    const [first, second] = node.children
+    const direction = event.key === 'ArrowLeft' ? -1 : 1
+    node.scrollBy({ left: direction * (second.offsetLeft - first.offsetLeft), behavior: reducedMotion ? 'auto' : 'smooth' })
   }
-  const playbackLabel = playing ? '暂停自动滚动' : '开启自动滚动'
+  const cards = reducedMotion ? ABOUT_CASES : [...ABOUT_CASES, ...ABOUT_CASES]
 
   return h('section', { className: 'pw-about-sec pw-cases-section', 'aria-labelledby': 'pw-case-title' },
     h('div', { className: 'pw-cases-heading' },
-      h('div', null,
-        h('h3', { id: 'pw-case-title' }, '专业管理经验'),
-        h('p', null, '八个家族案例，呈现接班、放权和制度延续中的不同取舍。')),
-      h('div', { className: 'pw-cases-nav' },
-        h('button', { type: 'button', 'aria-label': playbackLabel, 'aria-controls': 'pw-case-list',
-          title: playbackLabel, onClick: () => setPlaying(value => !value) }, playing ? 'Ⅱ' : '▶'),
-        h('button', { type: 'button', 'aria-label': '上一个案例', 'aria-controls': 'pw-case-list', disabled: !canBack, onClick: () => move(-1) }, '←'),
-        h('button', { type: 'button', 'aria-label': '下一个案例', 'aria-controls': 'pw-case-list', disabled: !canNext, onClick: () => move(1) }, '→'))),
-    h('ul', { id: 'pw-case-list', className: 'pw-cases-list', ref: track, tabIndex: 0, 'aria-label': '八个家族传承案例',
-      onPointerDown: () => { lastScrolled.current = performance.now() }, onKeyDown: navigate },
-      ABOUT_CASES.map(item => h('li', { key: item.name, className: 'pw-case' },
+      h('h3', { id: 'pw-case-title' }, '专业管理经验'),
+      h('p', null, '八个家族案例，呈现接班、放权和制度延续中的不同取舍。')),
+    h('p', { className: 'pw-cases-help', id: 'pw-cases-help' }, reducedMotion
+      ? '左右方向键浏览案例。'
+      : '聚焦时暂停。左右方向键浏览，空格键切换自动滚动。'),
+    h('ul', { id: 'pw-case-list', className: reducedMotion ? 'pw-cases-list is-static' : 'pw-cases-list', ref: track, tabIndex: 0,
+      'aria-label': '八个家族传承案例', 'aria-describedby': 'pw-cases-help',
+      onPointerEnter: (event) => { if (event.pointerType !== 'touch') setHovered(true) },
+      onPointerLeave: (event) => { if (event.pointerType !== 'touch') setHovered(false) },
+      onTouchStart: () => setHovered(true), onTouchEnd: () => setHovered(false), onTouchCancel: () => setHovered(false),
+      onFocus: () => setFocused(true), onBlur: () => setFocused(false), onKeyDown: navigate },
+      cards.map((item, index) => h('li', { key: item.name + index, 'aria-hidden': index >= ABOUT_CASES.length || undefined, className: 'pw-case' },
         h('div', { className: 'pw-case-head' }, h('h4', null, item.name), h('span', { className: 'pw-case-years' }, item.years)),
         h('div', { className: 'pw-case-kind' }, item.kind),
         h('p', { className: 'pw-case-line' }, item.line),
