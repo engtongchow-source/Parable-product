@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.4'
+const CLIENT_VERSION = '0.7.5'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -298,7 +298,8 @@ const CSS = `
 .pw-pick-list label { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #e7e0d3; cursor:pointer }
 @media(max-width:800px) { .pw-doc-spread { grid-template-columns:1fr } .pw-doc-field { min-width:0 } }
 
-.pw-session { width:100%; min-width:0; container:session / inline-size }
+.pw-session { display:flex; flex-direction:column; flex:1; width:100%; min-width:0; min-height:0; container:session / inline-size }
+.pw-session-body { flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:contain; padding-block-start:clamp(12px,3vh,26px) }
 .pw-session-grid { position:relative; display:grid; align-items:start; gap:20px; grid-template-columns:minmax(0,1fr) }
 .pw-session-grid.has-brief { grid-template-columns:minmax(0,1fr) clamp(260px,28cqw,360px) }
 .pw-session-main { min-width:0; container:conversation / inline-size }
@@ -321,6 +322,16 @@ const CSS = `
 .pw-session-tools { margin:12px 0; font-size:13px }
 .pw-session-head { flex-wrap:wrap }
 .pw-session-head > div { flex-wrap:wrap; min-width:0 }
+.pw-session-dock { flex:none; max-height:45%; overflow:auto; border-top:1px solid ${T.line}; padding-block:8px 4px }
+.pw-session-dock.is-resizable { max-height:none; display:flex; flex-direction:column; padding-top:0 }
+.pw-dock-handle { flex:none; display:grid; place-items:center; height:15px; cursor:row-resize; touch-action:none; user-select:none }
+.pw-dock-handle::before { content:''; width:46px; height:4px; border-radius:4px; background:#AB9A7F }
+.pw-dock-handle:hover::before,.pw-dock-handle:focus-visible::before { background:${T.gold} }
+.pw-dock-handle:focus-visible { outline:2px solid ${T.gold}; outline-offset:-2px }
+.pw-answer-pane { display:flex; flex-direction:column; flex:1; min-height:0; overflow:auto; gap:5px }
+.pw-answer-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px 12px; flex:none }
+.pw-answer-pane .pw-answer-text { flex:1; min-height:34px; resize:none }
+.pw-answer-actions { display:flex; align-items:center; justify-content:space-between; flex:none; gap:8px }
 @container session (max-width:850px) {
  .pw-session-grid.has-brief { grid-template-columns:minmax(0,1fr) }
  .pw-session-aside { position:absolute; z-index:8; inset:0 0 auto auto; width:min(100%,360px); max-height:min(60dvh,calc(100% - 12px)); box-shadow:0 8px 26px #2D241D33 }
@@ -337,9 +348,13 @@ const CSS = `
   padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position:relative; isolation:isolate; flex:1; min-height:0; overflow-y:auto; padding:34px 44px 14px; display:flex; flex-direction:column }
-.pw-conversation-page { overflow-y:auto }
 .pw-conversation-page > :is(.pw-topline,header,nav,.pw-colophon) { flex-shrink:0 }
-.pw-conversation-page > .pw-main { flex:1 0 auto; overflow:visible; padding-block-start:clamp(14px,3vh,28px) }
+.pw-conversation-page > .pw-main { overflow:hidden; padding-block:0 }
+.pw-conversation-page > .pw-colophon { padding-block:7px 9px }
+@media (max-height:540px) {
+ .pw-conversation-page > header { padding-top:12px !important }
+ .pw-conversation-page > nav { padding-top:9px !important; margin-top:10px !important }
+}
 @media (max-width: 1100px) { .pw-trace-cell, .pw-vision-slot { display: none !important; } }
 .pw-voice-choice { padding:9px 12px; max-width:350px; border:1px solid #DFD1BB; border-radius:10px; background:#FFFDF8; }
 .pw-voice-choice small[role=status] { order:-1; flex-basis:100%; line-height:1.55; }
@@ -1622,6 +1637,39 @@ function SessionSources({ id, opening, visible, onClose }) {
             h('p',null,point),refs.map(({index})=>citation(index,'file','查看原文')))))))))
 }
 
+function InterviewDock({ available, resizable, children }) {
+  const [preferred, setPreferred] = useState(184)
+  const drag = useRef(null)
+  const max = Math.floor(Math.min(available * .55, available - Math.min(156, available / 2)))
+  const min = Math.min(132, max)
+  const clamp = value => Math.max(min, Math.min(max, value))
+  const height = clamp(preferred)
+
+  return h('div', {className: resizable ? 'pw-session-dock is-resizable' : 'pw-session-dock', style:resizable ? {height} : undefined},
+    resizable && h('div', {
+      className:'pw-dock-handle', role:'separator', tabIndex:0,
+      'aria-label':'调整回答区高度', 'aria-orientation':'horizontal', 'aria-controls':'pw-answer-pane',
+      'aria-valuemin':min, 'aria-valuemax':max, 'aria-valuenow':height, 'aria-valuetext':`${height} 像素`,
+      onPointerDown:event=>{
+        if (event.button !== 0 || !event.isPrimary) return
+        event.preventDefault()
+        event.currentTarget.focus({preventScroll:true})
+        event.currentTarget.setPointerCapture(event.pointerId)
+        drag.current = {y:event.clientY,height}
+      },
+      onPointerMove:event=>{
+        if (drag.current) setPreferred(clamp(drag.current.height+drag.current.y-event.clientY))
+      },
+      onLostPointerCapture:()=>{ drag.current = null },
+      onKeyDown:event=>{
+        const sizes = {ArrowUp:height+16,ArrowDown:height-16,Home:min,End:max}
+        if (!Object.hasOwn(sizes,event.key)) return
+        event.preventDefault()
+        setPreferred(clamp(sizes[event.key]))
+      },
+    }), children)
+}
+
 function Conversation({ interview, preview, animation, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary, onSaved, changeHost }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
@@ -1635,30 +1683,40 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     briefToggle.current?.focus()
   }
   const sessionRef = useRef(null)
+  const bodyRef = useRef(null)
+  const [available, setAvailable] = useState(400)
   const latestMessage = useRef(null)
   const followingLatest = useRef(true)
   const last = interview.messages.at(-1)
   const hasPreview = Boolean(preview?.text)
 
   React.useLayoutEffect(() => {
-    const page = sessionRef.current?.closest('.pw-conversation-page')
-    if (!page) return
-    page.scrollTop = 0
-    if (interview.messages.length > 1) latestMessage.current?.scrollIntoView({block:'start'})
+    const page = bodyRef.current
+    const session = sessionRef.current
+    if (!page || !session) return
+    const measure = () => setAvailable(session.clientHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(session)
+    page.scrollTop = interview.messages.length > 1 ? page.scrollHeight : 0
     const trackPosition = () => {
       followingLatest.current = page.scrollHeight - page.scrollTop - page.clientHeight < 96
     }
     trackPosition()
     page.addEventListener('scroll',trackPosition,{passive:true})
-    return () => page.removeEventListener('scroll',trackPosition)
+    return () => {
+      observer.disconnect()
+      page.removeEventListener('scroll',trackPosition)
+    }
   }, [interview.id])
 
   React.useLayoutEffect(() => {
     if (!followingLatest.current || !latestMessage.current) return
-    const page = sessionRef.current?.closest('.pw-conversation-page')
-    if (page && latestMessage.current.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom) {
-      latestMessage.current.scrollIntoView({block:'start'})
-    }
+    const page = bodyRef.current
+    if (!page) return
+    const message = latestMessage.current.getBoundingClientRect()
+    const viewport = page.getBoundingClientRect()
+    if (message.bottom > viewport.bottom) page.scrollTop += message.top - viewport.top - 8
   }, [last?.id, hasPreview])
 
   const ended = interview.status === 'ended'
@@ -1667,6 +1725,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   const respondentName = interview.respondentName || interview.snapshot?.respondent?.name || ''
   const [readAloud, setReadAloud] = useState(false)
   const waiting = !ended && last?.actor === 'interviewer'
+  const showAnswer = !ended && !simulation && interview.host !== 'lawyer' && (waiting || busy)
 
   const questionNumbers = useMemo(() => {
     let n = 0
@@ -1883,7 +1942,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         ? '这是一份导入的访谈记录，只读；可以在「记录」里查看或导出。'
         : '这场访谈已经结束。你可以在「访谈记录」里回看或导出。')
       : interview.host === 'lawyer' ? h(LawyerDesk,{key:interview.id,interview,onSaved,onFinish,changeHost})
-      : h('div', { style: { borderTop: `1px solid ${T.line}`, paddingTop: 16, marginTop: 8 } },
+      : h('div', showAnswer ? {className:'pw-answer-pane',id:'pw-answer-pane'} : null,
         simulation && waiting
           ? h('div', null,
             h(Label, { hint: `模拟受访者：${respondentName || '未指定'}` }, '模拟运行'),
@@ -1910,9 +1969,9 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
               h(Button, { variant: 'danger', size: 'sm', disabled: busy, onClick: onFinish }, '结束访谈'),
             ),
           )
-          : waiting
-            ? h('div', null,
-              h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 } },
+          : showAnswer
+            ? h(React.Fragment, null,
+              h('div', {className:'pw-answer-bar'},
                 h(Label, { hint: 'Ctrl + Enter 发送' }, '您的回答'),
                 h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                   h(LocalVoiceButton,{voice,disabled:busy || polishing}),
@@ -1930,7 +1989,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
                 ),
               ),
               h('textarea', {
-                className: 'pw-textarea pw-input', 'aria-label':'您的回答', value: draft, readOnly:busy, rows: 3,
+                className: 'pw-textarea pw-input pw-answer-text', 'aria-label':'您的回答', value: draft, readOnly:busy, rows: 3,
                 onChange: (event) => { updateDraft(event.target.value); setPolished(false) },
                 onKeyDown: (event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') submit()
@@ -1939,13 +1998,13 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
                 style: {
                   width: '100%', fontFamily: T.sans, fontSize: 14, lineHeight: 1.9, color: T.ink,
                   background: T.card, border: `1px solid ${listening ? '#D9B4A8' : T.line}`, borderRadius: 12,
-                  padding: '13px 15px', transition: 'border-color .18s ease, box-shadow .18s ease',
+                  padding: '8px 12px', transition: 'border-color .18s ease, box-shadow .18s ease',
                 },
               }),
               voiceNote
-                ? h('div', {role:'status', style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginTop: 8 } }, voiceNote)
+                ? h('div', {role:'status', style: { fontFamily: T.sans, fontSize: 12, color: T.muted } }, voiceNote)
                 : null,
-              h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 } },
+              h('div', {className:'pw-answer-actions'},
                 h(Button, { variant: 'danger', size: 'sm', disabled: busy, onClick: onFinish }, '结束访谈'),
                 h(Button, { variant: 'primary', disabled: busy || Boolean(voicePhase) || polishing || !draft.trim(), onClick: submit }, busy ? '正在生成…' : '发送回答', h('span', { 'aria-hidden': true }, '↗')),
               ),
@@ -1957,12 +2016,14 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
       )
 
   return h('section',{className:'pw-fade pw-session',ref:sessionRef},
-    header,
-    h('div',{className:briefOpen ? 'pw-session-grid has-brief' : 'pw-session-grid'},
-      h('div',{className:'pw-session-main'},hostControls,vision,history,composer),
-      interview.preparationId && h(SessionSources,{key:interview.preparationId,id:interview.preparationId,
-        opening:interview.messages[0]?.actor==='interviewer' ? interview.messages[0].content : interview.proposedOpening,
-        visible:briefOpen,onClose:closeBrief})))
+    h('div',{className:'pw-session-body pw-scroll',ref:bodyRef},
+      header,
+      h('div',{className:briefOpen ? 'pw-session-grid has-brief' : 'pw-session-grid'},
+        h('div',{className:'pw-session-main'},hostControls,vision,history),
+        interview.preparationId && h(SessionSources,{key:interview.preparationId,id:interview.preparationId,
+          opening:interview.messages[0]?.actor==='interviewer' ? interview.messages[0].content : interview.proposedOpening,
+          visible:briefOpen,onClose:closeBrief}))),
+    h(InterviewDock,{available,resizable:showAnswer},composer))
 }
 
 /* ------------------------------------------------------------------ *
@@ -2598,7 +2659,7 @@ function CoverNote() {
 function Shell({ children, tab, onTab, status, version, wall = false, conversation = false }) {
   const walled = wall
   return h('div', {
-    className: conversation ? 'pw-root pw-scroll pw-conversation-page' : walled ? 'pw-root pw-walled' : 'pw-root',
+    className: conversation ? 'pw-root pw-conversation-page' : walled ? 'pw-root pw-walled' : 'pw-root',
     style: {
       display: 'flex', flexDirection: 'column', height: '100%', minHeight: conversation ? 0 : 560,
       color: T.ink, fontFamily: T.sans,
