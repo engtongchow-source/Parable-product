@@ -6,29 +6,35 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.6'
+const CLIENT_VERSION = '0.7.7'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
  * ------------------------------------------------------------------ */
 
+// 承序工作区的配色与排版，保持插件可独立安装。
 const T = {
-  paper: '#F7F3EA',
-  paperDeep: '#F1EBDE',
-  card: '#FFFDF8',
-  ink: '#1B2432',
-  inkSoft: '#3A4658',
-  muted: '#6E7683',
-  faint: '#9AA1AB',
-  line: '#E6DFD1',
-  lineSoft: '#EFE9DD',
-  gold: '#A8824C',
-  goldSoft: '#F3E7D2',
-  navy: '#1E2E48',
-  green: '#3E7A5E',
-  red: '#A34D3C',
-  serif: '"Noto Serif SC", "Songti SC", "Source Han Serif SC", "STSong", Georgia, serif',
-  sans: '"Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
+  paper: '#f1f2f3',
+  paperDeep: '#eceef0',
+  card: '#ffffff',
+  ink: '#1b1d21',
+  inkSoft: '#4a4f57',
+  muted: '#5f656e',
+  faint: '#6e747d',
+  line: '#dee1e5',
+  lineSoft: '#e9ebee',
+  accent: '#7d303b',
+  accentDeep: '#5e2029',
+  accentMist: '#faf1f2',
+  accentWash: '#f3e0e3',
+  night: '#1a1918',
+  controlRadius: 8,
+  cardRadius: 12,
+  tagRadius: 4,
+  green: '#2f6b4f',
+  red: '#9e3b22',
+  brand: '"Songti SC", "Noto Serif CJK SC", "STSong", Georgia, serif',
+  sans: '"PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif',
   mono: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
 }
 
@@ -37,11 +43,11 @@ const T = {
  * ------------------------------------------------------------------ */
 
 const CSS = `
-.pw-root { --pw-rad: 16px; }
 .pw-root * { box-sizing: border-box; }
+.pw-root :is(button,a,summary):focus-visible { outline:2px solid ${T.accent}; outline-offset:2px; }
 .pw-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
-.pw-scroll::-webkit-scrollbar-thumb { background: #DCD4C4; border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
-.pw-scroll::-webkit-scrollbar-thumb:hover { background: #C9BEA8; background-clip: content-box; }
+.pw-scroll::-webkit-scrollbar-thumb { background: #8b9199; border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+.pw-scroll::-webkit-scrollbar-thumb:hover { background: #8b9199; background-clip: content-box; }
 @keyframes pwFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes pwPulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes pwSpin { to { transform: rotate(360deg); } }
@@ -56,32 +62,32 @@ const CSS = `
 .pw-reveal > * { overflow: hidden; min-height: 0; }
 .pw-reveal:not(.is-open) > * { pointer-events: none; }
 .pw-card { transition: box-shadow .28s ease, border-color .28s ease, background .28s ease, transform .25s ease; }
-.pw-card:hover { border-color: #D9CBAF; box-shadow: 0 10px 30px -18px rgba(27,36,50,.45); }
+.pw-card:hover { border-color: #bc858f; box-shadow: 0 10px 30px -18px rgba(27,29,33,.45); }
 .pw-row { transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
-.pw-row:hover { background: #FBF7EE; border-color: #DDD2BC; box-shadow: inset 3px 0 0 #C2A678; }
+.pw-row:hover { background: #f7f8f9; border-color: #dee1e5; box-shadow: inset 3px 0 0 #bc858f; }
 .pw-btn { transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease, box-shadow .18s ease; }
 .pw-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .pw-btn:active:not(:disabled) { transform: translateY(0); }
 .pw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .pw-link { text-decoration: none; }
-.pw-link:hover { color: #8C6A3A !important; }
-.pw-materials { border: 1px solid #DFD5C4; background: #FFFDF8; border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; margin: 12px 0; max-height: 60vh; overflow: auto; }
+.pw-link:hover { color: #7d303b !important; }
+.pw-materials { border: 1px solid #dee1e5; background: #ffffff; border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; margin: 12px 0; max-height: 60vh; overflow: auto; }
 .pw-material-row,.pw-tools { display: flex; flex-wrap: wrap; align-items:center; gap:8px; }
 .pw-material-row strong { flex-basis: 100%; overflow-wrap:anywhere; }
-.pw-materials select,.pw-tools select,.pw-materials textarea,.pw-materials input:not([type=checkbox]) { padding:7px; max-width:100%; border:1px solid #DDD5C7; border-radius:6px; color:#1B2432; background:#FFF; }
+.pw-materials select,.pw-tools select,.pw-materials textarea,.pw-materials input:not([type=checkbox]) { padding:7px; max-width:100%; border:1px solid #dee1e5; border-radius:6px; color:#1b1d21; background:#FFF; }
 .pw-materials textarea { flex:1 1 14rem; }
 .pw-field,.pw-prep-review { display:grid; gap:8px; }
 .pw-excerpt { white-space:pre-wrap; overflow-wrap:anywhere; max-height:12rem; overflow:auto; }
 .pw-textarea { resize: vertical; }
-.pw-textarea:focus, .pw-input:focus { outline: none; border-color: #C6A472; box-shadow: 0 0 0 3px rgba(168,130,76,.13); }
+.pw-textarea:focus, .pw-input:focus { outline: none; border-color: #bc858f; box-shadow: 0 0 0 3px rgba(125,48,59,.13); }
 .pw-dot { animation: pwPulse 1.6s ease-in-out infinite; }
 .pw-spin { animation: pwSpin .9s linear infinite; }
 .pw-end-chip {
   display: inline-grid; grid-template-areas: "label"; align-items: center; justify-items: center;
   cursor: pointer;
-  font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: ${T.sans};
   font-size: 12.5px; letter-spacing: .02em; padding: 5px 12px; border-radius: 999px; line-height: 1.4;
-  border: 1px solid #CFDFD4; background: #F1F7F3; color: #3E7A5E;
+  border: 1px solid #cbe0d4; background: #e7f0ea; color: #2f6b4f;
   transition: background .24s ease, border-color .24s ease, color .24s ease;
 }
 .pw-end-chip > span {
@@ -89,17 +95,17 @@ const CSS = `
   transition: opacity .18s ease;
 }
 .pw-end-chip .pw-end-chip-hover { opacity: 0; }
-.pw-end-chip:hover { background: #FBEEEA; border-color: #E2BBAF; color: #8A3B29; }
+.pw-end-chip:hover { background: #f7eff1; border-color: #efd5cf; color: #9e3b22; }
 .pw-end-chip:hover .pw-end-chip-idle { opacity: 0; }
 .pw-end-chip:hover .pw-end-chip-hover { opacity: 1; }
 .pw-overlay {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
-  background: rgba(27, 36, 50, .32); backdrop-filter: blur(2px);
+  background: rgba(27, 29, 33, .32); backdrop-filter: blur(2px);
   animation: pwOverlayIn .2s ease both;
 }
 .pw-dialog {
-  width: min(420px, calc(100vw - 48px)); background: #FFFDF8; border: 1px solid #E6DFD1;
-  border-radius: 16px; padding: 24px 24px 20px; box-shadow: 0 30px 60px -30px rgba(27, 36, 50, .5);
+  width: min(420px, calc(100vw - 48px)); background: #ffffff; border: 1px solid #dee1e5;
+  border-radius: 16px; padding: 24px 24px 20px; box-shadow: 0 30px 60px -30px rgba(27, 29, 33, .5);
   animation: pwDialogIn .26s cubic-bezier(.22, 1, .36, 1) both;
 }
 @keyframes pwOverlayIn { from { opacity: 0; } to { opacity: 1; } }
@@ -108,15 +114,11 @@ const CSS = `
 /* ---- 装饰层 ---- */
 .pw-root {
   position: relative;
-  background-color: #F7F3EA;
-  background-image:
-    radial-gradient(1100px 520px at 50% -18%, rgba(168, 130, 76, .11), transparent 62%),
-    radial-gradient(700px 420px at 88% 108%, rgba(30, 46, 72, .05), transparent 60%),
-    repeating-linear-gradient(0deg, rgba(122, 104, 74, .026) 0 1px, transparent 1px 5px);
+  background-color: ${T.paper};
 }
 .pw-topline {
   height: 3px; width: 100%;
-  background: linear-gradient(90deg, transparent, #D8C39C 18%, #A8824C 50%, #D8C39C 82%, transparent);
+  background: linear-gradient(90deg, transparent, #e3bcc3 18%, #7d303b 50%, #e3bcc3 82%, transparent);
   opacity: .55;
 }
 .pw-wall {
@@ -127,22 +129,22 @@ const CSS = `
 .pw-wall-img {
   position: absolute; inset: -16px;
   background: url('/parable-api/assets/mural.jpg') 46% 38% / cover no-repeat;
-  filter: blur(1.2px) saturate(.98) brightness(1.01);
-  opacity: .46;
+  filter: grayscale(1);
+  opacity: .13;
 }
 .pw-wall-fade {
   position: absolute; inset: 0;
   background: linear-gradient(180deg,
-    rgba(247, 243, 234, 0) 0px,
-    rgba(247, 243, 234, 0) 100px,
-    rgba(247, 243, 234, .12) 132px,
-    rgba(247, 243, 234, .34) 162px,
-    rgba(247, 243, 234, .62) 196px,
-    rgba(247, 243, 234, .80) 226px,
-    rgba(247, 243, 234, .90) 262px,
-    rgba(247, 243, 234, .955) 300px,
-    rgba(247, 243, 234, .99) 340px,
-    #F7F3EA 364px);
+    rgba(241, 242, 243, 0) 0px,
+    rgba(241, 242, 243, 0) 100px,
+    rgba(241, 242, 243, .12) 132px,
+    rgba(241, 242, 243, .34) 162px,
+    rgba(241, 242, 243, .62) 196px,
+    rgba(241, 242, 243, .80) 226px,
+    rgba(241, 242, 243, .90) 262px,
+    rgba(241, 242, 243, .955) 300px,
+    rgba(241, 242, 243, .99) 340px,
+    #f1f2f3 364px);
 }
 .pw-root > header { position: relative; z-index: 3; }
 .pw-root > nav, .pw-root > .pw-topline { position: relative; z-index: 1; }
@@ -151,14 +153,14 @@ const CSS = `
 .pw-note-btn {
   width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(251, 245, 232, .26); border: 1px solid rgba(255, 253, 246, .48); color: #4A3A2A;
-  font-family: Georgia, "Times New Roman", serif; font-size: 12.5px; line-height: 1;
+  background: rgba(255, 255, 255, .26); border: 1px solid rgba(255, 255, 255, .48); color: #4a4f57;
+  font-family: ${T.sans}; font-size: 12.5px; line-height: 1;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 2px 10px -6px rgba(40, 20, 12, .4);
+  box-shadow: 0 2px 10px -6px rgba(27, 29, 33, .4);
   transition: opacity .3s ease .1s, background .2s ease, border-color .2s ease, color .2s ease;
 }
 .pw-note-btn:hover, .pw-note-btn:focus-visible {
-  background: rgba(251, 245, 232, .5); border-color: rgba(255, 253, 246, .8); color: #221A12; outline: none;
+  background: rgba(255, 255, 255, .5); border-color: rgba(255, 255, 255, .8); color: #4a4f57; outline: none;
 }
 .pw-note.is-open .pw-note-btn {
   opacity: 0; pointer-events: none;
@@ -182,10 +184,10 @@ const CSS = `
 .pw-note-card::before {
   content: ''; position: absolute; inset: -80px; z-index: -1; pointer-events: none;
   background: radial-gradient(52% 58% at 62% 40%,
-    rgba(247, 243, 234, .58) 0%,
-    rgba(247, 243, 234, .34) 42%,
-    rgba(247, 243, 234, .12) 66%,
-    rgba(247, 243, 234, 0) 86%);
+    rgba(241, 242, 243, .58) 0%,
+    rgba(241, 242, 243, .34) 42%,
+    rgba(241, 242, 243, .12) 66%,
+    rgba(241, 242, 243, 0) 86%);
 }
 .pw-note.is-open .pw-note-card {
   opacity: 1; visibility: visible; transform: none; pointer-events: auto;
@@ -207,95 +209,95 @@ const CSS = `
 .pw-note.is-open .pw-note-card > *:nth-child(3) { transition-delay: .1s; }
 .pw-note.is-open .pw-note-card > *:nth-child(4) { transition-delay: .13s; }
 .pw-note-title {
-  font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
-  font-size: 13px; font-weight: 600; letter-spacing: .14em; color: #221C15; margin-bottom: 10px;
-  text-shadow: 0 0 2px rgba(247, 243, 234, .95), 0 0 9px rgba(247, 243, 234, .8);
+  font-family: ${T.sans};
+  font-size: 13px; font-weight: 600; letter-spacing: .14em; color: #1b1d21; margin-bottom: 10px;
+  text-shadow: 0 0 2px rgba(241, 242, 243, .95), 0 0 9px rgba(241, 242, 243, .8);
 }
 .pw-note-body {
-  font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
-  font-size: 12.2px; font-weight: 400; line-height: 1.95; color: #2A241C; margin: 0 0 8px;
+  font-family: ${T.sans};
+  font-size: 12.2px; font-weight: 400; line-height: 1.95; color: #1b1d21; margin: 0 0 8px;
   letter-spacing: .01em;
-  text-shadow: 0 0 2px rgba(247, 243, 234, .95), 0 0 9px rgba(247, 243, 234, .78);
+  text-shadow: 0 0 2px rgba(241, 242, 243, .95), 0 0 9px rgba(241, 242, 243, .78);
 }
 .pw-note-foot {
-  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
-  font-size: 9px; letter-spacing: .14em; color: rgba(58, 48, 37, .8);
-  margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(247, 243, 234, .45);
-  text-shadow: 0 0 2px rgba(247, 243, 234, .95), 0 0 9px rgba(247, 243, 234, .75);
+  font-family: ${T.sans};
+  font-size: 9px; letter-spacing: .14em; color: rgba(74, 79, 87, .8);
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(241, 242, 243, .45);
+  text-shadow: 0 0 2px rgba(241, 242, 243, .95), 0 0 9px rgba(241, 242, 243, .75);
 }
 .pw-rule { display: flex; align-items: center; gap: 12px; }
 .pw-rule::before, .pw-rule::after {
   content: ''; flex: 1; height: 1px;
-  background: linear-gradient(90deg, transparent, #DFD3BC, transparent);
+  background: linear-gradient(90deg, transparent, #dee1e5, transparent);
 }
 /* 三条分寸是并排的三列，装饰线会抢走描述文字的宽度，这里只保留文字。 */
 .pw-rules .pw-rule { display: block; }
 .pw-rules .pw-rule::before, .pw-rules .pw-rule::after { display: none; }
 .pw-rule-num { flex: 0 0 auto; }
-.pw-rule-mark { color: #C2A678; font-size: 9px; letter-spacing: .3em; transform: translateY(-1px); }
+.pw-rule-mark { color: #bc858f; font-size: 9px; letter-spacing: .3em; transform: translateY(-1px); }
 .pw-frame {
-  box-shadow: inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #EDE3CF;
+  box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 5px #eceef0;
 }
 .pw-seal {
   width: 76px; height: 76px; border-radius: 50%;
-  border: 1px solid rgba(168, 130, 76, .45);
-  box-shadow: inset 0 0 0 3px #F9F4E9, inset 0 0 0 4px rgba(168, 130, 76, .35);
+  border: 1px solid rgba(125, 48, 59, .45);
+  box-shadow: inset 0 0 0 3px #fafafb, inset 0 0 0 4px rgba(125, 48, 59, .35);
   display: flex; align-items: center; justify-content: center;
-  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
-  color: rgba(150, 108, 52, .62); font-size: 26px; letter-spacing: .08em;
+  font-family: ${T.sans};
+  color: rgba(125, 48, 59, .62); font-size: 26px; letter-spacing: .08em;
   transform: rotate(-6deg); user-select: none;
 }
 .pw-caret { display:inline-block; width:2px; height:1em; margin-left:2px; vertical-align:text-bottom; background:currentColor; animation:pwPulse 1s infinite; }
 .pw-thread { position: absolute; left: 16px; top: 10px; bottom: 0; width: 1px;
-  background: linear-gradient(180deg, #E0D5BE, #E0D5BE 70%, transparent); }
+  background: linear-gradient(180deg, #dee1e5, #dee1e5 70%, transparent); }
 .pw-thread-top { position: absolute; left: 12px; top: 2px; width: 9px; height: 9px;
-  border: 1px solid #D8C39C; transform: rotate(45deg); background: #F7F3EA; }
+  border: 1px solid #e3bcc3; transform: rotate(45deg); background: #f1f2f3; }
 .pw-node { position: absolute; left: 13px; width: 7px; height: 7px; transform: rotate(45deg);
-  border: 1px solid #CDBB97; background: #FBF7EE; }
-.pw-docs { width:100%; max-width:1160px; margin:0 auto; color:#27354a }
+  border: 1px solid #8b9199; background: #f7f8f9; }
+.pw-docs { width:100%; max-width:1160px; margin:0 auto; color:#4a4f57 }
 .pw-doc-head,.pw-doc-filters,.pw-doc-row,.pw-prep-picks .pw-tools { display:flex; gap:14px; align-items:center; flex-wrap:wrap }
 .pw-doc-head { justify-content:space-between }
-.pw-doc-head h2,.pw-doc-panel h3,.pw-source-picker h3 { font-family:Georgia,"Songti SC",serif; margin:6px 0 12px; overflow-wrap:anywhere }
+.pw-doc-head h2,.pw-doc-panel h3,.pw-source-picker h3 { font-family: ${T.sans}; margin:6px 0 12px; overflow-wrap:anywhere }
 .pw-doc-head h2 { flex:1 }
 .pw-doc-head .pw-btn:first-child { order:1 }
-.pw-doc-hint,.pw-doc-row span,.pw-doc-row small,.pw-doc-panel small,.pw-pick-list small { color:#66685d; font-size:13px; line-height:1.7 }
+.pw-doc-hint,.pw-doc-row span,.pw-doc-row small,.pw-doc-panel small,.pw-pick-list small { color:#5f656e; font-size:13px; line-height:1.7 }
 .pw-doc-filters { align-items:end; padding:15px 0 22px }
-.pw-doc-field { display:grid; gap:5px; color:#605848; font-size:13px; min-width:120px }
-.pw-doc-field input,.pw-doc-field select,.pw-source-picker input[type=search] { padding:9px 12px; background:#fffdf8; color:#27354a; border:1px solid #d8cebc; border-radius:8px }
+.pw-doc-field { display:grid; gap:5px; color:#5f656e; font-size:13px; min-width:120px }
+.pw-doc-field input,.pw-doc-field select,.pw-source-picker input[type=search] { padding:9px 12px; background:#ffffff; color:#4a4f57; border:1px solid #dee1e5; border-radius:8px }
 .pw-doc-item,.pw-bin-row,.pw-bin-actions { display:flex; gap:12px; align-items:center }
-.pw-doc-item { background:#fffdf8; border-bottom:1px solid #ded5c4; padding-right:12px }
+.pw-doc-item { background:#ffffff; border-bottom:1px solid #dee1e5; padding-right:12px }
 .pw-doc-item .pw-doc-row { flex:1; min-width:0; border-bottom:0 }
 .pw-bin { display:flex; flex-direction:column; max-height:80vh; max-width:90vw }
 .pw-bin h3 { margin:0 0 12px }
 .pw-bin-list { overflow:auto; min-height:0 }
-.pw-bin-row { justify-content:space-between; padding:10px 0; border-bottom:1px solid #ded5c4; overflow-wrap:anywhere }
-.pw-bin-row small { display:block; color:#66685d; margin-top:4px }
+.pw-bin-row { justify-content:space-between; padding:10px 0; border-bottom:1px solid #dee1e5; overflow-wrap:anywhere }
+.pw-bin-row small { display:block; color:#5f656e; margin-top:4px }
 .pw-bin-actions { justify-content:flex-end; margin-top:18px }
-.pw-doc-list { border-top:1px solid #d8cebc }
-.pw-doc-row { background:#fffdf8; border:0; border-bottom:1px solid #ded5c4; color:inherit; width:100%; padding:16px; text-align:left; cursor:pointer }
-.pw-doc-row:hover,.pw-pick-list label:hover { background:#f4eddf }
+.pw-doc-list { border-top:1px solid #dee1e5 }
+.pw-doc-row { background:#ffffff; border:0; border-bottom:1px solid #dee1e5; color:inherit; width:100%; padding:16px; text-align:left; cursor:pointer }
+.pw-doc-row:hover,.pw-pick-list label:hover { background:#f7f8f9 }
 .pw-doc-row strong { flex:1; min-width:150px; overflow-wrap:anywhere }
 .pw-doc-row small { min-width:5em; text-align:end }
 .pw-doc-spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start }
-.pw-doc-panel,.pw-source-picker { background:#fffdf8; border:1px solid #d8cebc; border-radius:14px; padding:20px; overflow-wrap:anywhere }
-.pw-doc-panel article { border-top:1px solid #e7e0d3; padding:10px 0; line-height:1.8 }
+.pw-doc-panel,.pw-source-picker { background:#ffffff; border:1px solid #dee1e5; border-radius:14px; padding:20px; overflow-wrap:anywhere }
+.pw-doc-panel article { border-top:1px solid #e9ebee; padding:10px 0; line-height:1.8 }
 .pw-doc-panel article h4 { margin:4px 0 }
 .pw-doc-panel article p { margin:4px 0 8px; white-space:pre-wrap }
 .pw-doc-panel { max-height:65vh; overflow:auto }
 .pw-doc-panel:last-child { display:flex; flex-direction:column }
 .pw-source-pane { overflow:auto; line-height:1.9; white-space:pre-wrap; min-height:4em }
 .pw-source-pane small,.pw-pick-list small { display:block }
-.pw-source-pane mark { background:#ffdc78; color:#302514 }
-.pw-citation { cursor:pointer; border:1px solid #d8c5a2; border-radius:5px; background:#faf4e7; color:#654e2e; margin:0 6px 4px 0 }
-.pw-citation[aria-pressed=true] { background:#f5ddac }
-.pw-doc-error { white-space:pre-line; color:#873e30 }
+.pw-source-pane mark { background:${T.accentWash}; color:${T.accentDeep} }
+.pw-citation { cursor:pointer; border:1px solid #e3bcc3; border-radius:5px; background:#fafafb; color:#5e2029; margin:0 6px 4px 0 }
+.pw-citation[aria-pressed=true] { background:#f3e0e3 }
+.pw-doc-error { white-space:pre-line; color:#9e3b22 }
 .pw-prep-picks { margin-top:16px }
 .pw-landing:has(.pw-source-picker) { animation:none }
 .pw-source-overlay { position:fixed; inset:0; z-index:80; display:flex; justify-content:flex-end; align-items:center; padding:16px; background:#18233735 }
 .pw-source-picker { width:min(360px,100%); max-height:80vh; display:flex; flex-direction:column; gap:12px; box-shadow:0 12px 40px #26324633; animation:pw-slide-in .16s ease-out }
 @keyframes pw-slide-in { from { transform:translateX(30px); opacity:0 } }
 .pw-pick-list { overflow:auto; max-height:50vh }
-.pw-pick-list label { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #e7e0d3; cursor:pointer }
+.pw-pick-list label { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #e9ebee; cursor:pointer }
 @media(max-width:800px) { .pw-doc-spread { grid-template-columns:1fr } .pw-doc-field { min-width:0 } }
 
 .pw-session { display:flex; flex-direction:column; flex:1; width:100%; min-width:0; min-height:0; container:session / inline-size }
@@ -304,38 +306,38 @@ const CSS = `
 .pw-session-grid.has-sidebar { grid-template-columns:minmax(0,1fr) clamp(280px,29cqw,380px) }
 .pw-session-main { min-width:0 }
 .pw-session-history { position:relative; padding:10px 6px 12px }
-.pw-session-aside { position:sticky; top:8px; display:flex; flex-direction:column; min-width:0; max-height:calc(100cqh - 16px); margin-top:12px; background:#fcfaf4; border:1px solid #dfd5c4; border-radius:12px; overflow-wrap:anywhere; overflow:hidden }
+.pw-session-aside { position:sticky; top:8px; display:flex; flex-direction:column; min-width:0; max-height:calc(100cqh - 16px); margin-top:12px; background:${T.card}; border:1px solid ${T.line}; border-radius:${T.cardRadius}px; overflow-wrap:anywhere; overflow:hidden }
 .pw-session-aside[hidden] { display:none }
-.pw-session-aside:focus-visible { outline:2px solid #A8824C; outline-offset:-2px }
+.pw-session-aside:focus-visible { outline:2px solid #7d303b; outline-offset:-2px }
 .pw-sidebar-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:9px 11px; border-bottom:1px solid ${T.line} }
 .pw-sidebar-tabs { display:flex; flex-wrap:wrap; gap:4px }
 .pw-sidebar-tab { border:0; border-radius:7px; padding:7px 8px; background:transparent; color:${T.inkSoft}; cursor:pointer; font:inherit; font-size:13px; white-space:nowrap }
-.pw-sidebar-tab[aria-selected=true] { background:${T.goldSoft}; color:#74542C; font-weight:600 }
+.pw-sidebar-tab[aria-selected=true] { background:${T.accentMist}; color:#5e2029; font-weight:600 }
 .pw-sidebar-page { min-height:0; overflow:auto; padding:12px 14px; overscroll-behavior:contain }
 .pw-round-summary { margin-left:48px; margin-top:-15px; margin-bottom:18px }
 .pw-progress-round { display:flex; flex-direction:column; gap:8px; margin-top:16px; scroll-margin-block-start:7px }
 .pw-round-select { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:13px }
 .pw-round-select select { max-width:100%; color:${T.inkSoft}; background:${T.card}; border:1px solid ${T.line}; border-radius:7px; padding:4px 6px }
-.pw-session-aside h3,.pw-session-aside h4 { margin:0 0 10px; color:#253248 }
-.pw-session-aside h3 { font-family:Georgia,"Songti SC",serif; font-size:19px }
+.pw-session-aside h3,.pw-session-aside h4 { margin:0 0 10px; color:#4a4f57 }
+.pw-session-aside h3 { font-family: ${T.sans}; font-size:19px }
 .pw-brief-points { margin:0; padding:0; list-style:none }
-.pw-brief-points li + li,.pw-evidence { border-top:1px solid #e6ddce; margin-top:12px; padding-top:12px }
+.pw-brief-points li + li,.pw-evidence { border-top:1px solid #dee1e5; margin-top:12px; padding-top:12px }
 .pw-brief-points p,.pw-evidence-point p,.pw-passage p { margin:4px 0; font-size:14px; line-height:1.75 }
-.pw-cite-link { color:#72542e; background:transparent; border:0; text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; padding:4px 0; overflow-wrap:anywhere }
-.pw-passage { background:#fffdf8; border:1px solid #dfd5c4; border-radius:8px; padding:10px; margin:6px 0 }
+.pw-cite-link { color:#7d303b; background:transparent; border:0; text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; padding:4px 0; overflow-wrap:anywhere }
+.pw-passage { background:#ffffff; border:1px solid #dee1e5; border-radius:8px; padding:10px; margin:6px 0 }
 .pw-passage-head { display:flex; align-items:center; justify-content:space-between; gap:8px }
-.pw-passage small { display:block; color:#706957 }
-.pw-passage mark { background:#ffdf86 }
-.pw-evidence summary { cursor:pointer; padding:7px 0; color:#3d4d60 }
+.pw-passage small { display:block; color:#5f656e }
+.pw-passage mark { background:${T.accentWash}; color:${T.accentDeep} }
+.pw-evidence summary { cursor:pointer; padding:7px 0; color:#4a4f57 }
 .pw-session-tools { margin:12px 0; font-size:13px }
 .pw-session-head { flex-wrap:wrap }
 .pw-session-head > div { flex-wrap:wrap; min-width:0 }
 .pw-session-dock { flex:none; max-height:45%; overflow:auto; border-top:1px solid ${T.line}; padding-block:8px 4px }
 .pw-session-dock.is-resizable { max-height:none; display:flex; flex-direction:column; padding-top:0 }
 .pw-dock-handle { flex:none; display:grid; place-items:center; height:15px; cursor:row-resize; touch-action:none; user-select:none }
-.pw-dock-handle::before { content:''; width:46px; height:4px; border-radius:4px; background:#AB9A7F }
-.pw-dock-handle:hover::before,.pw-dock-handle:focus-visible::before { background:${T.gold} }
-.pw-dock-handle:focus-visible { outline:2px solid ${T.gold}; outline-offset:-2px }
+.pw-dock-handle::before { content:''; width:46px; height:4px; border-radius:4px; background:#8b9199 }
+.pw-dock-handle:hover::before,.pw-dock-handle:focus-visible::before { background:${T.accent} }
+.pw-dock-handle:focus-visible { outline:2px solid ${T.accent}; outline-offset:-2px }
 .pw-answer-pane { display:flex; flex-direction:column; flex:1; min-height:0; overflow:auto; gap:5px }
 .pw-answer-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px 12px; flex:none }
 .pw-answer-pane .pw-answer-text { flex:1; min-height:34px; resize:none }
@@ -346,9 +348,9 @@ const CSS = `
  .pw-session-aside { z-index:8; justify-self:end; width:min(100%,360px); box-shadow:0 8px 26px #2D241D33 }
 }
 
-.pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #C2A678; display: inline-block; }
+.pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #bc858f; display: inline-block; }
 .pw-colophon { display: flex; align-items: center; justify-content: center; gap: 12px;
-  padding: 20px 44px 22px; color: #A79C88; font-family: "Inter", "PingFang SC", system-ui, sans-serif;
+  padding: 20px 44px 22px; color: #6e747d; font-family: ${T.sans};
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
 .pw-main { position:relative; isolation:isolate; flex:1; min-height:0; overflow-y:auto; padding:34px 44px 14px; display:flex; flex-direction:column }
 .pw-conversation-page > :is(.pw-topline,header,nav,.pw-colophon) { flex-shrink:0 }
@@ -358,7 +360,7 @@ const CSS = `
  .pw-conversation-page > header { padding-top:12px !important }
  .pw-conversation-page > nav { padding-top:9px !important; margin-top:10px !important }
 }
-.pw-voice-choice { padding:9px 12px; max-width:350px; border:1px solid #DFD1BB; border-radius:10px; background:#FFFDF8; }
+.pw-voice-choice { padding:9px 12px; max-width:350px; border:1px solid #dee1e5; border-radius:10px; background:#ffffff; }
 .pw-voice-choice small[role=status] { order:-1; flex-basis:100%; line-height:1.55; }
 .pw-start-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-top:16px; }
 .pw-landing-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: stretch; }
@@ -370,17 +372,17 @@ const CSS = `
   content: '一生有所悟　故事传后人';
   position: absolute; right: 10px; top: 26px; z-index: -1;
   writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
-  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-family: ${T.sans};
   font-size: 15px; letter-spacing: .46em;
-  color: rgba(30, 46, 72, .06);
+  color: rgba(27, 29, 33, .06);
   pointer-events: none; user-select: none;
 }
 .pw-card-deco { position: relative; overflow: hidden; }
 .pw-card-deco::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(135deg, rgba(168, 130, 76, .07), transparent 38%),
-    radial-gradient(240px 120px at 100% 0%, rgba(168, 130, 76, .07), transparent 70%);
+    linear-gradient(135deg, rgba(125, 48, 59, .07), transparent 38%),
+    radial-gradient(240px 120px at 100% 0%, rgba(125, 48, 59, .07), transparent 70%);
 }
 @media (prefers-reduced-motion: reduce) {
   .pw-fade, .pw-dot, .pw-spin { animation: none !important; }
@@ -392,22 +394,22 @@ const CSS = `
 .pw-about-sec + .pw-about-sec { margin-top: 84px; }
 .pw-about-sec.pw-cases-section { min-width: 0; margin-top: 36px; }
 .pw-cases-heading { margin-bottom: 14px; }
-.pw-cases-heading h3 { margin: 0 0 5px; font-family: ${T.serif}; font-size: 23px; font-weight: 600; color: ${T.ink}; }
+.pw-cases-heading h3 { margin: 0 0 5px; font-family: ${T.sans}; font-size: 23px; font-weight: 600; color: ${T.ink}; }
 .pw-cases-heading p { margin: 0; color: ${T.muted}; font-size: 13px; line-height: 1.8; }
 .pw-cases-list {
   display: flex; align-items: stretch; gap: 12px; margin: 0; padding: 2px 1px 9px; list-style: none;
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
 }
-.pw-cases-list.is-static { scrollbar-width: thin; scrollbar-color: #bbaa8c transparent; }
-.pw-cases-list:focus-visible { outline: 2px solid ${T.gold}; outline-offset: 2px; }
+.pw-cases-list.is-static { scrollbar-width: thin; scrollbar-color: #8b9199 transparent; }
+.pw-cases-list:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 2px; }
 .pw-cases-help { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pw-case {
   box-sizing: border-box; flex: 0 0 min(82%, 270px); min-width: 0; display: flex; flex-direction: column; gap: 7px;
   padding: 14px 15px 12px; background: ${T.card}; border: 1px solid ${T.line}; border-radius: 12px;
 }
 .pw-case-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.pw-case-head h4 { margin: 0; color: ${T.ink}; font: 600 17px/1.45 ${T.serif}; }
-.pw-case-years { color: ${T.gold}; font: 12px/1.5 ${T.serif}; white-space: nowrap; }
+.pw-case-head h4 { margin: 0; color: ${T.ink}; font: 600 17px/1.45 ${T.sans}; }
+.pw-case-years { color: ${T.accent}; font: 12px/1.5 ${T.sans}; white-space: nowrap; }
 .pw-case-kind, .pw-case-result { color: ${T.muted}; font-size: 12px; line-height: 1.6; }
 .pw-case-line { margin: 0; color: ${T.ink}; font-size: 13px; line-height: 1.7; }
 .pw-case-result { border-top: 1px solid ${T.lineSoft}; margin: auto 0 0; padding-top: 7px; }
@@ -416,69 +418,69 @@ const CSS = `
   .pw-cases-heading h3 { font-size: 19px; }
 }
 .pw-about-eyebrow {
-  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
-  letter-spacing: .28em; text-transform: uppercase; color: #A8824C; margin-bottom: 12px;
+  font-family: ${T.sans}; font-size: 10.5px;
+  letter-spacing: .28em; text-transform: uppercase; color: #7d303b; margin-bottom: 12px;
 }
 .pw-bridge { display: grid; grid-template-columns: minmax(0, 1fr) 104px 116px 104px minmax(0, 1fr); align-items: center; margin-top: 26px; }
 .pw-side {
-  background: #FBF7EE; border: 1px solid #E6DFD1; border-radius: 14px; padding: 18px 20px;
+  background: #f7f8f9; border: 1px solid #dee1e5; border-radius: 14px; padding: 18px 20px;
   display: flex; flex-direction: column; align-self: center;
 }
-.pw-side-tag { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10px; letter-spacing: .24em; color: #A8824C; margin-bottom: 14px; }
-.pw-role + .pw-role { border-top: 1px solid #EFE7D8; margin-top: 14px; padding-top: 14px; }
-.pw-role-name { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; letter-spacing: .01em; margin-bottom: 5px; }
-.pw-role-line { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; line-height: 1.65; color: #6E7683; }
+.pw-side-tag { font-family: ${T.sans}; font-size: 10px; letter-spacing: .24em; color: #7d303b; margin-bottom: 14px; }
+.pw-role + .pw-role { border-top: 1px solid #e9ebee; margin-top: 14px; padding-top: 14px; }
+.pw-role-name { font-family: ${T.sans}; font-size: 16px; font-weight: 600; color: #1b1d21; letter-spacing: .01em; margin-bottom: 5px; }
+.pw-role-line { font-family: ${T.sans}; font-size: 12px; line-height: 1.65; color: #5f656e; }
 .pw-bridge-bar {
-  background: #1E2E48; border-radius: 12px; display: grid; place-items: center; padding: 20px 0;
+  background: #1a1918; border-radius: 12px; display: grid; place-items: center; padding: 20px 0;
   align-self: stretch;
-  box-shadow: 0 18px 34px -26px rgba(30, 46, 72, .9);
+  box-shadow: 0 18px 34px -26px rgba(27, 29, 33, .9);
 }
 .pw-bridge-bar span {
-  writing-mode: vertical-rl; text-orientation: upright; font-family: Georgia, "Times New Roman", serif;
-  font-size: 13px; letter-spacing: .46em; color: #EBD9B8;
+  writing-mode: vertical-rl; text-orientation: upright; font-family: ${T.sans};
+  font-size: 13px; letter-spacing: .46em; color: #e3bcc3;
 }
 .pw-lane { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 10px; }
 .pw-lane-label {
-  font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 10.5px;
-  letter-spacing: .04em; color: #8C8272; text-align: center; white-space: nowrap;
+  font-family: ${T.sans}; font-size: 10.5px;
+  letter-spacing: .04em; color: #5f656e; text-align: center; white-space: nowrap;
 }
-.pw-lane-track { position: relative; height: 1px; background: #DCCBA9; }
+.pw-lane-track { position: relative; height: 1px; background: #e3bcc3; }
 .pw-lane-track.is-right::after {
   content: ''; position: absolute; right: 0; top: -3px; width: 6px; height: 6px;
-  border-top: 1px solid #C2A678; border-right: 1px solid #C2A678; transform: rotate(45deg);
+  border-top: 1px solid #bc858f; border-right: 1px solid #bc858f; transform: rotate(45deg);
 }
 .pw-lane-track.is-left::after {
   content: ''; position: absolute; left: 0; top: -3px; width: 6px; height: 6px;
-  border-top: 1px solid #C2A678; border-left: 1px solid #C2A678; transform: rotate(-45deg);
+  border-top: 1px solid #bc858f; border-left: 1px solid #bc858f; transform: rotate(-45deg);
 }
-.pw-about-note { margin-top: 28px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #8C8272; line-height: 1.65; letter-spacing: .01em; text-wrap: pretty; }
-.pw-method-card { background: #FFFDF8; border: 1px solid #E6DFD1; border-radius: 16px; padding: 24px 26px 22px; margin-top: 22px; }
-.pw-core { background: #1E2E48; color: #fff; border-radius: 10px; padding: 14px 22px; text-align: center; max-width: 560px; margin: 0 auto; }
-.pw-core strong { display: block; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 17px; font-weight: 600; color: #F4E2C2; margin-bottom: 4px; }
-.pw-core span { font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #C9D2DE; }
-.pw-stroke { width: 1px; height: 24px; background: #C2A678; margin: 0 auto; position: relative; }
+.pw-about-note { margin-top: 28px; font-family: ${T.sans}; font-size: 12px; color: #5f656e; line-height: 1.65; letter-spacing: .01em; text-wrap: pretty; }
+.pw-method-card { background: #ffffff; border: 1px solid #dee1e5; border-radius: 16px; padding: 24px 26px 22px; margin-top: 22px; }
+.pw-core { background: #1a1918; color: #fff; border-radius: 10px; padding: 14px 22px; text-align: center; max-width: 560px; margin: 0 auto; }
+.pw-core strong { display: block; font-family: ${T.sans}; font-size: 17px; font-weight: 600; color: #ede9e3; margin-bottom: 4px; }
+.pw-core span { font-family: ${T.sans}; font-size: 11.5px; color: #b9b2a9; }
+.pw-stroke { width: 1px; height: 24px; background: #bc858f; margin: 0 auto; position: relative; }
 .pw-stroke::after {
   content: ''; position: absolute; bottom: -1px; left: -3px; width: 6px; height: 6px;
-  border-right: 1px solid #C2A678; border-bottom: 1px solid #C2A678; transform: rotate(45deg);
+  border-right: 1px solid #bc858f; border-bottom: 1px solid #bc858f; transform: rotate(45deg);
 }
-.pw-sense { border: 1px solid #D9C2A0; background: #F7EFE0; border-radius: 10px; padding: 14px 20px; text-align: center; max-width: 560px; margin: 0 auto; }
-.pw-sense strong { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1E2E48; }
-.pw-sense p { margin: 6px 0 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 12px; color: #7A7468; line-height: 1.7; }
+.pw-sense { border: 1px solid #e3bcc3; background: #fafafb; border-radius: 10px; padding: 14px 20px; text-align: center; max-width: 560px; margin: 0 auto; }
+.pw-sense strong { font-family: ${T.sans}; font-size: 16px; font-weight: 600; color: #1a1918; }
+.pw-sense p { margin: 6px 0 0; font-family: ${T.sans}; font-size: 12px; color: #5f656e; line-height: 1.7; }
 .pw-branch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; padding-top: 16px; position: relative; }
-.pw-branch::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 8px; border-top: 1px solid #DCCBA9; }
-.pw-branch::after { content: ''; position: absolute; left: 50%; top: 0; height: 8px; border-left: 1px solid #DCCBA9; }
-.pw-method { position: relative; border: 1px solid #E6DFD1; background: #fff; border-radius: 10px; padding: 15px 13px 13px; text-align: center; }
-.pw-method::before { content: ''; position: absolute; top: -16px; left: 50%; height: 16px; border-left: 1px solid #DCCBA9; }
-.pw-method h4 { font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 16px; font-weight: 600; color: #1B2432; margin: 0 0 6px; }
-.pw-method p { margin: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #7C8590; }
-.pw-loop { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; color: #8A7355; }
-.pw-loop span:first-child { font-family: Georgia, serif; font-size: 17px; }
-.pw-memory { margin-top: 14px; background: #F3EBDC; border-radius: 9px; padding: 11px 16px; text-align: center; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.7; color: #6F6858; }
-.pw-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 28px; border-top: 1px solid #E6DFD1; padding-top: 20px; }
-.pw-rule-num { font-family: Georgia, serif; font-size: 11px; letter-spacing: .12em; color: #A8824C; margin-bottom: 7px; }
-.pw-rule-title { flex: 0 0 auto; font-family: "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 15px; font-weight: 600; color: #1B2432; margin-bottom: 6px; white-space: nowrap; }
-.pw-rule-line { flex: 1; min-width: 0; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.8; color: #7A8390; }
-.pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #EFE7D8; font-family: "Inter", "PingFang SC", system-ui, sans-serif; font-size: 11.5px; line-height: 1.65; color: #9AA1AB; letter-spacing: .01em; text-wrap: pretty; }
+.pw-branch::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 8px; border-top: 1px solid #e3bcc3; }
+.pw-branch::after { content: ''; position: absolute; left: 50%; top: 0; height: 8px; border-left: 1px solid #e3bcc3; }
+.pw-method { position: relative; border: 1px solid #dee1e5; background: #fff; border-radius: 10px; padding: 15px 13px 13px; text-align: center; }
+.pw-method::before { content: ''; position: absolute; top: -16px; left: 50%; height: 16px; border-left: 1px solid #e3bcc3; }
+.pw-method h4 { font-family: ${T.sans}; font-size: 16px; font-weight: 600; color: #1b1d21; margin: 0 0 6px; }
+.pw-method p { margin: 0; font-family: ${T.sans}; font-size: 11.5px; line-height: 1.7; color: #6e747d; }
+.pw-loop { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; font-family: ${T.sans}; font-size: 11.5px; color: #5f656e; }
+.pw-loop span:first-child { font-family: ${T.sans}; font-size: 17px; }
+.pw-memory { margin-top: 14px; background: #eceef0; border-radius: 9px; padding: 11px 16px; text-align: center; font-family: ${T.sans}; font-size: 11.5px; line-height: 1.7; color: #5f656e; }
+.pw-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 28px; border-top: 1px solid #dee1e5; padding-top: 20px; }
+.pw-rule-num { font-family: ${T.sans}; font-size: 11px; letter-spacing: .12em; color: #7d303b; margin-bottom: 7px; }
+.pw-rule-title { flex: 0 0 auto; font-family: ${T.sans}; font-size: 15px; font-weight: 600; color: #1b1d21; margin-bottom: 6px; white-space: nowrap; }
+.pw-rule-line { flex: 1; min-width: 0; font-family: ${T.sans}; font-size: 11.5px; line-height: 1.8; color: #6e747d; }
+.pw-about-foot { margin-top: 60px; padding-top: 14px; border-top: 1px solid #e9ebee; font-family: ${T.sans}; font-size: 11.5px; line-height: 1.65; color: #6e747d; letter-spacing: .01em; text-wrap: pretty; }
 @media (max-width: 980px) {
   .pw-bridge { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pw-lane { display: none; }
@@ -508,15 +510,15 @@ function Button({ children, variant = 'ghost', size = 'md', disabled, onClick, t
   const base = {
     display: 'inline-flex', alignItems: 'center', gap: 8,
     fontFamily: T.sans, fontWeight: 500, cursor: disabled ? 'not-allowed' : 'pointer',
-    borderRadius: 10, border: '1px solid transparent', whiteSpace: 'nowrap',
+    borderRadius: T.controlRadius, border: '1px solid transparent', whiteSpace: 'nowrap',
     fontSize: size === 'sm' ? 12.5 : 13.5, padding: size === 'sm' ? '7px 12px' : '10px 18px',
   }
   const variants = {
-    primary: { background: T.navy, color: '#F9F5EC', borderColor: T.navy },
-    gold: { background: T.goldSoft, color: '#7A5A2E', borderColor: '#E4D2B4' },
+    primary: { background: T.accent, color: '#ffffff', borderColor: T.accent },
+    accent: { background: T.accentMist, color: T.accentDeep, borderColor: '#e3bcc3' },
     ghost: { background: 'transparent', color: T.inkSoft, borderColor: T.line },
     quiet: { background: 'transparent', color: T.muted, borderColor: 'transparent' },
-    danger: { background: 'transparent', color: T.red, borderColor: '#E7CFC8' },
+    danger: { background: 'transparent', color: T.red, borderColor: '#efd5cf' },
   }
   return h('button', {
     ...attributes, ref:buttonRef, type: 'button', className: 'pw-btn', disabled, title, onClick,
@@ -526,17 +528,18 @@ function Button({ children, variant = 'ghost', size = 'md', disabled, onClick, t
 
 function Pill({ children, tone = 'neutral', style }) {
   const tones = {
-    neutral: { color: T.muted, borderColor: T.line, background: '#FBF8F1' },
-    gold: { color: '#7A5A2E', borderColor: '#E3D0AF', background: T.goldSoft },
-    green: { color: T.green, borderColor: '#CFDFD4', background: '#F1F7F3' },
-    navy: { color: '#3D5375', borderColor: '#D5DCE8', background: '#F2F5FA' },
-    slate: { color: '#5C6B80', borderColor: '#D3DEEA', background: '#F1F5FA' },
+    neutral: { color: T.muted, borderColor: T.line, background: '#fafafb' },
+    accent: { color: T.accentDeep, borderColor: '#e3bcc3', background: T.accentMist },
+    warning: { color: '#6e4e0d', borderColor: '#e3e1cb', background: '#f1f2ed' },
+    green: { color: T.green, borderColor: '#cbe0d4', background: '#e7f0ea' },
+    navy: { color: '#4a4f57', borderColor: '#dee1e5', background: '#f7f8f9' },
+    slate: { color: '#4a4f57', borderColor: '#dee1e5', background: '#f7f8f9' },
   }
   return h('span', {
     style: {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: T.sans,
       fontSize: 12.5, letterSpacing: '.02em', padding: '5px 12px', lineHeight: 1.4, whiteSpace: 'nowrap', flexShrink: 0,
-      borderRadius: 999, border: '1px solid', ...tones[tone], ...style,
+      borderRadius: T.tagRadius, border: '1px solid', ...tones[tone], ...style,
     },
   }, children)
 }
@@ -567,8 +570,8 @@ function Label({ children, hint }) {
 function Toast({ error, notice, onClose, action }) {
   if (!error && !notice) return null
   const tone = error
-    ? { bg: '#FBEEEA', border: '#E2BBAF', color: '#8A3B29', accent: '#B5533B' }
-    : { bg: '#F0F7F2', border: '#C6DCCD', color: '#2F6A4F', accent: '#3E7A5E' }
+    ? { bg: '#f7eff1', border: '#efd5cf', color: '#9e3b22', accent: '#9e3b22' }
+    : { bg: '#e7f0ea', border: '#cbe0d4', color: '#2f6b4f', accent: '#2f6b4f' }
   return h('div', {
     className: 'pw-fade',
     role: 'alert',
@@ -579,7 +582,7 @@ function Toast({ error, notice, onClose, action }) {
       background: tone.bg, border: `1px solid ${tone.border}`, borderLeft: `3px solid ${tone.accent}`,
       color: tone.color, borderRadius: 12, padding: '13px 15px',
       fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.65,
-      boxShadow: '0 12px 28px -22px rgba(27,36,50,.55)',
+      boxShadow: '0 12px 28px -22px rgba(27,29,33,.55)',
     },
   },
     h('span', { style: { marginTop: 1, fontWeight: 700 } }, error ? '!' : '✓'),
@@ -919,17 +922,17 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
       className: 'pw-card',
       style: {
         flex: 1, textAlign: 'left', cursor: disabled ? 'not-allowed' : 'pointer',
-        background: active ? T.goldSoft : T.card,
-        border: `1px solid ${active ? '#D8BE93' : T.line}`,
-        borderRadius: 14, padding: '26px 24px 24px',
+        background: active ? T.accentMist : T.card,
+        border: `1px solid ${active ? '#bc858f' : T.line}`,
+        borderRadius: T.cardRadius, padding: '26px 24px 24px',
         display: 'flex', flexDirection: 'column', gap: 12, opacity: disabled ? .55 : 1,
         boxShadow: active
-          ? 'inset 0 0 0 4px ' + T.goldSoft + ', inset 0 0 0 5px #E6D3B1'
-          : 'inset 0 0 0 4px #FFFDF8, inset 0 0 0 5px #F0E7D6',
+          ? 'inset 0 0 0 4px ' + T.accentMist + ', inset 0 0 0 5px #e3bcc3'
+          : 'inset 0 0 0 4px #ffffff, inset 0 0 0 5px #dee1e5',
       },
     },
       h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 26 } },
-        h('span', { style: { fontFamily: T.serif, fontSize: 12, color: T.gold, letterSpacing: '.18em' } }, index),
+        h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.accent, letterSpacing: '.18em' } }, index),
         h('div', {
           style: {
             display: 'flex', alignItems: 'center',
@@ -937,19 +940,19 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
             transform: active || disabled ? 'translateX(0)' : 'translateX(8px)',
             transition: 'opacity .26s ease, transform .3s cubic-bezier(.22,1,.36,1)',
           },
-        }, h(Pill, { tone: active ? 'gold' : 'neutral', children: disabled ? '下一版' : '已选择' })),
+        }, h(Pill, { tone: active ? 'accent' : 'neutral', children: disabled ? '下一版' : '已选择' })),
       ),
-      h('div', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, color: T.ink, letterSpacing: '.01em' } }, name),
+      h('div', { style: { fontFamily: T.sans, fontSize: 19, fontWeight: 600, color: T.ink, letterSpacing: '.01em' } }, name),
       h('div', { style: { fontFamily: T.sans, fontSize: 14, color: T.muted, lineHeight: 1.8 } }, desc),
     )
   }
 
   const card = (children, padding = '30px 26px') => h('div', {
-    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding },
+    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: T.cardRadius, padding },
   }, children)
 
   const eyebrow = (text) => h('div', {
-    style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: T.gold, marginBottom: 14 },
+    style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: T.accent, marginBottom: 14 },
   }, text)
 
   const belief = (index, title, text) => h('div', {
@@ -957,7 +960,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
     style: { padding: '16px 0', borderTop: `1px solid ${T.lineSoft}` },
   },
     h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
-      h('span', { style: { fontFamily: T.serif, fontSize: 12.5, color: T.gold, letterSpacing: '.1em' } }, index),
+      h('span', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.accent, letterSpacing: '.1em' } }, index),
       h('span', { style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.inkSoft } }, title),
     ),
     h('div', { style: { fontFamily: T.sans, fontSize: 12.5, lineHeight: 1.9, color: T.muted, margin: '6px 0 0 26px' } }, text),
@@ -966,19 +969,19 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
   const guide = h('aside', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
     h('div', {
       style: {
-        background: T.navy, color: '#F4EEE1', borderRadius: 16, padding: '32px 28px',
-        boxShadow: '0 24px 48px -34px rgba(30,46,72,.8)',
-        border: '1px solid rgba(168,130,76,.35)',
+        background: T.night, color: '#ede9e3', borderRadius: T.cardRadius, padding: '32px 28px',
+        boxShadow: '0 24px 48px -34px rgba(27,29,33,.8)',
+        border: '1px solid rgba(125,48,59,.35)',
       },
     },
       h('div', {
-        style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: '#D3B27F', marginBottom: 16 },
+        style: { fontFamily: T.sans, fontSize: 11, letterSpacing: '.24em', color: '#b9b2a9', marginBottom: 16 },
       }, '什么是 parable'),
-      h('div', { style: { fontFamily: T.serif, fontSize: 19, lineHeight: 1.95, letterSpacing: '.03em', marginBottom: 14 } },
-        h('strong', { style: { fontWeight: 600 } }, 'parable，家族寓言'),
+      h('div', { style: { fontFamily: T.sans, fontSize: 19, lineHeight: 1.95, letterSpacing: '.03em', marginBottom: 14 } },
+        h('strong', { style: { fontFamily: T.brand, fontWeight: 600 } }, 'parable，家族寓言'),
         h('br'),
         '通过经历传承智慧。'),
-      h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(244,238,225,.72)' } },
+      h('div', { style: { fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.95, color: 'rgba(237,233,227,.72)' } },
         '企业可以继承，财富可以安排；塑造一位创始人的经历与判断，只有被讲述，才能传下去。'),
     ),
     // 右栏按自身内容排列，展开资料选择不会改变两张卡片之间的距离。
@@ -998,8 +1001,8 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
     h('div', { style: { width: '100%', maxWidth: 1160 } },
     h('div', { className: 'pw-landing-grid' },
       h('div', { style: { minWidth: 0, display: 'flex', flexDirection: 'column' } },
-        h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.gold, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.28em', color: T.accent, textTransform: 'uppercase', marginBottom: 14 } }, 'Pre-Interview'),
+        h('h2', { style: { fontFamily: T.sans, fontSize: 33, fontWeight: 600, margin: '0 0 16px', color: T.ink, letterSpacing: '.02em' } }, '开始一场预访谈'),
         h('p', { style: { fontFamily: T.sans, fontSize: 15.5, color: T.muted, lineHeight: 2, margin: 0, maxWidth: 560 } },
           '陪家族企业创始人回望走过的路，把一生积累的经验、判断与精神，留给下一代。'),
         h(OrnamentRule, { style: { margin: '20px 0 24px' } }),
@@ -1022,7 +1025,7 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
                 onChange: (event) => setRespondentId(event.target.value),
                 style: {
                   flex: 1, minWidth: 0, fontFamily: T.sans, fontSize: 15, color: T.ink,
-                  background: T.card, border: `1px solid ${T.line}`, borderRadius: 10,
+                  background: T.card, border: `1px solid ${T.line}`, borderRadius: T.controlRadius,
                   padding: '11px 14px', transition: 'border-color .18s ease, box-shadow .18s ease',
                 },
               }, respondents.map((item) => h('option', { key: item.id, value: item.id }, item.name))),
@@ -1081,10 +1084,10 @@ function MessageBubble({ message, animate, streaming, index, questionNo, respond
       style: {
         flex: '0 0 auto', width: 34, height: 34, borderRadius: 12,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: T.serif, fontSize: 14, fontWeight: 600,
-        background: isUnknown ? '#EFEEE8' : isInterviewer ? T.navy : T.goldSoft,
-        color: isUnknown ? '#6F6A5E' : isInterviewer ? '#F7F2E7' : '#7A5A2E',
-        border: `1px solid ${isUnknown ? '#DCD8CC' : isInterviewer ? T.navy : '#E4D2B4'}`,
+        fontFamily: T.sans, fontSize: 14, fontWeight: 600,
+        background: isUnknown ? '#eceef0' : isInterviewer ? T.accent : T.accentMist,
+        color: isUnknown ? '#5f656e' : isInterviewer ? '#ffffff' : '#5e2029',
+        border: `1px solid ${isUnknown ? '#eceef0' : isInterviewer ? T.accent : '#e3bcc3'}`,
       },
     }, isUnknown ? '记' : isInterviewer ? '问' : '答'),
     h('div', { style: { flex: 1, minWidth: 0 } },
@@ -1095,9 +1098,9 @@ function MessageBubble({ message, animate, streaming, index, questionNo, respond
       ),
       h('div', {
         style: {
-          background: isUnknown ? '#FAF9F4' : isInterviewer ? T.card : '#FBF7EE',
+          background: isUnknown ? '#fafafb' : isInterviewer ? T.card : '#f7f8f9',
           border: `1px solid ${isUnknown ? T.lineSoft : isInterviewer ? T.line : T.lineSoft}`,
-          borderRadius: 14, padding: '18px 20px',
+          borderRadius: T.cardRadius, padding: '18px 20px',
           fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.95, color: T.ink,
           whiteSpace: 'pre-wrap', wordBreak: 'break-word',
         },
@@ -1110,7 +1113,7 @@ function MessageBubble({ message, animate, streaming, index, questionNo, respond
   )
 }
 
-const STAGE_TONE = { 经历探询: 'slate', 张力挑战: 'gold', 实践取舍: 'green' }
+const STAGE_TONE = { 经历探询: 'slate', 张力挑战: 'warning', 实践取舍: 'green' }
 /** 旧记录里的阶段名，只做显示兼容。 */
 const STAGE_ALIAS = { 陈述: '经历探询', 张力: '张力挑战', 实践: '实践取舍' }
 const stageName = (value) => STAGE_ALIAS[value] ?? value
@@ -1147,18 +1150,18 @@ function VisionPanel({ state, stage }) {
   const active = visions.find((item) => item.id === state?.activeVisionId)
   const dot = (status) => ({
     display: 'inline-block', width: 6, height: 6, borderRadius: 999, marginTop: 8, flex: '0 0 auto',
-    background: status === 'clear' ? T.green : status === 'discussing' ? T.gold : '#93A3B7',
+    background: status === 'clear' ? T.green : status === 'discussing' ? T.accent : '#6e747d',
   })
 
   return h('div', null,
     h('div', {
       style: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-        border: `1px solid ${T.line}`, borderRadius: 12, background: '#FBF8F0', padding: '10px 14px',
+        border: `1px solid ${T.line}`, borderRadius: 12, background: '#fafafb', padding: '10px 14px',
       },
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-        h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.gold, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, '采访者'),
+        h('span', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.22em', color: T.accent, textTransform: 'uppercase', whiteSpace: 'nowrap' } }, '采访者'),
         stage ? h(Pill, { tone: STAGE_TONE[stageName(stage)] ?? 'neutral', children: stageName(stage) }) : null,
         h('span', {
           style: {
@@ -1172,7 +1175,7 @@ function VisionPanel({ state, stage }) {
         onClick: () => setOpen(!open), 'aria-expanded':open,
         style: {
           background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
-          fontFamily: T.sans, fontSize: 11, color: open ? T.faint : T.gold, whiteSpace: 'nowrap',
+          fontFamily: T.sans, fontSize: 11, color: open ? T.faint : T.accent, whiteSpace: 'nowrap',
         },
       }, open ? '收起' : `愿景 ${visions.length}`),
     ),
@@ -1180,7 +1183,7 @@ function VisionPanel({ state, stage }) {
       ? h('div', {
         style: {
           marginTop: 8,
-          border: `1px solid ${T.line}`, borderRadius: 12, background: '#FBF8F0',
+          border: `1px solid ${T.line}`, borderRadius: 12, background: '#fafafb',
           padding: '12px 14px',
         },
       },
@@ -1194,7 +1197,7 @@ function VisionPanel({ state, stage }) {
               key: vision.id,
               style: {
                 borderTop: `1px solid ${T.lineSoft}`,
-                ...(vision.id === state?.activeVisionId ? { boxShadow: `inset 2px 0 0 ${T.gold}`, paddingLeft: 8 } : {}),
+                ...(vision.id === state?.activeVisionId ? { boxShadow: `inset 2px 0 0 ${T.accent}`, paddingLeft: 8 } : {}),
               },
             },
               h('button', {
@@ -1206,11 +1209,11 @@ function VisionPanel({ state, stage }) {
                 },
               },
                 h('span', { style: dot(vision.status) }),
-                h('span', { style: { fontFamily: T.serif, fontSize: 13.5, color: T.ink } }, vision.keyword),
+                h('span', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.ink } }, vision.keyword),
                 h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint } }, STATUS_LABEL[vision.status] ?? vision.status),
                 h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: T.faint, marginLeft: 'auto' } },
                   `${count} 理解 · 改 ${edits}`),
-                h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.gold } }, isOpen ? '−' : '+'),
+                h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.accent } }, isOpen ? '−' : '+'),
               ),
               isOpen
                 ? h('div', { style: { padding: '0 0 10px 14px' } },
@@ -1242,7 +1245,7 @@ function TraceCard({ item }) {
   if (!trace) {
     return h('div', {
       style: {
-        border: `1px dashed ${T.lineSoft}`, borderRadius: 10, padding: '10px 12px',
+        border: `1px dashed ${T.lineSoft}`, borderRadius: T.controlRadius, padding: '10px 12px',
         fontFamily: T.sans, fontSize: 11.5, color: T.faint, lineHeight: 1.7,
       },
     }, '这一轮暂无可查看的小结。')
@@ -1259,7 +1262,7 @@ function TraceCard({ item }) {
 
   const stageLabel = stageName(trace.stage) || ACTION_STAGE[trace.action] || ''
   return h('div', {
-    style: { border: `1px solid ${T.line}`, borderRadius: 10, background: T.card, padding: '10px 12px' },
+    style: { border: `1px solid ${T.line}`, borderRadius: T.controlRadius, background: T.card, padding: '10px 12px' },
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 } },
       h('span', { style: { fontFamily: T.sans, fontSize: 11, color: T.faint } }, `第 ${item.round} 轮`),
@@ -1281,7 +1284,7 @@ function TraceCard({ item }) {
           title: trace.visionAdded ? '本轮新识别或加深了愿景' : '本轮顺带更新了愿景理解',
           style: {
             fontFamily: T.sans, fontSize: 10.5, letterSpacing: '.04em',
-            color: trace.visionAdded ? T.gold : '#B9AF9C',
+            color: trace.visionAdded ? T.accent : '#6e747d',
           },
         }, trace.visionAdded ? '◈ 愿景察觉' : '◇ 愿景察觉')
         : null,
@@ -1294,7 +1297,7 @@ function TraceCard({ item }) {
         `聚焦：${focus}`)
       : null,
     offFocus.length
-      ? h('div', { style: { fontFamily: T.sans, fontSize: 11, color: '#A9925F', lineHeight: 1.6, marginBottom: 4 } },
+      ? h('div', { style: { fontFamily: T.sans, fontSize: 11, color: '#7d303b', lineHeight: 1.6, marginBottom: 4 } },
         `顺带更新：${offFocus.join('、')}`)
       : null,
     relation?.summary
@@ -1308,7 +1311,7 @@ function TraceCard({ item }) {
           onClick: () => setOpen(!open),
           style: {
             background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
-            fontFamily: T.sans, fontSize: 11, color: open ? T.faint : T.gold,
+            fontFamily: T.sans, fontSize: 11, color: open ? T.faint : T.accent,
           },
         }, open ? '收起思考' : '展开思考'),
         open
@@ -1911,13 +1914,13 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
           h(Pill, { tone: ended ? 'neutral' : 'green', children: ended ? '已结束' : '进行中' }),
           interview.source === 'import' ? h(Pill, { tone: 'navy', children: '导入记录' }) : null,
           h(Pill, { children: interview.source === 'import' ? '外部记录' : interview.mode === 'human' ? '真人访谈' : '模拟访谈' }),
-          h(Pill, { tone: 'gold', children: `v${interview.snapshot?.interviewer?.version ?? ''}` }),
+          h(Pill, { tone: 'accent', children: `v${interview.snapshot?.interviewer?.version ?? ''}` }),
         ),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, interview.title),
+        h('h2', { style: { fontFamily: T.sans, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, interview.title),
       ),
       h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
         (interview.preparationId || showProgress) && h(Button, {
-          buttonRef:sidebarToggle, size:'sm', variant:visibleSidebarTab ? 'gold' : 'ghost',
+          buttonRef:sidebarToggle, size:'sm', variant:visibleSidebarTab ? 'accent' : 'ghost',
           'aria-expanded':Boolean(visibleSidebarTab), 'aria-controls':'pw-interview-sidebar',
           onClick:event=>visibleSidebarTab ? closeSidebar() : openSidebar(interview.preparationId ? 'brief' : 'progress',event.currentTarget),
         }, visibleSidebarTab ? '收起侧栏' : interview.preparationId ? '访前简报' : '访谈进展'),
@@ -1943,7 +1946,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
           size: 'sm',
           onClick: onBack,
           title: '回到新建页，开一场新访谈',
-          style: { background: '#FAF2E3', borderColor: '#E0CBA6', color: '#7B5B2E' },
+          style: { background: '#faf1f2', borderColor: '#e3bcc3', color: '#5e2029' },
         }, '新建访谈'),
       ),
     )
@@ -1998,7 +2001,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
       ? h('div', {
         style: {
           marginTop: 12, padding: '13px 16px', borderRadius: 12,
-          background: '#FBF8F1', border: `1px solid ${T.line}`,
+          background: '#fafafb', border: `1px solid ${T.line}`,
           fontFamily: T.sans, fontSize: 12.5, color: T.muted,
         },
       }, interview.source === 'import'
@@ -2021,12 +2024,12 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
                     onChange: (event) => setLimit(Math.max(1, Math.min(20, Number(event.target.value) || 1))),
                     style: {
                       width: 56, fontFamily: T.sans, fontSize: 13, color: T.ink, textAlign: 'center',
-                      background: T.card, border: `1px solid ${T.line}`, borderRadius: 9, padding: '7px 8px',
+                      background: T.card, border: `1px solid ${T.line}`, borderRadius: T.controlRadius, padding: '7px 8px',
                     },
                   }),
                   '轮',
                 ),
-                h(Button, { variant: 'gold', disabled: busy || running, onClick: () => onSimulate(limit) }, running ? '模拟进行中…' : '连续模拟'),
+                h(Button, { variant: 'accent', disabled: busy || running, onClick: () => onSimulate(limit) }, running ? '模拟进行中…' : '连续模拟'),
                 running ? h(Button, { variant: 'danger', size: 'sm', onClick: onStop }, '暂停') : null,
               ),
               h(Button, { variant: 'danger', size: 'sm', disabled: busy, onClick: onFinish }, '结束访谈'),
@@ -2039,7 +2042,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
                 h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                   h(LocalVoiceButton,{voice,disabled:busy || polishing}),
                   h(Button, {
-                    size: 'sm', variant: 'gold', disabled: busy || Boolean(voicePhase) || polishing || !draft.trim(), onClick: polishDraft,
+                    size: 'sm', variant: 'accent', disabled: busy || Boolean(voicePhase) || polishing || !draft.trim(), onClick: polishDraft,
                   }, polishing ? '润色中…' : '润色'),
                   polished
                     ? h('button', {
@@ -2060,7 +2063,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
                 placeholder: '想说就说，也可以直接写；不确定的地方之后还能改。',
                 style: {
                   width: '100%', fontFamily: T.sans, fontSize: 14, lineHeight: 1.9, color: T.ink,
-                  background: T.card, border: `1px solid ${listening ? '#D9B4A8' : T.line}`, borderRadius: 12,
+                  background: T.card, border: `1px solid ${listening ? '#efd5cf' : T.line}`, borderRadius: 12,
                   padding: '8px 12px', transition: 'border-color .18s ease, box-shadow .18s ease',
                 },
               }),
@@ -2157,7 +2160,7 @@ function ConfirmDialog({ open, title, body, confirmLabel = '确认', busy, onCan
   if (!open) return null
   return h('div', { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onCancel() } },
     h('div', { className: 'pw-dialog', role: 'dialog', 'aria-modal': 'true' },
-      h('div', { style: { fontFamily: T.serif, fontSize: 18, fontWeight: 600, color: T.ink, marginBottom: 10 } }, title),
+      h('div', { style: { fontFamily: T.sans, fontSize: 18, fontWeight: 600, color: T.ink, marginBottom: 10 } }, title),
       h('div', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, lineHeight: 1.8 } }, body),
       h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 22 } },
         h(Button, { size: 'sm', disabled: busy, onClick: onCancel }, '取消'),
@@ -2200,8 +2203,8 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
 
   const header = h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 6 } },
     h('div', null,
-      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
-      h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
+      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.accent, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
+      h('h2', { style: { fontFamily: T.sans, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
     ),
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
       h(Button,{size:'sm',onClick:onBin},'回收站'),
@@ -2215,7 +2218,7 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
       h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
       h('div', { style: { textAlign: 'center', padding: '56px 0', color: T.muted } },
         h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(Seal, { children: '藏', size: 92 })),
-        h('div', { style: { fontFamily: T.serif, fontSize: 17, color: T.inkSoft, marginTop: 22 } }, '还没有访谈记录'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 17, color: T.inkSoft, marginTop: 22 } }, '还没有访谈记录'),
         h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.faint, marginTop: 8 } }, '从「访谈」开始第一场对话，或导入一份外部记录。'),
         h(OrnamentRule, { style: { width: 220, margin: '26px auto 0' } }),
       ),
@@ -2230,7 +2233,7 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
       style: {
         width: 34, flex: '0 0 34px', alignSelf: 'flex-start', cursor: 'pointer', writingMode: 'vertical-rl',
         fontFamily: T.sans, fontSize: 11.5, letterSpacing: '.18em', color: T.muted,
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 10, padding: '12px 0',
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: T.controlRadius, padding: '12px 0',
       },
     }, '文件夹')
     : h('div', { style: { width: 172, flex: '0 0 172px' } },
@@ -2250,10 +2253,10 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
             style: {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
               fontFamily: T.sans, fontSize: 13, textAlign: 'left', cursor: 'pointer',
-              padding: '8px 10px', borderRadius: 9,
-              border: `1px solid ${filter === id ? '#E0CBA6' : 'transparent'}`,
-              background: filter === id ? T.goldSoft : 'transparent',
-              color: filter === id ? '#7A5A2E' : T.inkSoft,
+              padding: '8px 10px', borderRadius: T.controlRadius,
+              border: `1px solid ${filter === id ? '#e3bcc3' : 'transparent'}`,
+              background: filter === id ? T.accentMist : 'transparent',
+              color: filter === id ? '#5e2029' : T.inkSoft,
             },
           },
             h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
@@ -2275,7 +2278,7 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
             placeholder: '文件夹名称',
             style: {
               width: '100%', fontFamily: T.sans, fontSize: 12.5, padding: '7px 9px',
-              border: `1px solid ${T.line}`, borderRadius: 8, background: '#FFFDF8', color: T.ink,
+              border: `1px solid ${T.line}`, borderRadius: 8, background: '#ffffff', color: T.ink,
             },
           }),
           h(Button, { size: 'sm', title: '新建文件夹', onClick: submitFolder }, '✓'))
@@ -2290,19 +2293,19 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
       key: item.id, className: 'pw-row',
       style: {
         display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12,
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '18px 20px',
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: T.cardRadius, padding: '18px 20px',
       },
     },
       h('div', {
         style: {
           width: 38, height: 38, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: item.source === 'import' ? '#EFEEE8' : item.mode === 'human' ? '#F1F5FA' : T.goldSoft,
-          color: item.source === 'import' ? '#6F6A5E' : item.mode === 'human' ? '#3D5375' : '#7A5A2E',
-          fontFamily: T.serif, fontSize: 15,
+          background: item.source === 'import' ? '#eceef0' : item.mode === 'human' ? '#f7f8f9' : T.accentMist,
+          color: item.source === 'import' ? '#5f656e' : item.mode === 'human' ? '#4a4f57' : '#5e2029',
+          fontFamily: T.sans, fontSize: 15,
         },
       }, item.source === 'import' ? '记' : item.mode === 'human' ? '◌' : '⟡'),
       h('div', { style: { flex: '1 1 150px', minWidth: 0 } },
-        h('div', { style: { fontFamily: T.serif, fontSize: 16, fontWeight: 600, color: T.ink, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, item.title),
+        h('div', { style: { fontFamily: T.sans, fontSize: 16, fontWeight: 600, color: T.ink, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, item.title),
         h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted } },
           `${fmtTime(item.createdAt)} · ${item.source === 'import' ? `${item.segments} 段` : `${item.questions} 次提问 / ${item.answers} 次回答`} · ${item.source === 'import' ? '导入' : `v${item.interviewerVersion}`}`),
       ),
@@ -2337,7 +2340,7 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
         title: item.status === 'ended' ? '查看访谈纪要' : '访谈结束后可以生成总结',
         onClick: () => onSummary?.(item.id),
       }, '总结'),
-      h(Button, { size: 'sm', variant: 'gold', onClick: () => onOpen(item.id) }, '打开 ↗'),
+      h(Button, { size: 'sm', variant: 'accent', onClick: () => onOpen(item.id) }, '打开 ↗'),
       h(Button, { size: 'sm', variant: 'danger', title: '删除 '+item.title, onClick: () => onTrash(item) }, '删除'),
     ))
     : h('div', { style: { textAlign: 'center', padding: '48px 0', fontFamily: T.sans, fontSize: 13, color: T.faint } }, '这个文件夹里还没有记录。')
@@ -2374,11 +2377,11 @@ function Settings({ config }) {
   return h('div', { className: 'pw-fade', style: { padding: '0 0 30px' } },
     h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 } },
       h('div', null,
-        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '采访者设置'),
+        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.accent, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
+        h('h2', { style: { fontFamily: T.sans, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '采访者设置'),
       ),
       h('div', { style: { display: 'flex', gap: 8 } },
-        h(Pill, { tone: 'gold', children: `采访者 v${interviewer.version ?? ''}` }),
+        h(Pill, { tone: 'accent', children: `采访者 v${interviewer.version ?? ''}` }),
         h(Pill, { children: '只读' }),
       ),
     ),
@@ -2394,8 +2397,8 @@ function Settings({ config }) {
       ),
     ),
     h('div', { style: { marginTop: 36, paddingTop: 26, borderTop: `1px solid ${T.line}` } },
-      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.gold, textTransform: 'uppercase', marginBottom: 10 } }, 'Respondents'),
-      h('h3', { style: { fontFamily: T.serif, fontSize: 22, fontWeight: 600, color: T.ink, margin: '0 0 18px', letterSpacing: '.02em' } }, '模拟受访者'),
+      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.accent, textTransform: 'uppercase', marginBottom: 10 } }, 'Respondents'),
+      h('h3', { style: { fontFamily: T.sans, fontSize: 22, fontWeight: 600, color: T.ink, margin: '0 0 18px', letterSpacing: '.02em' } }, '模拟受访者'),
       h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 14 } },
         respondents.map((item) => h('div', {
           key: item.id,
@@ -2404,7 +2407,7 @@ function Settings({ config }) {
             background: T.card, border: `1px solid ${T.line}`, borderRadius: 12,
           },
         },
-          h('span', { style: { fontFamily: T.serif, fontSize: 16.5, color: T.ink, letterSpacing: '.01em' } }, item.name),
+          h('span', { style: { fontFamily: T.sans, fontSize: 16.5, color: T.ink, letterSpacing: '.01em' } }, item.name),
           h(Pill, { tone: item.corpus ? 'navy' : 'neutral', children: item.corpus ? '本地语料' : '虚构人物' }),
         )),
       ),
@@ -2549,7 +2552,7 @@ function About() {
       eyebrow('About / 说明'),
       h('h2', {
         style: {
-          fontFamily: T.serif, fontSize: 31, fontWeight: 600, color: T.ink,
+          fontFamily: T.sans, fontSize: 31, fontWeight: 600, color: T.ink,
           letterSpacing: '.02em', margin: '0 0 14px',
         },
       }, 'parable，家族寓言'),
@@ -2590,7 +2593,7 @@ function About() {
     h('section', { className: 'pw-about-sec' },
       eyebrow('Charter / 活的宪章'),
       h('h3', {
-        style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
+        style: { fontFamily: T.sans, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
       }, '宪章不只是一组条款'),
       h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: '0 0 14px', maxWidth: 780 } },
         '一份还能继续生长的宪章，除了写下「怎么做」，还要留下「为什么这样做」：这些安排从哪些经历里长出来、当时在哪些代价之间做了取舍、哪些地方其实还没有想清楚。'),
@@ -2608,7 +2611,7 @@ function About() {
     h('section', { className: 'pw-about-sec' },
       eyebrow('Method / 访谈方法'),
       h('h3', {
-        style: { fontFamily: T.serif, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
+        style: { fontFamily: T.sans, fontSize: 23, fontWeight: 600, color: T.ink, letterSpacing: '.02em', margin: '0 0 10px' },
       }, '围绕核心愿景，动态决定下一问'),
       h('p', { style: { fontFamily: T.sans, fontSize: 13.5, color: T.muted, lineHeight: 1.95, margin: 0 } },
         '不是按清单逐项打勾，而是在对话中不断识别「还缺哪一项关键理解」。'),
@@ -2741,22 +2744,22 @@ function Shell({ children, tab, onTab, status, version, wall = false, conversati
         h('div', {
           style: {
             width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: T.navy, color: '#F7F1E4', fontFamily: T.serif, fontSize: 19, fontWeight: 600,
+            background: T.accent, color: '#ffffff', fontFamily: T.brand, fontSize: 19, fontWeight: 600,
             letterSpacing: '.02em',
-            boxShadow: '0 0 0 1px rgba(168,130,76,.55), 0 0 0 5px #F9F4E9, 0 0 0 6px rgba(168,130,76,.3), 0 12px 26px -18px rgba(30,46,72,.9)',
+            boxShadow: '0 0 0 1px rgba(125,48,59,.55), 0 0 0 5px #fafafb, 0 0 0 6px rgba(125,48,59,.3), 0 12px 26px -18px rgba(27,29,33,.9)',
           },
         }, 'P'),
         h('div', null,
           h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
-            h('span', { style: { fontFamily: T.serif, fontSize: 19, fontWeight: 600, letterSpacing: '.14em' } }, 'parable'),
+            h('span', { style: { fontFamily: T.brand, fontSize: 19, fontWeight: 600, letterSpacing: '.14em' } }, 'parable'),
             h('span', {
               style: {
-                fontFamily: T.serif, fontSize: 13.5, fontWeight: 600,
-                color: walled ? '#2F3947' : T.inkSoft, letterSpacing: '.16em',
+                fontFamily: T.brand, fontSize: 13.5, fontWeight: 600,
+                color: walled ? '#4a4f57' : T.inkSoft, letterSpacing: '.16em',
               },
             }, '家族寓言'),
           ),
-          h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#3D4756' : T.muted, letterSpacing: '.2em', marginTop: 3 } }, '一生的故事 · 世代的智慧'),
+          h('div', { style: { fontFamily: T.sans, fontSize: 10.5, color: walled ? '#4a4f57' : T.muted, letterSpacing: '.2em', marginTop: 3 } }, '一生的故事 · 世代的智慧'),
         ),
       ),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
@@ -2767,7 +2770,7 @@ function Shell({ children, tab, onTab, status, version, wall = false, conversati
     ),
     h('nav', {
       style: {
-        display: 'flex', gap: 4, padding: '22px 44px 0', borderBottom: `1px solid ${walled ? 'rgba(210,199,178,.85)' : T.line}`, marginTop: 18,
+        display: 'flex', gap: 4, padding: '22px 44px 0', borderBottom: `1px solid ${walled ? 'rgba(222,225,229,.85)' : T.line}`, marginTop: 18,
       },
     },
       TABS.map((item) => h('button', {
@@ -2775,15 +2778,16 @@ function Shell({ children, tab, onTab, status, version, wall = false, conversati
         className: 'pw-btn',
         style: {
           display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer',
-          background: 'transparent', border: 'none', borderBottom: `2px solid ${tab === item.id ? T.gold : 'transparent'}`,
+          background: tab === item.id ? T.accentMist : 'transparent', border: 'none', borderBottom: `2px solid ${tab === item.id ? T.accent : 'transparent'}`,
+          borderRadius: '8px 8px 0 0',
           padding: '0 18px 14px', fontFamily: T.sans, fontSize: 13.5,
-          fontWeight: tab === item.id ? 600 : 500, color: tab === item.id ? (walled ? '#16202E' : T.ink) : (walled ? '#2F3947' : T.muted),
+          fontWeight: tab === item.id ? 600 : 500, color: tab === item.id ? T.accentDeep : T.muted,
           marginBottom: -1,
         },
       },
         tab === item.id ? h('span', { className: 'pw-nav-dot' }) : null,
         item.index
-          ? h('span', { style: { fontFamily: T.serif, fontSize: 10.5, color: tab === item.id ? T.gold : (walled ? '#5A6572' : T.faint), letterSpacing: '.1em' } }, item.index)
+          ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: tab === item.id ? T.accent : (walled ? '#4a4f57' : T.faint), letterSpacing: '.1em' } }, item.index)
           : null,
         item.label,
       )),
@@ -2793,9 +2797,9 @@ function Shell({ children, tab, onTab, status, version, wall = false, conversati
     }, children),
     h('div', { className: 'pw-colophon' },
       h('span', null, 'parable 家族寓言'),
-      h('span', { style: { color: '#C9B993' } }, '·'),
+      h('span', { style: { color: '#8b9199' } }, '·'),
       h('span', null, '一生的故事，世代的智慧'),
-      h('span', { style: { color: '#C9B993' } }, '·'),
+      h('span', { style: { color: '#8b9199' } }, '·'),
       h('span', null, `v${version}`),
     ),
   )
@@ -2879,7 +2883,7 @@ function renderSummaryText(text) {
       nodes.push(h('div', {
         key: `h-${index}`,
         style: {
-          fontFamily: T.serif, fontWeight: 600, color: T.ink, letterSpacing: '.02em',
+          fontFamily: T.sans, fontWeight: 600, color: T.ink, letterSpacing: '.02em',
           fontSize: level <= 1 ? 20 : level === 2 ? 17 : 15,
           margin: index === 0 ? '0 0 10px' : '24px 0 8px',
         },
@@ -2938,7 +2942,7 @@ function SummaryView({ interview, tab, preview, busy, onTab, onBack, onGenerate,
   ].filter(Boolean).join(' · ')
 
   const card = (children) => h('div', {
-    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: '26px 30px' },
+    style: { background: T.card, border: `1px solid ${T.line}`, borderRadius: T.cardRadius, padding: '26px 30px' },
   }, children)
 
   const body = !ended
@@ -2948,7 +2952,7 @@ function SummaryView({ interview, tab, preview, busy, onTab, onBack, onGenerate,
     : status === 'running' && !runningStale
       ? h('div', null,
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 } },
-          h('span', { className: 'pw-dot', style: { width: 7, height: 7, borderRadius: 999, background: T.gold, display: 'inline-block' } }),
+          h('span', { className: 'pw-dot', style: { width: 7, height: 7, borderRadius: 999, background: T.accent, display: 'inline-block' } }),
           h('span', { style: { fontFamily: T.sans, fontSize: 14, color: T.inkSoft } }, `正在生成${active.label}…`)),
         h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 2 } },
           '可以离开这个页面，生成会在后台继续；回来时会自动显示结果。'),
@@ -2956,7 +2960,7 @@ function SummaryView({ interview, tab, preview, busy, onTab, onBack, onGenerate,
           `开始于 ${fmtTime(summary.at)}`))
       : status === 'failed'
         ? h('div', null,
-          h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: '#8A3B29', lineHeight: 2, marginBottom: 6 } },
+          h('div', { style: { fontFamily: T.sans, fontSize: 13.5, color: '#9e3b22', lineHeight: 2, marginBottom: 6 } },
             `上一次生成没有完成：${summary.error || '未知原因'}`),
           h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, lineHeight: 2, marginBottom: 18 } },
             '可以重新生成。'),
@@ -2977,7 +2981,7 @@ function SummaryView({ interview, tab, preview, busy, onTab, onBack, onGenerate,
             onChange: (event) => setDraft(event.target.value),
             style: {
               width: '100%', fontFamily: T.sans, fontSize: 14, lineHeight: 1.95, color: T.inkSoft,
-              background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 10, padding: '14px 16px', resize: 'vertical',
+              background: '#ffffff', border: `1px solid ${T.line}`, borderRadius: T.controlRadius, padding: '14px 16px', resize: 'vertical',
             },
           }),
           h('div', { style: { display: 'flex', gap: 10, marginTop: 14 } },
@@ -3005,10 +3009,10 @@ function SummaryView({ interview, tab, preview, busy, onTab, onBack, onGenerate,
     h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, marginBottom: 20 } },
       h('div', { style: { minWidth: 0 } },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 } },
-          h(Pill, { tone: 'gold', children: '总结' }),
+          h(Pill, { tone: 'accent', children: '总结' }),
           h(Pill, { tone: ended ? 'neutral' : 'green', children: ended ? '已结束' : '进行中' }),
         ),
-        h('h2', { style: { fontFamily: T.serif, fontSize: 25, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, interview.title),
+        h('h2', { style: { fontFamily: T.sans, fontSize: 25, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, interview.title),
         h('div', { style: { fontFamily: T.sans, fontSize: 12, color: T.muted, marginTop: 9 } }, meta),
       ),
       h(Button, { size: 'sm', onClick: onBack }, '← 返回'),
@@ -3020,9 +3024,9 @@ function SummaryView({ interview, tab, preview, busy, onTab, onBack, onGenerate,
         onClick: () => onTab(item.id),
         style: {
           fontFamily: T.sans, fontSize: 13, padding: '8px 16px', borderRadius: 999, cursor: 'pointer',
-          border: `1px solid ${item.id === active.id ? '#D8BE93' : T.line}`,
-          background: item.id === active.id ? T.goldSoft : T.card,
-          color: item.id === active.id ? '#7A5A2E' : T.muted,
+          border: `1px solid ${item.id === active.id ? '#bc858f' : T.line}`,
+          background: item.id === active.id ? T.accentMist : T.card,
+          color: item.id === active.id ? '#5e2029' : T.muted,
           fontWeight: item.id === active.id ? 600 : 400,
         },
       }, item.label))),
@@ -3083,7 +3087,7 @@ function ImportDialog({ document, folders, onClose, onDone }) {
     ...props,
     style: {
       width: '100%', fontFamily: T.sans, fontSize: 13.5, color: T.ink,
-      background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 9, padding: '9px 11px',
+      background: '#ffffff', border: `1px solid ${T.line}`, borderRadius: T.controlRadius, padding: '9px 11px',
       ...(props?.style ?? {}),
     },
   })
@@ -3092,12 +3096,12 @@ function ImportDialog({ document, folders, onClose, onDone }) {
     h('div', {
       style: {
         width: 640, maxWidth: '92vw', maxHeight: '86vh', overflow: 'auto',
-        background: T.card, border: `1px solid ${T.line}`, borderRadius: 16, padding: '26px 28px',
+        background: T.card, border: `1px solid ${T.line}`, borderRadius: T.cardRadius, padding: '26px 28px',
         boxShadow: '0 24px 60px rgba(30,30,30,.16)',
       },
     },
       h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 } },
-        h('h3', { style: { fontFamily: T.serif, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, '导入访谈记录'),
+        h('h3', { style: { fontFamily: T.sans, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, '导入访谈记录'),
         h('button', {
           type: 'button', className: 'pw-link', onClick: onClose,
           style: { background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.sans, fontSize: 20, color: T.faint, lineHeight: 1 },
@@ -3105,12 +3109,12 @@ function ImportDialog({ document, folders, onClose, onDone }) {
       h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, marginBottom: 18 } },
         '从归档文档「' + fileName + '」识别说话人并生成访谈记录。'),
       !preview && !error && h('p',null,'正在识别记录…'),
-      error ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: '#8A3B29', background: '#FBEEEA', border: '1px solid #E2BBAF', borderRadius: 9, padding: '9px 11px', marginBottom: 14 } }, error) : null,
+      error ? h('div', { style: { fontFamily: T.sans, fontSize: 12.5, color: '#9e3b22', background: '#f7eff1', border: '1px solid #efd5cf', borderRadius: T.controlRadius, padding: '9px 11px', marginBottom: 14 } }, error) : null,
 
       preview ? h('div', null,
         h('div', {
           style: {
-            background: '#FBF8F1', border: `1px solid ${T.line}`, borderRadius: 11, padding: '13px 15px',
+            background: '#fafafb', border: `1px solid ${T.line}`, borderRadius: T.controlRadius, padding: '13px 15px',
             fontFamily: T.sans, fontSize: 12.5, color: T.inkSoft, lineHeight: 1.9, marginBottom: 16,
           },
         },
@@ -3130,7 +3134,7 @@ function ImportDialog({ document, folders, onClose, onDone }) {
             className: 'pw-input', value: folder, onChange: (event) => setFolder(event.target.value),
             style: {
               width: '100%', fontFamily: T.sans, fontSize: 13.5, color: T.ink,
-              background: '#FFFDF8', border: `1px solid ${T.line}`, borderRadius: 9, padding: '9px 11px',
+              background: '#ffffff', border: `1px solid ${T.line}`, borderRadius: T.controlRadius, padding: '9px 11px',
             },
           },
             h('option', { value: '' }, '未分类'),
@@ -3590,7 +3594,7 @@ function WorkbenchPage() {
  * ------------------------------------------------------------------ */
 
 function ParableIcon({ size = 18, active = false }) {
-  const stroke = active ? T.gold : 'currentColor'
+  const stroke = active ? T.accent : 'currentColor'
   return h('svg', {
     width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
     stroke, strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
