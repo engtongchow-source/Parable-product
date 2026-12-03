@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.5'
+const CLIENT_VERSION = '0.7.6'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -299,15 +299,23 @@ const CSS = `
 @media(max-width:800px) { .pw-doc-spread { grid-template-columns:1fr } .pw-doc-field { min-width:0 } }
 
 .pw-session { display:flex; flex-direction:column; flex:1; width:100%; min-width:0; min-height:0; container:session / inline-size }
-.pw-session-body { flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:contain; padding-block-start:clamp(12px,3vh,26px) }
+.pw-session-body { flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:contain; padding-block-start:clamp(12px,3vh,26px); container:interview-body / size }
 .pw-session-grid { position:relative; display:grid; align-items:start; gap:20px; grid-template-columns:minmax(0,1fr) }
-.pw-session-grid.has-brief { grid-template-columns:minmax(0,1fr) clamp(260px,28cqw,360px) }
-.pw-session-main { min-width:0; container:conversation / inline-size }
+.pw-session-grid.has-sidebar { grid-template-columns:minmax(0,1fr) clamp(280px,29cqw,380px) }
+.pw-session-main { min-width:0 }
 .pw-session-history { position:relative; padding:10px 6px 12px }
-.pw-session-aside { position:sticky; top:12px; min-width:0; max-height:60dvh; margin-top:12px; background:#fcfaf4; border:1px solid #dfd5c4; border-radius:12px; padding:16px 18px; overflow-wrap:anywhere; overflow:auto }
+.pw-session-aside { position:sticky; top:8px; display:flex; flex-direction:column; min-width:0; max-height:calc(100cqh - 16px); margin-top:12px; background:#fcfaf4; border:1px solid #dfd5c4; border-radius:12px; overflow-wrap:anywhere; overflow:hidden }
 .pw-session-aside[hidden] { display:none }
 .pw-session-aside:focus-visible { outline:2px solid #A8824C; outline-offset:-2px }
-.pw-brief-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px }
+.pw-sidebar-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:9px 11px; border-bottom:1px solid ${T.line} }
+.pw-sidebar-tabs { display:flex; flex-wrap:wrap; gap:4px }
+.pw-sidebar-tab { border:0; border-radius:7px; padding:7px 8px; background:transparent; color:${T.inkSoft}; cursor:pointer; font:inherit; font-size:13px; white-space:nowrap }
+.pw-sidebar-tab[aria-selected=true] { background:${T.goldSoft}; color:#74542C; font-weight:600 }
+.pw-sidebar-page { min-height:0; overflow:auto; padding:12px 14px; overscroll-behavior:contain }
+.pw-round-summary { margin-left:48px; margin-top:-15px; margin-bottom:18px }
+.pw-progress-round { display:flex; flex-direction:column; gap:8px; margin-top:16px; scroll-margin-block-start:7px }
+.pw-round-select { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:13px }
+.pw-round-select select { max-width:100%; color:${T.inkSoft}; background:${T.card}; border:1px solid ${T.line}; border-radius:7px; padding:4px 6px }
 .pw-session-aside h3,.pw-session-aside h4 { margin:0 0 10px; color:#253248 }
 .pw-session-aside h3 { font-family:Georgia,"Songti SC",serif; font-size:19px }
 .pw-brief-points { margin:0; padding:0; list-style:none }
@@ -333,14 +341,9 @@ const CSS = `
 .pw-answer-pane .pw-answer-text { flex:1; min-height:34px; resize:none }
 .pw-answer-actions { display:flex; align-items:center; justify-content:space-between; flex:none; gap:8px }
 @container session (max-width:850px) {
- .pw-session-grid.has-brief { grid-template-columns:minmax(0,1fr) }
- .pw-session-aside { position:absolute; z-index:8; inset:0 0 auto auto; width:min(100%,360px); max-height:min(60dvh,calc(100% - 12px)); box-shadow:0 8px 26px #2D241D33 }
-}
-@container conversation (max-width:680px) {
- .pw-trace-cell { display:none !important }
-}
-@container conversation (max-width:850px) {
- .pw-session-grid.has-brief .pw-trace-cell { display:none !important }
+ .pw-session-grid.has-sidebar { grid-template-columns:minmax(0,1fr) }
+ .pw-session-grid.has-sidebar > :is(.pw-session-main,.pw-session-aside) { grid-area:1 / 1 }
+ .pw-session-aside { z-index:8; justify-self:end; width:min(100%,360px); box-shadow:0 8px 26px #2D241D33 }
 }
 
 .pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #C2A678; display: inline-block; }
@@ -355,7 +358,6 @@ const CSS = `
  .pw-conversation-page > header { padding-top:12px !important }
  .pw-conversation-page > nav { padding-top:9px !important; margin-top:10px !important }
 }
-@media (max-width: 1100px) { .pw-trace-cell, .pw-vision-slot { display: none !important; } }
 .pw-voice-choice { padding:9px 12px; max-width:350px; border:1px solid #DFD1BB; border-radius:10px; background:#FFFDF8; }
 .pw-voice-choice small[role=status] { order:-1; flex-basis:100%; line-height:1.55; }
 .pw-start-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-top:16px; }
@@ -1136,7 +1138,7 @@ const IMPACT_LABEL = {
   adds: '补充', changes: '修正', clarifies: '澄清', no_change: '无变化', new_vision: '新主线', pause: '暂停',
 }
 
-/** 右侧固定的采访者状态：默认一条窄栏，点开才展开愿景清单。 */
+/** 本场聚焦与愿景，逐条展开查看理解和来源。 */
 function VisionPanel({ state, stage }) {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(null)
@@ -1148,7 +1150,7 @@ function VisionPanel({ state, stage }) {
     background: status === 'clear' ? T.green : status === 'discussing' ? T.gold : '#93A3B7',
   })
 
-  return h('div', { style: { width: 292, position: 'relative' } },
+  return h('div', null,
     h('div', {
       style: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
@@ -1167,7 +1169,7 @@ function VisionPanel({ state, stage }) {
       ),
       h('button', {
         type: 'button',
-        onClick: () => setOpen(!open),
+        onClick: () => setOpen(!open), 'aria-expanded':open,
         style: {
           background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
           fontFamily: T.sans, fontSize: 11, color: open ? T.faint : T.gold, whiteSpace: 'nowrap',
@@ -1177,10 +1179,9 @@ function VisionPanel({ state, stage }) {
     open
       ? h('div', {
         style: {
-          position: 'absolute', zIndex: 6, left: 0, right: 0, top: '100%', marginTop: 8,
+          marginTop: 8,
           border: `1px solid ${T.line}`, borderRadius: 12, background: '#FBF8F0',
-          padding: '12px 14px', boxShadow: '0 22px 44px -28px rgba(27,36,50,.45)',
-          maxHeight: 420, overflowY: 'auto',
+          padding: '12px 14px',
         },
       },
         h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.24em', color: T.muted, marginBottom: 6 } }, '传承愿景'),
@@ -1233,7 +1234,7 @@ function VisionPanel({ state, stage }) {
   )
 }
 
-/** 与某一轮采访者发言同高的思考卡片，随对话一起滚动。 */
+/** 已保存的当轮采访者小结。 */
 function TraceCard({ item }) {
   const [open, setOpen] = useState(false)
   const trace = item.trace
@@ -1244,7 +1245,7 @@ function TraceCard({ item }) {
         border: `1px dashed ${T.lineSoft}`, borderRadius: 10, padding: '10px 12px',
         fontFamily: T.sans, fontSize: 11.5, color: T.faint, lineHeight: 1.7,
       },
-    }, '这一轮没有收到内部标记。')
+    }, '这一轮暂无可查看的小结。')
   }
 
   const relation = trace.relation
@@ -1587,13 +1588,11 @@ function Passage({ id, item, onClose }) {
       }))
 }
 
-function SessionSources({ id, opening, visible, onClose }) {
+function SessionSources({ id, opening }) {
   const [prep,setPrep] = useState(null)
   const [error,setError] = useState('')
   const [attempt,setAttempt] = useState(0)
   const [active,setActive] = useState('')
-  const panel = useRef(null)
-  useEffect(() => { if (visible) panel.current?.focus() }, [visible])
   useEffect(()=>{
     let live=true
     setError('')
@@ -1619,10 +1618,7 @@ function SessionSources({ id, opening, visible, onClose }) {
         title:item.quote,onClick:()=>setActive(prev=>prev===key?'':key)},(i===openingIndex?'首问出处 · ':'')+label+' · 第 '+item.p+' 段'),
       active===key && h(Passage,{key,id,item,onClose:()=>setActive('')}))
   }
-  return h('aside',{ref:panel,id:'pw-interview-brief',className:'pw-session-aside pw-scroll','aria-label':'访前简报与出处',hidden:!visible,tabIndex:-1,
-    onKeyDown:event=>{ if (event.key === 'Escape') { event.stopPropagation(); onClose() } }},
-    h('div',{className:'pw-brief-head'},h('h3',null,'访前简报'),
-      h(Button,{size:'sm',onClick:onClose},'关闭访前简报')),
+  return h(React.Fragment,null,
     error && h('div',{role:'alert'},error,h(Button,{onClick:()=>setAttempt(n=>n+1)},'重新读取')),
     !prep && !error && h('p',{role:'status'},'正在读取简报…'),
     prep && h(React.Fragment,null,
@@ -1635,6 +1631,27 @@ function SessionSources({ id, opening, visible, onClose }) {
         groups.map((file,n)=>h('details',{key:n},h('summary',null,file.name),
           [...file.points].map(([point,refs])=>h('div',{className:'pw-evidence-point',key:point},
             h('p',null,point),refs.map(({index})=>citation(index,'file','查看原文')))))))))
+}
+
+function InterviewSidebar({ tabs, active, onTab, onClose, panelRef }) {
+  function switchByKey(event, index) {
+    const destinations = {ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}
+    if (!Object.hasOwn(destinations,event.key)) return
+    event.preventDefault()
+    const next = destinations[event.key]
+    onTab(tabs[next].id)
+    event.currentTarget.parentElement.children[next]?.focus()
+  }
+  return h('aside',{id:'pw-interview-sidebar',ref:panelRef,className:'pw-session-aside','aria-label':'访谈侧栏',hidden:!active,tabIndex:-1,
+    onKeyDown:event=>{ if (event.key === 'Escape') { event.stopPropagation(); onClose() } }},
+    h('div',{className:'pw-sidebar-head'},
+      h('div',{className:'pw-sidebar-tabs',role:'tablist','aria-label':'访谈侧栏内容'},tabs.map(({id,label},index)=>h('button',{
+        key:id,id:`pw-tab-${id}`,type:'button',className:'pw-sidebar-tab',role:'tab',tabIndex:active===id?0:-1,
+        'aria-selected':active===id,'aria-controls':`pw-panel-${id}`,onClick:()=>onTab(id),onKeyDown:event=>switchByKey(event,index),
+      },label))),
+      h(Button,{size:'sm',onClick:onClose},'收起侧栏')),
+    tabs.map(({id,content})=>h('div',{key:id,id:`pw-panel-${id}`,className:'pw-sidebar-page pw-scroll',
+      role:'tabpanel','aria-labelledby':`pw-tab-${id}`,hidden:active!==id,tabIndex:0},content)))
 }
 
 function InterviewDock({ available, resizable, children }) {
@@ -1676,12 +1693,35 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
   })
   const [limit, setLimit] = useState(3)
-  const [briefOpen, setBriefOpen] = useState(false)
-  const briefToggle = useRef(null)
-  const closeBrief = () => {
-    setBriefOpen(false)
-    briefToggle.current?.focus()
+  const [sidebarTab, setSidebarTab] = useState(null)
+  const [roundSelection, setRoundSelection] = useState(null)
+  const sidebar = useRef(null)
+  const sidebarToggle = useRef(null)
+  const sidebarOpener = useRef(null)
+  const roundSection = useRef(null)
+  const sidebarFocus = useRef(null)
+  const openSidebar = (tab, opener, roundId) => {
+    sidebarOpener.current = opener
+    sidebarFocus.current = roundId ? 'round' : 'panel'
+    if (roundId) setRoundSelection({id:roundId})
+    setSidebarTab(tab)
   }
+  const closeSidebar = () => {
+    setSidebarTab(null)
+    const opener = sidebarOpener.current
+    const target = opener?.isConnected ? opener : sidebarToggle.current
+    target?.focus({preventScroll:true})
+  }
+  React.useLayoutEffect(() => {
+    if (!sidebarTab || !sidebarFocus.current) return
+    if (sidebarFocus.current === 'round' && roundSection.current) {
+      const section = roundSection.current
+      const page = section.parentElement
+      page.scrollTop += section.getBoundingClientRect().top - page.getBoundingClientRect().top - 10
+      section.focus({preventScroll:true})
+    } else sidebar.current?.focus({preventScroll:true})
+    sidebarFocus.current = null
+  }, [sidebarTab,roundSelection])
   const sessionRef = useRef(null)
   const bodyRef = useRef(null)
   const [available, setAvailable] = useState(400)
@@ -1721,7 +1761,6 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
 
   const ended = interview.status === 'ended'
   const simulation = interview.mode === 'simulation'
-  const showRail = simulation || (interview.mode === 'human' && interview.source !== 'import' && interview.host !== 'lawyer')
   const respondentName = interview.respondentName || interview.snapshot?.respondent?.name || ''
   const [readAloud, setReadAloud] = useState(false)
   const waiting = !ended && last?.actor === 'interviewer'
@@ -1731,6 +1770,23 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     let n = 0
     return interview.messages.map((message) => (message.actor === 'interviewer' ? ++n : n))
   }, [interview.messages])
+
+  const rounds = useMemo(() => {
+    if (interview.source === 'import') return new Map()
+    return new Map(interview.messages.flatMap((message,index) => {
+      const round = questionNumbers[index]
+      if (message.actor !== 'interviewer' || !message.id || message.host === 'lawyer') return []
+      if (round === 1 && !message.trace && !message.visionState) return []
+      return [[message.id,{message,round,trace:message.trace}]]
+    }))
+  }, [interview.messages,interview.source,questionNumbers])
+  const roundItems = [...rounds.values()].reverse()
+  const selectedRound = rounds.get(roundSelection?.id) ?? roundItems[0]
+  const showProgress = rounds.size > 0 || simulation || (interview.source !== 'import' && interview.host !== 'lawyer')
+  const visibleSidebarTab = sidebarTab === 'progress' && !showProgress ? null : sidebarTab
+  useEffect(() => {
+    if (sidebarTab && !visibleSidebarTab) setSidebarTab(null)
+  }, [sidebarTab,visibleSidebarTab])
 
   const visionState = useMemo(() => {
     for (let index = interview.messages.length - 1; index >= 0; index -= 1) {
@@ -1860,11 +1916,11 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         h('h2', { style: { fontFamily: T.serif, fontSize: 21, fontWeight: 600, margin: 0, color: T.ink } }, interview.title),
       ),
       h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
-        interview.preparationId && h(Button, {
-          buttonRef:briefToggle, size:'sm', variant:briefOpen ? 'gold' : 'ghost',
-          'aria-expanded':briefOpen, 'aria-controls':'pw-interview-brief',
-          onClick:()=>setBriefOpen(open=>!open),
-        }, briefOpen ? '收起简报' : '访前简报'),
+        (interview.preparationId || showProgress) && h(Button, {
+          buttonRef:sidebarToggle, size:'sm', variant:visibleSidebarTab ? 'gold' : 'ghost',
+          'aria-expanded':Boolean(visibleSidebarTab), 'aria-controls':'pw-interview-sidebar',
+          onClick:event=>visibleSidebarTab ? closeSidebar() : openSidebar(interview.preparationId ? 'brief' : 'progress',event.currentTarget),
+        }, visibleSidebarTab ? '收起侧栏' : interview.preparationId ? '访前简报' : '访谈进展'),
         h(Button, { size: 'sm', onClick: () => onExport('md') }, '导出'),
         h(Button, {
           size: 'sm',
@@ -1894,33 +1950,25 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   const hostControls = !ended && interview.mode === 'human' && interview.host !== 'lawyer' && h('div',{className:'pw-tools pw-session-tools'},
       h(Button,{size:'sm',disabled:busy || Boolean(voicePhase) || polishing || Boolean(draft.trim()),onClick:()=>changeHost('lawyer')},'由律师接手'),
       h('label',null,h('input',{type:'checkbox',checked:readAloud,disabled:!window.speechSynthesis,onChange:e=>setReadAloud(e.target.checked)}),'朗读 AI 问题'))
-  const vision = showRail
-      ? h('div', { className: 'pw-vision-slot', style: { display: 'flex', justifyContent: 'flex-end', padding: '0 6px 10px', position: 'relative', zIndex: 6 } },
-        h(VisionPanel, { state: visionState, stage }))
-      : null
   const history = h('div', {className:'pw-session-history',role:'region','aria-label':'访谈对话'},
     h('div', { className: 'pw-thread' }),
     h('div', { className: 'pw-thread-top' }),
     displayMessages.map((message, index) => h('div', {
       key: messageKey(message),
       ref: index === displayMessages.length - 1 ? latestMessage : undefined,
-      style: { display: 'flex', gap: 28, alignItems: 'flex-start' },
     },
-      h('div', { style: { flex: 1, minWidth: 0 } },
-        h(MessageBubble, {
+      h(MessageBubble, {
           message,
           animate: isAnimatedQuestion(message),
           streaming: message === pending,
           index,
           questionNo: questionNumbers[index] ?? ((questionNumbers.at(-1) ?? 0) + 1),
           respondentName,
-        })),
-      showRail
-        ? h('div', { className: 'pw-trace-cell', style: { width: 292, flex: '0 0 292px', paddingTop: 26 } },
-          message.actor === 'interviewer' && questionNumbers[index] > 1
-            ? h(TraceCard, { item: { message, round: questionNumbers[index], trace: message.trace } })
-            : null)
-        : null,
+      }),
+      rounds.has(message.id) && h('div',{className:'pw-round-summary'},h(Button,{
+        size:'sm',variant:'quiet','aria-label':`第 ${questionNumbers[index]} 轮小结`,
+        onClick:event=>openSidebar('progress',event.currentTarget,message.id),
+      },'本轮小结')),
     )),
     !pending && busy ? h('div', {
       style: { display: 'flex', alignItems: 'center', gap: 10, color: T.muted, fontFamily: T.sans, fontSize: 12.5, paddingLeft: 48 },
@@ -1931,6 +1979,21 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         : '采访者正在想下一个问题…'),
     ) : null,
   )
+  const tabs = []
+  if (interview.preparationId) tabs.push({id:'brief',label:'访前简报',content:h(SessionSources,{
+    key:interview.preparationId,id:interview.preparationId,
+    opening:interview.messages[0]?.actor==='interviewer' ? interview.messages[0].content : interview.proposedOpening,
+  })})
+  if (showProgress) tabs.push({id:'progress',label:'访谈进展',content:h(React.Fragment,null,
+    h(VisionPanel,{state:visionState,stage}),
+    h('section',{ref:roundSection,className:'pw-progress-round',tabIndex:-1,'aria-label':'逐轮小结'},
+      selectedRound ? h(React.Fragment,null,
+        h('label',{className:'pw-round-select'},'逐轮小结',h('select',{
+          value:selectedRound.message.id,onChange:event=>setRoundSelection({id:event.target.value}),
+        },roundItems.map(({message,round})=>h('option',{key:message.id,value:message.id},`第 ${round} 轮`)))),
+        h(TraceCard,{key:selectedRound.message.id,item:selectedRound}))
+        : h('p',{className:'pw-doc-hint'},'访谈继续后，可在这里查看已保存的逐轮小结。')),
+  )})
   const composer = ended
       ? h('div', {
         style: {
@@ -2018,11 +2081,9 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   return h('section',{className:'pw-fade pw-session',ref:sessionRef},
     h('div',{className:'pw-session-body pw-scroll',ref:bodyRef},
       header,
-      h('div',{className:briefOpen ? 'pw-session-grid has-brief' : 'pw-session-grid'},
-        h('div',{className:'pw-session-main'},hostControls,vision,history),
-        interview.preparationId && h(SessionSources,{key:interview.preparationId,id:interview.preparationId,
-          opening:interview.messages[0]?.actor==='interviewer' ? interview.messages[0].content : interview.proposedOpening,
-          visible:briefOpen,onClose:closeBrief}))),
+      h('div',{className:visibleSidebarTab ? 'pw-session-grid has-sidebar' : 'pw-session-grid'},
+        h('div',{className:'pw-session-main'},hostControls,history),
+        tabs.length>0 && h(InterviewSidebar,{tabs,active:visibleSidebarTab,onTab:setSidebarTab,onClose:closeSidebar,panelRef:sidebar}))),
     h(InterviewDock,{available,resizable:showAnswer},composer))
 }
 
