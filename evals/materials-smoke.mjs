@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { createServer } from 'node:http'
 import { apply as workbench, VERSION } from '../packages/dsh-workbench/lib/index.js'
 import { documentChunks, prepare, uploadSource, askModel } from '../packages/dsh-workbench/lib/materials.js'
-import { openStore } from '../packages/dsh-workbench/lib/store.js'
+import { openStore, writeJson } from '../packages/dsh-workbench/lib/store.js'
 
 const story = '林青：我在柳桥开修伞铺，是想让邻居在雨天也有地方歇脚。'
 const secret = '这句仅供律师核对不进模型'
@@ -28,6 +28,10 @@ async function smoke(ctx) {
         if (data.paragraphs) {
           const line = data.paragraphs.at(-1)
           text = JSON.stringify({items:[{p:line.p,quote:line.text.slice(-12),speaker:'材料所述',point:'旧材料记下选择',question:'当时为什么这样选择？'}]})
+        }
+        if (data.paragraphs && options.system.includes('文档总结')) {
+          const row = data.paragraphs[0]
+          text = JSON.stringify({ sections:[{title:'资料性质',body:'虚构记录',citations:[{p:row.p,quote:row.text}]},{title:'搬迁商议', body:row.text, citations:[{p:row.p,quote:row.text}]}] })
         }
         yield {type:'text-delta',index:0,text}
         yield {type:'finish',reason:{kind:'stop'}}
@@ -76,6 +80,84 @@ async function smoke(ctx) {
     assert.equal(ended.status,'ended')
     assert.equal((await fetch(base+'/'+route+'live',{method:'POST',body:'{"segments":[]}'})).status,409)
     if (!ctx) {
+      // 回收站使用生产 HTTP 路由。先建立引用，再分别回收原文档与由它导入的记录。
+      const get = async path => {
+        const response = await fetch(base + '/' + path)
+        assert.equal(response.status, 200)
+        return response.json()
+      }
+      const remove = async path => assert.equal((await fetch(base+'/'+path,{method:'DELETE'})).status,200)
+      const docs = await get('documents')
+      assert.ok(docs.some(row => row.id === s.id))
+      const imported = await post('interviews/import',{documentId:s.id,title:'虚构导入'})
+      const linked = await post('preparations',{person:'林青',sources:[
+        {id:s.id,access:'use'}, {id:imported.id,archive:true,access:'use'}]})
+      const docPath = 'documents/'+s.id
+      const recordPath = 'interviews/'+imported.id
+      await Promise.all([remove(docPath),remove(docPath)])
+      assert.equal((await get('trash/documents')).length,1)
+      assert.ok(!(await get('documents')).some(row => row.id === s.id))
+      assert.equal((await get(recordPath)).title,imported.title)
+      assert.equal((await fetch(base+'/'+docPath+'/transcript')).status,409)
+      await assert.rejects(()=>post('preparations',{person:'测试',sources:[{id:s.id,access:'use'}]}),/409/)
+      await remove(recordPath)
+      assert.ok(!(await get('state')).interviews.some(row => row.id === imported.id))
+      assert.equal((await fetch(base+'/'+recordPath+'/export')).status,409)
+      for (const clue of linked.evidence) {
+        const lines = await get('preparations/'+linked.id+'/sources/'+clue.source+'?p='+clue.p)
+        assert.ok(lines.some(row=>row.p===clue.p && row.text.includes(clue.quote)))
+      }
+      await post(docPath+'/restore',{})
+      assert.equal((await get('trash/interviews'))[0].id,imported.id)
+      await post(recordPath+'/restore',{})
+      await post(recordPath+'/restore',{})
+      assert.deepEqual(await get(recordPath),imported)
+      assert.equal((await get('trash/documents')).length,0)
+      assert.equal((await get('trash/interviews')).length,0)
+      for (const mode of ['human','simulation']) {
+        const active = await post('interviews',{mode})
+        const path = 'interviews/'+active.id
+        await remove(path)
+        assert.equal((await fetch(base+'/'+path+'/finish',{method:'POST'})).status,409)
+        await post(path+'/restore',{})
+        assert.deepEqual(await get(path),active)
+      }
+      // 三份已核验文档经正式流式入口启动访谈，应当没有额外模型调用。
+      const readyDocs=[]
+      for (let i=1;i<=3;i++) {
+        const doc=await post('documents?name=ready'+i+'.txt','第'+i+'份虚构材料记载了铺面迁移。',true)
+        readyDocs.push({id:doc.id,access:'use'})
+      }
+      for (const ref of readyDocs) {
+        let doc
+        for(let i=0;i<100;i++) {
+          doc=await get('documents/'+ref.id)
+          if(doc.status!=='pending') break
+          await new Promise(resolve=>setTimeout(resolve,20))
+        }
+        assert.equal(doc.status,'done',doc.error)
+      }
+      const baseline=modelInputs.length
+      const startTime=performance.now()
+      const stream=await fetch(base+'/preparations',{method:'POST',headers:{accept:'application/x-ndjson'},body:JSON.stringify({person:'本人',sources:readyDocs})})
+      const events=(await stream.text()).trim().split('\n').map(line=>JSON.parse(line))
+      assert.deepEqual(events.map(e=>e.stage),['reuse','reuse','reuse','ready'])
+      const readyPrep=await get('preparations/'+events.at(-1).id)
+      assert.equal(readyPrep.briefItems.length,3)
+      const fast=await post('interviews',{preparationId:readyPrep.id})
+      assert.equal(fast.messages[0].content,readyPrep.evidence[0].question)
+      assert.ok(fast.messages[0].content.includes('搬迁商议'))
+      for(const clue of readyPrep.evidence) {
+        const lines=await get('preparations/'+readyPrep.id+'/sources/'+clue.source+'?p='+clue.p)
+        assert.equal(lines.find(r=>r.p===clue.p).text.slice(clue.offset,clue.offset+clue.quote.length),clue.quote)
+      }
+      assert.equal(modelInputs.length,baseline)
+      console.log('三份总结复用；新增模型调用 0 次，HTTP 准备、建访谈与引文回查耗时 '+Math.round(performance.now()-startTime)+' ms')
+      // 损坏的归档引文只让对应来源回退；其余两份仍直接复用。
+      await writeJson(join(store.root,'materials',readyDocs[0].id,'sections.json'),[{title:'旧格式',body:'旧记录',citations:[{p:1,quote:'错误引文',offset:0}]}])
+      const mixed=await post('preparations',{person:'本人',sources:readyDocs})
+      assert.equal(mixed.sources.filter(x=>x.reusedSummary).length,2)
+      assert.equal(modelInputs.length,baseline+1)
       const long = Array.from({length:420},(_,i)=>'记录'+i).join('\n')+'\n'+'旧'.repeat(13000)+'文末例外'
       const pieces=[...documentChunks(long)]
       assert.equal(pieces.flat().map(x=>x.text).join(''),long.replaceAll('\n',''))

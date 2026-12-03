@@ -15,6 +15,7 @@ import {
   parseVisionReply,
   restoreVisionState,
   visionContextText,
+  visibleQuestion,
   VISION_CONTRACT,
   VISION_REMINDER,
 } from './vision.js'
@@ -221,8 +222,20 @@ async function ensureAgent(ctx, store, interview, role) {
  * @param {string} input
  * @returns {Promise<string | {empty: true, types: string}>}
  */
-async function attempt(ctx, agent, input) {
+async function attempt(ctx, agent, input, onText) {
   const collected = []
+  // A DSH process can run several interviews. Match the producer before touching the preview.
+  const blocks = new Map()
+  const offStream = onText && ctx.on('agent/assistant-stream', ({ agent: subject, frame }) => {
+    if (subject !== agent) return
+    if (frame.type === 'start') { blocks.clear(); onText(''); return }
+    if (frame.type !== 'chunk') return
+    const part = frame.chunk
+    if (part.type === 'text-delta') blocks.set(part.index, (blocks.get(part.index) || '') + part.text)
+    else if (part.type === 'block-end' && part.block?.type === 'text') blocks.set(part.index, part.block.text)
+    else return
+    onText(Array.from(blocks.values()).join(''))
+  })
   const dispose = ctx.on('session/event', (session, event) => {
     if (session === agent.session) collected.push(event)
   })
@@ -234,11 +247,18 @@ async function attempt(ctx, agent, input) {
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 250))
       const reply = collected.filter((event) => event.type === 'assistant/message').at(-1)
+      // DSH can durably emit assistant/message with a partial body on cancellation
+      // or on an output limit. Only a successful turn belongs in the family record.
+      const terminal = reply?.data?.stream?.findLast(record => record.chunk?.type === 'finish')?.chunk?.reason
+      if (reply?.data?.interrupted || ['max-tokens','aborted','error'].includes(terminal?.kind ?? terminal)) {
+        throw Object.assign(new Error('模型生成中断，本轮未保存，请重试。'), { statusCode:502 })
+      }
       const text = textOf(reply)
       if (text) return { text, reasoning: reasoningOf(reply), at: reply?.at ?? null }
       if (agent.status === 'idle' && Date.now() - startedAt > 3000) break
     }
   } finally {
+    offStream?.()
     dispose?.()
   }
 
@@ -258,14 +278,14 @@ async function attempt(ctx, agent, input) {
  * @param {string} input
  * @returns {Promise<{text: string, reasoning: string, durationMs: number}>}
  */
-async function runTurn(ctx, agent, input) {
+async function runTurn(ctx, agent, input, onText) {
   const startedAt = Date.now()
-  const first = await attempt(ctx, agent, input)
+  const first = await attempt(ctx, agent, input, onText)
   if (!first.empty) {
     return { text: first.text, reasoning: first.reasoning, durationMs: Date.now() - startedAt }
   }
 
-  const retry = await attempt(ctx, agent, '请直接输出你这一段发言本身，不要输出思考过程，也不要空着。')
+  const retry = await attempt(ctx, agent, '请直接输出你这一段发言本身，不要输出思考过程，也不要空着。', onText)
   if (!retry.empty) {
     return { text: retry.text, reasoning: retry.reasoning, durationMs: Date.now() - startedAt }
   }
@@ -322,7 +342,7 @@ export async function appendAnswer(store, id, content) {
  * @param {any} store
  * @param {any} interview
  */
-export async function runInterviewerTurn(ctx, store, interview) {
+export async function runInterviewerTurn(ctx, store, interview, onText) {
   return serialize(interview.id, async () => {
     // 并发或重试时重新读盘：以最新消息为准，避免基于过期快照重复生成。
     const latest = await readInterview(store, interview.id)
@@ -351,17 +371,23 @@ export async function runInterviewerTurn(ctx, store, interview) {
       : `[受访者消息ID：${last.id}]\n${last.content}\n\n${VISION_REMINDER}${stateBlock}`
 
     // 带资料的请求使用无工具的文本调用。只有本场真实回答的 ID 可以进入愿景证据。
+    let lastPreview = ''
+    const preview = onText && (raw => {
+      const next = visibleQuestion(raw)
+      if (next !== lastPreview) { lastPreview = next; onText(next) }
+    })
     const generate = async prompt => {
-      if (!prep) return runTurn(ctx, agent, prompt)
+      if (!prep) return runTurn(ctx, agent, prompt, preview)
       const start = Date.now()
       const text = await askModel(ctx, role + '\n' + VISION_CONTRACT + '\n接着本人最新回答提一个问题，旧材料中的评价保持原归属。', {
         history: interview.messages.slice(-10).map(m => ({ id: m.id, actor: m.actor, text: m.content.slice(-2200) })),
         state: context, background: retrieveBackground(prep, last.content), instruction: prompt === input ? '' : prompt,
-      })
+      }, { onText:preview })
       return { text, reasoning: '', durationMs: Date.now() - start }
     }
     let { text: raw, reasoning, durationMs } = await generate(input)
     let parsed = parseVisionReply(raw)
+    parsed.body = visibleQuestion(parsed.body, true)
 
     // 只有标记没有正文：补一次正文，仍然失败才报错（访谈本身不中断在上一条消息上）。
     if (!parsed.body) {
@@ -370,6 +396,7 @@ export async function runInterviewerTurn(ctx, store, interview) {
       raw = retry.text
       reasoning = retry.reasoning || reasoning
       parsed = parseVisionReply(raw)
+      parsed.body = visibleQuestion(parsed.body, true)
     }
     if (!parsed.body) {
       await logTurn(store, interview, { role: 'interviewer', round, input, raw, reasoning, durationMs, error: 'EMPTY_BODY' })
@@ -462,7 +489,7 @@ async function respondentCorpus(store, respondent) {
  * @param {any} store
  * @param {any} interview
  */
-export async function runRespondentTurn(ctx, store, interview) {
+export async function runRespondentTurn(ctx, store, interview, onText) {
   return serialize(interview.id, async () => {
     // 并发或重试时重新读盘：以最新消息为准，避免同一条问题被答两次。
     const latest = await readInterview(store, interview.id)
@@ -494,14 +521,14 @@ export async function runRespondentTurn(ctx, store, interview) {
     const input = fresh
       ? preamble
       : `${last.content}${extra ? `\n\n# 相关记忆片段（仅供回忆，不要提及来源、文件或检索；原文多为英文，你仍用中文回答）\n\n${extra}` : ''}`
-    const first = await runTurn(ctx, agent, input)
+    const first = await runTurn(ctx, agent, input, onText)
     let text = first.text
     let reasoning = first.reasoning
     let durationMs = first.durationMs
 
     // 语料多为英文，模型偶尔整段改用英文作答：补一次中文重答。
     if (mostlyEnglish(text)) {
-      const retry = await runTurn(ctx, agent, '请用中文重新回答上一个问题，内容可以更精炼，但不要换语言。')
+      const retry = await runTurn(ctx, agent, '请用中文重新回答上一个问题，内容可以更精炼，但不要换语言。', onText)
       durationMs += retry.durationMs
       if (!mostlyEnglish(retry.text)) {
         text = retry.text
@@ -524,10 +551,6 @@ export async function runRespondentTurn(ctx, store, interview) {
   })
 }
 
-/** 润色专用 agent：跨请求复用，积累过多时重建。 */
-let polishAgent = null
-let polishTurns = 0
-
 /**
  * 把口语转写润色成通顺的书面表达。
  * @param {import('@deepseek-ai/cordis').Context} ctx
@@ -535,25 +558,10 @@ let polishTurns = 0
  * @param {string} text
  * @returns {Promise<string>}
  */
-export async function polishText(ctx, store, text) {
+export async function polishText(ctx, store, text, onText) {
   const input = String(text ?? '').trim()
   if (!input) throw Object.assign(new Error('没有可以润色的内容'), { statusCode: 400 })
   if (input.length > 4000) throw Object.assign(new Error('这段文字太长，先删减一些再润色'), { statusCode: 400 })
-
-  if (!polishAgent || polishTurns > 40) {
-    if (polishAgent) {
-      try { polishAgent.cancel({ kind: 'disposed' }) } catch { /* 已释放 */ }
-    }
-    const selection = ctx.agentDefaultModel.currentSelection()
-    const options = { provider: selection.provider, model: selection.model }
-    if (selection.reasoningEffort) options.reasoningEffort = selection.reasoningEffort
-    polishAgent = await ctx.agentLoop.create(
-      `parable-polish-${randomUUID().slice(0, 8)}`,
-      options,
-      { cwd: store.root },
-    )
-    polishTurns = 0
-  }
 
   const instruction = [
     ROLE_HEADER,
@@ -566,12 +574,10 @@ export async function polishText(ctx, store, text) {
     '- 不改变说话人的用词习惯，不把它改写成书面报告。',
     '- 只输出润色后的文字本身，不要解释，不要加引号。',
     '',
-    '待润色的转写：',
-    input,
   ].join('\n')
 
-  polishTurns += 1
-  const { text: polished } = await runTurn(ctx, polishAgent, instruction)
+  // An isolated call prevents concurrent drafts sharing a polishing Agent's history or stream.
+  const polished = await askModel(ctx, instruction, { text:input }, { onText })
   return polished.replace(/^["“”'']|["“”'']$/g, '').trim()
 }
 
@@ -634,7 +640,7 @@ const SUMMARY_INSTRUCTIONS = {
  * @param {any} interview
  * @param {'record'|'interviewer'} type
  */
-export async function runSummary(ctx, store, interview, type = 'record') {
+export async function runSummary(ctx, store, interview, type = 'record', onText) {
   const chosen = SUMMARY_TYPES.includes(type) ? type : 'record'
   if (interview.source === 'import' && chosen === 'interviewer') {
     throw Object.assign(new Error('导入记录只生成访谈纪要，不提供采访者总结'), { statusCode: 400 })
@@ -666,7 +672,7 @@ export async function runSummary(ctx, store, interview, type = 'record') {
 
   try {
     const input = `${SUMMARY_INSTRUCTIONS[chosen]}\n\n# 愿景状态\n\n${summaryStateText(interview)}\n\n# 访谈记录\n\n${dialogue}`
-    const { text } = await runTurn(ctx, agent, input)
+    const { text } = await runTurn(ctx, agent, input, onText && (part => onText(coverageNote + part)))
     return {
       text: coverageNote + text.trim(),
       at: new Date().toISOString(),

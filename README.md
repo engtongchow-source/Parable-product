@@ -1,5 +1,46 @@
 # Parable 产品库
 
+## 0.7.1 · 首次语音设置
+
+在真人访谈点「语音输入」，或在律师面板点「按角色听写」。工作台会检查本地识别器，已就绪就打开麦克风。首次需要准备时，点「启用并下载」即可在当前页启用 Harness 语音插件、下载并校验模型。默认模型约 241 MB，已有文件会复用。页面会显示下载进度，准备完成后再次点击听写按钮开始录音。若宿主提示需要重启，重启后回到听写按钮即可继续。
+
+首页的主持方式、已有资料和开始访谈按钮现在排在访谈名称下方，间距为 16 像素。
+
+Select Voice Input in a human interview or role-based dictation in the lawyer panel. If the local recognizer is ready, the microphone opens immediately. On first use, select Enable and Download to activate the Harness voice bundle and prepare its model in the workbench. The default download is about 241 MB. Existing verified files are reused. Progress appears in place. Once ready, select dictation again to record. If Harness requires a restart to activate the bundle, return to the same button after restarting.
+
+On the landing page, the host selector, existing-materials option and Start Interview button sit 16 pixels below the interview name.
+
+## 0.7.0 · 本地语音与流式输出
+
+在真人访谈中点击「语音输入」，或在律师面板点击「按角色听写」，说完后点击「停止并转写」。录音交给 DeepSeek Harness 的本地语音引擎，转写文字回到当前输入框或所选角色的草稿。首次使用时，在 DSH 插件页启用「语音输入」并准备 SenseVoice 模型，约需下载 241 MB。真人回答会自动润色，点击「还原」可以找回转写原文。
+
+采访者提问、模拟回答、律师追问建议、润色、模型生成的访前简报、访谈纪要与采访者复盘都会随生成更新。文档总结先显示正在生成的正文，每块引文通过段号和原文核对后即可点击。访谈记录和导出使用最终确认的内容。
+
+In a human interview, select Voice Input, or choose role-based dictation in the lawyer panel. Stop the recording to transcribe it with the local DeepSeek Harness speech provider. The text appears in the answer box or under the selected speaker. For first use, enable Voice Input in DSH Plugins and prepare SenseVoice (about 241 MB). Human answers are polished automatically and Restore brings back the original transcript.
+
+Questions, simulated answers, lawyer suggestions, polishing, model-generated briefs and both interview summaries update as the model writes. Document summaries show provisional prose, then enable citations after checking the paragraph and quotation. Records and exports use the completed results.
+
+## 0.6.0 · 访谈开场与简报
+
+用已有资料开始访谈时，工作台会优先读取所选文档已完成的总结，逐条核对引文与原文位置。全部文档都可复用时，简报取每份文档的一个要点，首问取自已有主题，启动阶段无需调用模型。选中访谈记录、总结尚未完成或引文不匹配时，页面会显示正在核对的文件和分析块。开始后，当前问题和回答框位于主栏，右栏常显访前简报，点击出处可查看高亮原文。窄屏可以在对话和简报之间跳转。
+
+When starting an interview, the workbench first checks completed document summaries and verifies their citations against the source text. If all selected documents qualify, it assembles one brief point per document and opens with a question based on an existing topic, with no model call during startup. For interview records, unfinished summaries or invalid citations, progress identifies the source and chunk being checked. The main column shows the current question and reply box. The adjacent brief links to highlighted passages. Narrow screens provide shortcuts between the conversation and the brief.
+
+
+## 0.5.0 · 回收站
+
+在「文档」或「记录」列表点击「删除」，确认后该项移入本页的「回收站」。打开回收站，点击「恢复」，即可用原来的编号再次打开。记录支持导入、真人和模拟访谈，也包括进行中的访谈。删除只作用于选中项；其他记录及旧访谈已保存的引文仍可查阅。回收项会从新访谈的资料选择器中隐藏。
+
+Choose Delete in Documents or Records and confirm to move the item to that page’s recycle bin. Select Restore in the bin to return it with its original ID. This applies to imported records and to active or ended human and simulated interviews. Each item is independent. Existing interviews retain their citations, and the source picker omits recycled items when starting a new interview.
+
+
+## 0.4.1 · 文档分析重试
+
+工作台 0.4.1 将文档总结的单次模型调用上限从 3 分钟延长到 10 分钟。文档页显示已核对的块数，并分别提示插件超时与模型请求中断。每块通过逐字引文校验后即保存；中断后用同一模型重试会复用已完成的块。已有总结可以继续查看。
+
+Workbench 0.4.1 allows up to ten minutes per document-summary model call, previously three. The document page shows the number of verified chunks and distinguishes a plugin timeout from an interrupted model request. Each chunk is saved after quotation verification. Retrying with the same model reuses completed chunks. Existing summaries remain readable.
+
+
 家族传承预访谈的产品资产与交付物。**人设、契约、验收记录的唯一来源**放在这里，各交付形态从这里取。
 
 ## 仓库结构

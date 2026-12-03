@@ -3,7 +3,7 @@
  * 一条访谈一个 JSON 文件，写入走「临时文件 + 原子改名」。
  */
 
-import { mkdir, readFile, rename, readdir, writeFile, unlink } from 'node:fs/promises'
+import { access, mkdir, readFile, rename, readdir, writeFile, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID, createHash } from 'node:crypto'
@@ -48,6 +48,18 @@ export async function openStore(home = process.env.DSH_HOME ?? join(homedir(), '
   return { root, configPath: join(root, 'config.json'), interviewDir }
 }
 
+/** Windows 可能在另一请求短暂打开 JSON 时拒绝替换或移除目录项。
+ * 只对共享冲突作有界重试；真实的权限错误会在最后一次原样返回。 */
+async function changeFileEntry(operation) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await operation() }
+    catch (error) {
+      if (process.platform !== 'win32' || attempt >= 5 || !['EPERM','EACCES','EBUSY'].includes(error.code)) throw error
+      await new Promise(resolve => setTimeout(resolve, 10 * 2 ** attempt))
+    }
+  }
+}
+
 /**
  * 原子写 JSON：先写临时文件再改名，避免半截记录。
  * @param {string} path
@@ -55,8 +67,13 @@ export async function openStore(home = process.env.DSH_HOME ?? join(homedir(), '
  */
 export async function writeJson(path, value) {
   const tmp = `${path}.${randomUUID()}.tmp`
-  await writeFile(tmp, JSON.stringify(value, null, 2), 'utf8')
-  await rename(tmp, path)
+  try {
+    await writeFile(tmp, JSON.stringify(value, null, 2), 'utf8')
+    await changeFileEntry(() => rename(tmp, path))
+  } catch (error) {
+    await unlink(tmp).catch(() => {})
+    throw error
+  }
 }
 
 /**
@@ -171,20 +188,70 @@ export function summarize(interview) {
   }
 }
 
+/** 独立的回收索引让后台任务可以保存原记录和总结，不会把已删除的条目重新放回列表。 */
+function trashDirectory(store, type) {
+  if (!['documents', 'interviews'].includes(type)) throw new Error('未知回收站')
+  return join(store.root, 'trash', type)
+}
+
+function trashPath(store, type, id) {
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id)) throw Object.assign(new Error('无效的回收项编号'), { statusCode: 400 })
+  return join(trashDirectory(store, type), id + '.json')
+}
+
+export async function trashedIds(store, type) {
+  const files = await readdir(trashDirectory(store, type)).catch(error => {
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
+  return new Set(files.filter(name => name.endsWith('.json')).map(name => name.slice(0, -5)))
+}
+
+export async function isTrashed(store, type, id) {
+  try { await access(trashPath(store, type, id)); return true }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error }
+}
+
+export async function requireActive(store, type, id) {
+  if (await isTrashed(store, type, id)) throw Object.assign(new Error('该项已移入回收站，可恢复后再使用'), { statusCode: 409 })
+}
+
+export async function listTrash(store, type) {
+  const rows = []
+  for (const id of await trashedIds(store, type)) {
+    try { rows.push(JSON.parse(await readFile(trashPath(store, type, id), 'utf8'))) }
+    catch (error) { if (error.code !== 'ENOENT') throw error } // 列表读取中允许另一页恢复该项。
+  }
+  return rows.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
+}
+
+/** 同一条目由路由串行处理。重复删除保留最初时间，重复恢复返回相同状态。 */
+export async function setTrashed(store, type, id, name, deleted) {
+  const path = trashPath(store, type, id)
+  if (deleted) {
+    await mkdir(trashDirectory(store, type), { recursive: true })
+    if (!await isTrashed(store, type, id)) await writeJson(path, { id, name, deletedAt: new Date().toISOString() })
+  } else {
+    await changeFileEntry(() => unlink(path)).catch(error => { if (error.code !== 'ENOENT') throw error })
+  }
+  return { id, deleted }
+}
+
 /**
  * 列出全部访谈，按创建时间倒序。
  * @param {{interviewDir: string}} store
  */
-export async function listInterviews(store) {
+export async function listInterviews(store, { includeTrashed = false } = {}) {
   let names = []
   try {
     names = await readdir(store.interviewDir)
   } catch {
     return []
   }
+  const hidden = includeTrashed ? new Set() : await trashedIds(store, 'interviews')
   const rows = []
   for (const name of names) {
-    if (!name.endsWith('.json')) continue
+    if (!name.endsWith('.json') || hidden.has(name.slice(0, -5))) continue
     try {
       rows.push(JSON.parse(await readFile(join(store.interviewDir, name), 'utf8')))
     } catch {

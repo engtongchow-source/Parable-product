@@ -263,13 +263,13 @@ export function visionContextText(state) {
   return JSON.stringify(compact)
 }
 
-/** 采访者每轮的输出契约：先一行内部标记，再写正文。 */
+/** 采访者每轮的输出契约：先写可见提问，再追加内部标记。 */
 export const VISION_CONTRACT = [
   '',
   '',
   '# 本轮输出格式（与上文冲突时以本节为准；标记会被服务端删除，受访者看不到）',
   '',
-  '先输出一行内部标记，空一行，再写正文：',
+  '先直接写给受访者的正文。正文结束后空一行，在末尾追加以下内部标记：',
   '<!--PARABLE-VISION {"changes":[{"id":"v_eye","keyword":"眼力","status":"discussing","understanding":[{"id":"u1","text":"一句话理解","kind":"hypothesis","sources":["消息ID"]}],"tension":"什么新信息会改变这条理解","openQuestions":["…"],"resolvedQuestions":["…"],"basis":"本轮依据","reason":"为什么这样改"}],"relation":{"visionIds":["v_eye"],"impact":"adds|changes|clarifies|no_change|new_vision|pause","summary":"本轮对理解的影响"},"focus":{"id":"v_eye","action":"experience|major_question|rule|summarize|switch|pause|end","purpose":"这一问如果得到不同答案，会怎样改变对它的理解","coreVisionSensing":false},"thinking":"两三句本轮判断"}-->',
   '',
   '规则：',
@@ -290,9 +290,9 @@ export const VISION_CONTRACT = [
 
 /** 非首轮的提醒：保留最小骨架，避免模型忘记字段。 */
 export const VISION_REMINDER = [
-  '（本轮格式要求，优先于其他约定：先扫一眼其他愿景有没有被这段回答明确涉及，再输出一行',
+  '（本轮格式要求，优先于其他约定：先扫一眼其他愿景有没有被这段回答明确涉及，先写给受访者的正文，再空一行追加',
   '<!--PARABLE-VISION {"changes":[…],"relation":{…},"focus":{"id":"…","action":"…","purpose":"…"},"thinking":"…"}-->',
-  '然后空一行写正文；标记会被服务端删除。没有涉及就不写。正文一次写定，不反复改写。）',
+  '标记位于全文末尾，会被服务端删除。没有涉及就不写。正文一次写定，不反复改写。）',
 ].join('\n')
 
 const PATTERNS = [
@@ -358,4 +358,26 @@ export function parseVisionReply(raw) {
     .replace(/<!--[\s\S]*?-->/g, '')
     .trim()
   return { body, delta, problems: [] }
+}
+
+/** A model can put private state before or after the question. Retain split delimiters
+ * until there is enough input to classify them; never show an incomplete JSON marker. */
+export function visibleQuestion(raw, complete = false) {
+  let text = String(raw).trimStart()
+  if (/^(?:\x60|\{|PARABLE-VISION)/i.test(text)) {
+    const parsed = parseVisionReply(text)
+    if (!parsed.delta) return ''
+    text = parsed.body
+  }
+  // A leading, complete HTML marker may already be followed by part of the spoken question.
+  text = text.replace(/<!--[\s\S]*?-->/g, '')
+  const marker = /<!--|PARABLE-VISION|(?:^|\n)\s*(?:\x60|\{)/i.exec(text)
+  if (marker) text = text.slice(0, marker.index)
+  if (complete) return text.trim()
+  for (const delimiter of ['<!--', 'PARABLE-VISION']) {
+    for (let i = delimiter.length - 1; i > 0; i--) {
+      if (text.toUpperCase().endsWith(delimiter.slice(0, i))) { text = text.slice(0, -i); break }
+    }
+  }
+  return text.trim()
 }

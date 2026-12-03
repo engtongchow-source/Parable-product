@@ -1,5 +1,32 @@
 # evals
 
+**中文**　`node evals/stream-smoke.mjs` 也验证语音首次检查不会触发下载，并覆盖缺少插件、尚未下载、传输进度、准备失败和已有缓存五种状态。
+
+**English**　`node evals/stream-smoke.mjs` also checks that a readiness probe cannot start a download, covering missing plugins, missing models, byte progress, failures and cached models.
+
+**0.7.0 桌面验证**　在隔离的 DSH 宿主和 Edge 工作台中，使用中文合成语音作为虚拟麦克风输入，验证本机识别、自动润色、原文还原和第二轮提问。使用虚构材料和桌面配置的真实模型，观察到提问、模拟回答、律师建议、两类访谈总结及文档总结在完成前返回正文，点击已核验的文档引文可高亮对应原文。此测试覆盖软件录音路径，实体麦克风仍取决于本机设备和权限。
+
+**0.7.0 desktop check**　In an isolated DSH host and Edge workbench, synthetic Mandarin speech fed through a virtual microphone exercised local transcription, automatic polishing, restoration and a follow-up question. With fictional inputs and the configured model, questions, simulated answers, lawyer suggestions, both interview summaries and document summaries emitted text before completion. Clicking a verified citation highlighted its source. Physical microphone capture depends on the user's device and permissions.
+
+**中文**　运行 `node evals/stream-smoke.mjs` 测试真实 HTTP 分段传输。虚构模型等待客户端读到首段才继续，用于发现缓冲到结束、泄漏内部标记，以及把中断回复误判为成功等回归。
+
+**English**　Run `node evals/stream-smoke.mjs` to exercise the HTTP stream. The fictional model waits for the client to read its first public text, detecting response buffering, private-marker leakage and incorrectly accepted interruptions.
+
+**中文**　访前资料回归通过正式 HTTP 接口核对三份总结复用时的模型调用数、首问、逐字出处和单份引文失配时的回退。Edge 桌面实测在 1260 × 780 窗口中，从点击开始到首问与简报可见为 1.01 秒（三份虚构文档，均已有总结）。另已验证窄屏跳转、历史问答和真实模型第二轮提问。
+
+**English**　The preparation regression checks the model call count, opening, exact citations and single-source fallback over HTTP. In a 1260 × 780 Edge window, three previously summarized fictional documents took 1.01 seconds from Start to the visible question and brief. Additional checks covered narrow-screen navigation, conversation history and a live-model follow-up.
+
+
+**中文**　资料回归用虚构记录验证每种访谈的回收和恢复、重复操作、独立的文档与导入记录，以及回收后的历史引文。文档回归还覆盖后台分析时移入回收站和恢复续跑。
+
+**English**　The materials regression exercises recycling and restoring each interview type, repeated requests, independent documents and imported records, and historical citations. The document regression also checks pausing between chunks and resuming a restored document.
+
+
+**中文**　文档回归覆盖插件超时、宿主中断和重启续跑。测试在第二块中断，重建服务后检查模型调用次数和每条引文的段内偏移。
+
+**English**　The document regression distinguishes a local timeout from a host cancellation. It interrupts the second chunk, recreates the service, and verifies the remaining call count and quotation offsets.
+
+
 **中文**　运行 `node evals/documents-smoke.mjs` 验证文档迁移、历史私阅隔离、失败重试、去重和长段引用定位。 2026-12-02 在隔离 DSH 配置和 Edge 中完成真实模型验收。两页虚构中文 PDF 的两条引用均逐字高亮，PDF 与 TXT 可同时选入访谈，并能再加入已有记录启动真人访谈。组合筛选与展开资料前后说明卡的位置也已核对。
 
 **English**　Run `node evals/documents-smoke.mjs` to check archive migration, legacy private sources, retries, deduplication and exact offsets in long paragraphs. On 2026-12-02, the live DSH model and Edge were tested in an isolated profile. Both citations in a two-page fictional Chinese PDF highlighted the matching text. A PDF, a TXT file and an existing record were selected together to start a human interview. Combined filters and the position of the guide card were also verified.
