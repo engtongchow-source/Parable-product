@@ -1691,10 +1691,24 @@ const ABOUT_CASES = [
   { name: '安踏', years: '1991—2026', kind: '兄弟共创 · 信托持股 · 下一代历练', line: '一次分配可以按贡献解释，下一代没参与那段创业。', end: '交接进行中' },
 ]
 
+function scrollCaseTrack(node, direction, loop = false) {
+  const [first, second] = node.children
+  const step = second.offsetLeft - first.offsetLeft
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  if (loop && node.scrollLeft + node.clientWidth >= node.scrollWidth - 2) {
+    node.scrollTo({ left: 0, behavior: 'auto' })
+    return
+  }
+  node.scrollBy({ left: direction * step, behavior })
+}
+
 function CaseStrip() {
   const track = useRef(null)
+  const lastScrolled = useRef(-Infinity)
   const [canBack, setCanBack] = useState(false)
   const [canNext, setCanNext] = useState(true)
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [inView, setInView] = useState(false)
 
   useEffect(() => {
     const node = track.current
@@ -1703,28 +1717,46 @@ function CaseStrip() {
       setCanNext(node.scrollLeft + node.clientWidth < node.scrollWidth - 2)
     }
     const observer = new ResizeObserver(measure)
+    const visibility = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.5), { threshold: 0.5 })
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onScroll = () => {
+      lastScrolled.current = performance.now()
+      measure()
+    }
+    const onMotionChange = (event) => { if (event.matches) setPlaying(false) }
     observer.observe(node)
-    node.addEventListener('scroll', measure, { passive: true })
+    visibility.observe(node)
+    motion.addEventListener('change', onMotionChange)
+    node.addEventListener('scroll', onScroll, { passive: true })
     measure()
     return () => {
       observer.disconnect()
-      node.removeEventListener('scroll', measure)
+      visibility.disconnect()
+      motion.removeEventListener('change', onMotionChange)
+      node.removeEventListener('scroll', onScroll)
     }
   }, [])
 
-  const move = (direction) => {
+  useEffect(() => {
+    if (!playing || !inView) return
     const node = track.current
-    const [first, second] = node.children
-    const step = second.offsetLeft - first.offsetLeft
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    node.scrollBy({ left: direction * step, behavior: reducedMotion ? 'auto' : 'smooth' })
-  }
+    const hoverSupported = window.matchMedia('(hover: hover)')
+    const timer = setInterval(() => {
+      if (document.hidden || node.matches(':focus-within') || (hoverSupported.matches && node.matches(':hover'))) return
+      if (node.scrollWidth <= node.clientWidth + 2 || performance.now() - lastScrolled.current < 3000) return
+      scrollCaseTrack(node, 1, true)
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [playing, inView])
+
+  const move = (direction) => scrollCaseTrack(track.current, direction)
   const navigate = (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     event.preventDefault()
     move(event.key === 'ArrowLeft' ? -1 : 1)
   }
+  const playbackLabel = playing ? '暂停自动滚动' : '开启自动滚动'
 
   return h('section', { className: 'pw-about-sec pw-cases-section', 'aria-labelledby': 'pw-case-title' },
     h('div', { className: 'pw-cases-heading' },
@@ -1732,9 +1764,12 @@ function CaseStrip() {
         h('h3', { id: 'pw-case-title' }, '专业管理经验'),
         h('p', null, '八个家族案例，呈现接班、放权和制度延续中的不同取舍。')),
       h('div', { className: 'pw-cases-nav' },
+        h('button', { type: 'button', 'aria-label': playbackLabel, 'aria-controls': 'pw-case-list',
+          title: playbackLabel, onClick: () => setPlaying(value => !value) }, playing ? 'Ⅱ' : '▶'),
         h('button', { type: 'button', 'aria-label': '上一个案例', 'aria-controls': 'pw-case-list', disabled: !canBack, onClick: () => move(-1) }, '←'),
         h('button', { type: 'button', 'aria-label': '下一个案例', 'aria-controls': 'pw-case-list', disabled: !canNext, onClick: () => move(1) }, '→'))),
-    h('ul', { id: 'pw-case-list', className: 'pw-cases-list', ref: track, tabIndex: 0, 'aria-label': '八个家族传承案例', onKeyDown: navigate },
+    h('ul', { id: 'pw-case-list', className: 'pw-cases-list', ref: track, tabIndex: 0, 'aria-label': '八个家族传承案例',
+      onPointerDown: () => { lastScrolled.current = performance.now() }, onKeyDown: navigate },
       ABOUT_CASES.map(item => h('li', { key: item.name, className: 'pw-case' },
         h('div', { className: 'pw-case-head' }, h('h4', null, item.name), h('span', { className: 'pw-case-years' }, item.years)),
         h('div', { className: 'pw-case-kind' }, item.kind),
