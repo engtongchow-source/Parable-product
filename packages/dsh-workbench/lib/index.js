@@ -7,11 +7,15 @@
 
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { extname, join } from 'node:path'
+import { basename, extname, join } from 'node:path'
 
 import {
   createInterview,
+  appendMessage,
   listInterviews,
+  listTrash,
+  requireActive,
+  setTrashed,
   normalizeFolderName,
   openStore,
   readConfig,
@@ -24,15 +28,18 @@ import {
   writeInterview,
 } from './store.js'
 import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
-import { MAX_IMPORT_BYTES, parseDocument } from './import.js'
+import { MAX_IMPORT_BYTES, parseDocument, transcriptFromText } from './import.js'
+import { askModel, invalid, prepare, readPreparation, readSourceParagraphs, retrieveBackground, uploadSource } from './materials.js'
+
+import { documentArchive } from './documents.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.2.35'
+export const VERSION = '0.7.2'
 
 /** 需要的 Cordis 服务。 */
-export const inject = ['webServer', 'agentLoop', 'agentDefaultModel']
+export const inject = ['webServer', 'agentLoop', 'agentDefaultModel', 'llm']
 
 /** 本插件独占的 HTTP 路由前缀。 */
 const PREFIX = '/parable-api'
@@ -56,6 +63,44 @@ function reply(res, status, payload) {
 }
 
 /**
+ * A preview is replaceable, the terminal result is authoritative. Coalesce rapid model chunks
+ * and let background writes finish if the viewer leaves; never persist the transport preview.
+ */
+async function modelOutput(req, res, work) {
+  if (!String(req.headers.accept).includes('application/x-ndjson')) {
+    reply(res, 200, await work())
+    return
+  }
+  res.writeHead(200, { 'content-type':'application/x-ndjson; charset=utf-8', 'cache-control':'no-store', 'x-accel-buffering':'no' })
+  res.flushHeaders()
+  const send = event => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event) + '\n') }
+  let pending, timer, lastSent = 0
+  const flush = () => {
+    clearTimeout(timer); timer = undefined
+    if (pending === undefined || res.destroyed || res.writableNeedDrain) return
+    send({ stage:'preview', value:pending }); pending = undefined; lastSent = Date.now()
+  }
+  const lifetime = new AbortController()
+  const closed = () => { clearTimeout(timer); lifetime.abort() }
+  res.once('close', closed)
+  try {
+    const value = await work(value => {
+      if (res.destroyed) return
+      pending = value
+      if (Date.now() - lastSent >= 60) flush()
+      else timer ??= setTimeout(flush, 60)
+    }, lifetime.signal)
+    flush()
+    send({ stage:'ready', value })
+  } catch (error) {
+    send({ stage:'error', message:String(error?.message || error), code:error?.code, status:error?.statusCode })
+  } finally {
+    clearTimeout(timer); res.off('close', closed)
+    if (!res.destroyed) res.end()
+  }
+}
+
+/**
  * 读取 JSON 请求体。
  * @param {import('node:http').IncomingMessage} req
  * @returns {Promise<any>}
@@ -72,13 +117,13 @@ async function readBody(req) {
 }
 
 /** 读取原始二进制请求体（用于文件导入）。 */
-async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
+async function readRawBody(req, limit = MAX_IMPORT_BYTES, tooLarge = '文件太大，请拆分后再导入（上限 15MB）') {
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
     if (size > limit) {
-      throw Object.assign(new Error('文件太大，请拆分后再导入（上限 15MB）'), { statusCode: 413, code: 'FILE_TOO_LARGE' })
+      throw Object.assign(new Error(tooLarge), { statusCode: 413, code: 'FILE_TOO_LARGE' })
     }
     chunks.push(chunk)
   }
@@ -89,14 +134,15 @@ async function readRawBody(req, limit = MAX_IMPORT_BYTES) {
  * Cordis 插件入口。
  * @param {import('@deepseek-ai/cordis').Context} ctx
  */
-export function apply(ctx) {
+export function apply(ctx, config = {}) {
+  let archive
   let speech
   ctx.inject?.(['speechController'], scope => scope.effect(() => {
     speech = scope.speechController
     return () => { speech = undefined }
   }))
   let storePromise
-  const store = () => (storePromise ??= openStore())
+  const store = () => (storePromise ??= openStore(config.dataHome))
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
@@ -169,6 +215,78 @@ export function apply(ctx) {
           return
         }
 
+        archive ??= documentArchive(ctx, root)
+        const bin = route.match(/^\/trash\/(documents|interviews)$/)
+        if (bin && method === 'GET') {
+          reply(res, 200, await listTrash(root, bin[1]))
+          return
+        }
+        const recycle = route.match(/^\/(documents|interviews)\/([a-zA-Z0-9-]{1,80})(\/restore)?$/)
+        if (recycle && (recycle[3] ? method === 'POST' : method === 'DELETE')) {
+          const [, type, id, restore] = recycle
+          const result = await withInterviewLock('trash/' + type + '/' + id, async () => {
+            if (type === 'documents') return archive.trash(id, !restore)
+            const record = await readInterview(root, id)
+            if (!record) throw invalid('找不到这条记录', 404)
+            return setTrashed(root, type, id, record.title, !restore)
+          })
+          reply(res, 200, result)
+          return
+        }
+        if (route === '/documents' && method === 'GET') {
+          reply(res, 200, await archive.list())
+          return
+        }
+        if (route === '/documents' && method === 'POST') {
+          reply(res, 201, await archive.upload(url.searchParams.get('name') || '', await readRawBody(req)))
+          return
+        }
+        const documentRoute = route.match(/^\/documents\/([a-f0-9]{64})(?:\/(analyze|transcript|preview))?$/)
+        if (documentRoute) {
+          const [, id, action] = documentRoute
+          if (!action && method === 'GET') reply(res, 200, await archive.detail(id))
+          else if (!action && method === 'PUT') reply(res, 200, await archive.label(id, await readBody(req)))
+          else if (action === 'analyze' && method === 'POST') reply(res, 202, await archive.analyze(id))
+          else if (action === 'preview' && method === 'GET') {
+            await modelOutput(req, res, (notify, signal) => archive.follow(id, notify, signal))
+          } else if (action === 'transcript' && method === 'GET') {
+            const doc = await archive.detail(id)
+            const parsed = transcriptFromText(doc.paragraphs.join('\n'), doc.name, doc.format)
+            reply(res, 200, { ...parsed, messages: undefined, turns: parsed.messages.length, sample: parsed.messages.slice(0, 6) })
+          } else reply(res, 405, { error: '不支持的文档操作' })
+          return
+        }
+        if (route === '/materials' && method === 'POST') {
+          reply(res, 201, await uploadSource(root, url.searchParams.get('name') || '', await readRawBody(req)))
+          return
+        }
+        if (route === '/preparations' && method === 'POST') {
+          const input = await readBody(req)
+          if (req.headers.accept === 'application/x-ndjson') {
+            // 进度随同一次 POST 返回；浏览器拿到最终编号后才创建访谈。
+            res.writeHead(200, { 'content-type':'application/x-ndjson; charset=utf-8', 'cache-control':'no-store' })
+            const send = event => {
+              if (res.destroyed) throw invalid('准备页面已断开', 499)
+              res.write(JSON.stringify(event) + '\n')
+            }
+            try {
+              const prep = await prepare(ctx, root, input, send)
+              send({ stage:'ready', id:prep.id })
+            } catch (error) { if (!res.destroyed) send({ stage:'error', message:error.message }) }
+            res.end()
+          } else reply(res, 201, await prepare(ctx, root, input))
+          return
+        }
+        const preparationRoute = route.match(/^\/preparations\/([\w-]+)(?:\/sources\/(\d+))?$/)
+        if (preparationRoute && method === 'GET') {
+          const prep = await readPreparation(root, preparationRoute[1])
+          const page = Number(url.searchParams.get('p') || 1)
+          if (!Number.isSafeInteger(page) || page < 1) throw invalid('无效段号')
+          const publicView = { id: prep.id, person: prep.person, evidence: prep.evidence, brief: prep.brief, briefItems: prep.briefItems || [] }
+          reply(res, 200, preparationRoute[2] === undefined ? publicView : await readSourceParagraphs(root, prep, Number(preparationRoute[2]), page, req.headers['x-parable-private']))
+          return
+        }
+
         if (route === '/folders' && method === 'POST') {
           const body = await readBody(req)
           const name = normalizeFolderName(body?.name)
@@ -209,7 +327,7 @@ export function apply(ctx) {
           if (next.length === folders.length) throw Object.assign(new Error('文件夹不存在'), { statusCode: 404 })
           await writeFolders(root, next)
           // 里面的记录退回未分类，不删数据。
-          const rows = await listInterviews(root)
+          const rows = await listInterviews(root, { includeTrashed: true })
           for (const row of rows) {
             if (row.folder !== id) continue
             const fresh = await readInterview(root, row.id)
@@ -246,11 +364,21 @@ export function apply(ctx) {
           const body = await readBody(req)
           const token = String(body?.token ?? '').replace(/[^a-zA-Z0-9-]/g, '')
           const tmpDir = join(root.root, 'imports', 'tmp')
-          const names = await readdir(tmpDir).catch(() => [])
-          const fileName = names.find((name) => name.startsWith(`${token}.`))
-          if (!token || !fileName) throw Object.assign(new Error('导入文件已过期，请重新选择'), { statusCode: 400, code: 'IMPORT_EXPIRED' })
-          const buffer = await readFile(join(tmpDir, fileName))
-          const parsed = parseDocument(buffer, fileName)
+          let fileName, buffer, parsed
+          if (body.documentId) {
+            const doc = await archive.detail(body.documentId)
+            const original = await archive.original(doc.id)
+            fileName = original.name
+            buffer = original.bytes
+            parsed = transcriptFromText(doc.paragraphs.join('\n'), doc.name, doc.format)
+          } else {
+            // 兼容仍持有旧版导入预览令牌的客户端。
+            const names = await readdir(tmpDir).catch(() => [])
+            fileName = names.find(name => name.startsWith(token + '.'))
+            if (!token || !fileName) throw invalid('导入文件已过期，请重新选择')
+            buffer = await readFile(join(tmpDir, fileName))
+            parsed = parseDocument(buffer, fileName)
+          }
           const id = randomUUID()
           const now = new Date().toISOString()
           const folders = await readFolders(root)
@@ -261,7 +389,7 @@ export function apply(ctx) {
             mode: 'import',
             source: 'import',
             format: parsed.format,
-            originalName: String(body?.originalName ?? fileName).slice(0, 160),
+            originalName: basename(String(body?.originalName || fileName)).replace(/[<>:"|?*]/g, '_').slice(-160) || fileName,
             respondentName: String(body?.respondentName ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
             status: 'ended',
             folder,
@@ -280,15 +408,14 @@ export function apply(ctx) {
           await mkdir(dir, { recursive: true })
           await writeFile(join(dir, interview.originalName || fileName), buffer)
           await writeInterview(root, interview)
-          await unlink(join(tmpDir, fileName)).catch(() => {})
+          if (!body.documentId) await unlink(join(tmpDir, fileName)).catch(() => {})
           reply(res, 201, interview)
           return
         }
 
         if (route === '/polish' && method === 'POST') {
           const body = await readBody(req)
-          const polished = await polishText(ctx, root, body?.text)
-          reply(res, 200, { text: polished })
+          await modelOutput(req, res, async notify => ({ text: await polishText(ctx, root, body?.text, notify) }))
           return
         }
 
@@ -305,8 +432,26 @@ export function apply(ctx) {
         if (route === '/interviews' && method === 'POST') {
           const body = await readBody(req)
           const config = await readConfig(root)
+          if (body.preparationId) {
+            const prep = await readPreparation(root, body.preparationId)
+            // 同一次准备仅创建一次；重试直接恢复，不重复计费或生成首问。
+            const created = await withInterviewLock(prep.id, async () => {
+              const existing = await readInterview(root, prep.id)
+              if (existing) {
+                await requireActive(root, 'interviews', prep.id)
+                return existing
+              }
+              const clue = prep.evidence[Number(body.topic) || 0]
+              const opening = body.freeOpening ? '' : clue?.question
+              return createInterview(root, { config, preparationId: prep.id, person: prep.person, opening,
+                host: body.host === 'lawyer' ? 'lawyer' : 'ai', title: body.title || prep.person + '的传承访谈' })
+            })
+            reply(res, 201, created)
+            return
+          }
           const interview = await createInterview(root, {
             config,
+            host: body.mode === 'human' && body.host === 'lawyer' ? 'lawyer' : undefined,
             title: body?.title,
             mode: body?.mode,
             respondentId: body?.respondentId,
@@ -315,13 +460,14 @@ export function apply(ctx) {
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder|host|live|suggest))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
         }
 
         const [, id, action] = match
+        await requireActive(root, 'interviews', id)
         const interview = await readInterview(root, id)
         if (!interview) {
           reply(res, 404, { error: '访谈不存在', code: 'NOT_FOUND' })
@@ -407,56 +553,99 @@ export function apply(ctx) {
           return
         }
 
+        if (['host', 'live', 'suggest'].includes(action)) {
+          if (interview.status !== 'active' || interview.mode !== 'human') throw invalid('需要进行中的真人访谈', 409)
+          const body = await readBody(req)
+          if (action === 'suggest') {
+            if (interview.host !== 'lawyer') throw invalid('仅律师主持可请求现场建议', 409)
+            const prep = interview.preparationId ? await readPreparation(root, interview.preparationId) : null
+            const turns = interview.messages.slice(-8).map(m => ({ actor: m.actor, text: m.content.slice(-1800) }))
+            for (const item of (Array.isArray(body.draft) ? body.draft.slice(-8) : [])) {
+              if (typeof item.text === 'string' && ['interviewer','respondent'].includes(item.actor)) turns.push({actor:item.actor, text:item.text.slice(-1800)})
+            }
+            const background = retrieveBackground(prep, turns.at(-1)?.text || '')
+            await modelOutput(req, res, async notify => {
+              const question = await askModel(ctx, '你是律师的访谈助手。根据最新实际回答和获准材料给出一个适合当面的中文开放式追问，仅返回问句。保留归属，接纳更正，不重复已答问题。', {
+                turns, background,
+              }, { onText:notify })
+              return { question, references: background ? JSON.parse(background).sources : [], after: interview.messages.at(-1)?.id || '' }
+            })
+            return
+          }
+          const updated = await withInterviewLock(id, async () => {
+            const fresh = await readInterview(root, id)
+            if (fresh?.status !== 'active') throw invalid('访谈已结束', 409)
+            if (action === 'host') {
+              if (!['lawyer', 'ai'].includes(body.host)) throw invalid('无效主持方式')
+              fresh.host = body.host
+              if (body.host === 'ai' && !fresh.messages.length) appendMessage(fresh, 'interviewer', '您今天最想从哪件事讲起？')
+              releaseAgent(id)
+            } else {
+              if (fresh.host !== 'lawyer') throw invalid('主持方式已经改变', 409)
+              if (!Array.isArray(body.segments) || !body.segments.length) throw invalid('没有要保存的发言')
+              for (const s of body.segments) {
+                if (!/^[a-zA-Z0-9-]{8,80}$/.test(s.id || '') || !['interviewer', 'respondent'].includes(s.actor) || typeof s.content !== 'string' || !s.content.trim()) throw invalid('请核对每段文字和说话人')
+                if (fresh.messages.some(m => m.id === s.id)) continue
+                appendMessage(fresh, s.actor, s.content, { id: s.id, host: 'lawyer', rawText: String(s.rawText || ''), capturedAt: s.at || null })
+              }
+            }
+            return writeInterview(root, fresh)
+          })
+          reply(res, 200, updated)
+          return
+        }
+
         if (action === 'summary') {
           const body = await readBody(req)
           const type = SUMMARY_TYPES.includes(body?.type) ? body.type : 'record'
           if (interview.source === 'import' && type === 'interviewer') {
             throw Object.assign(new Error('导入记录只生成访谈纪要，不提供采访者总结'), { statusCode: 400, code: 'SUMMARY_NOT_AVAILABLE' })
           }
-          const existing = interview.summaries?.[type]
-          const runningSince = existing?.status === 'running' ? Date.parse(existing.at) || 0 : 0
-          if (existing?.status === 'running' && Date.now() - runningSince < SUMMARY_RUNNING_TTL) {
-            throw Object.assign(new Error('这份总结正在生成，请稍候'), { statusCode: 409, code: 'SUMMARY_RUNNING' })
-          }
-
           // 先落一个 running 标记：页面关掉再打开时能看到"生成中"。
           const startedAt = new Date().toISOString()
           await withInterviewLock(interview.id, async () => {
             const fresh = await readInterview(root, interview.id)
             if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+            const existing = fresh.summaries?.[type]
+            const runningSince = existing?.status === 'running' ? Date.parse(existing.at) || 0 : 0
+            if (existing?.status === 'running' && Date.now() - runningSince < SUMMARY_RUNNING_TTL) {
+              throw Object.assign(new Error('这份总结正在生成，请稍候'), { statusCode: 409, code: 'SUMMARY_RUNNING' })
+            }
             fresh.summaries = { ...(fresh.summaries ?? {}) }
             fresh.summaries[type] = { ...(fresh.summaries[type] ?? {}), status: 'running', at: startedAt }
             await writeInterview(root, fresh)
           })
 
-          let generated
-          try {
-            generated = await runSummary(ctx, root, interview, type)
-          } catch (error) {
-            await withInterviewLock(interview.id, async () => {
-              const fresh = await readInterview(root, interview.id)
-              if (!fresh) return
-              fresh.summaries = { ...(fresh.summaries ?? {}) }
-              fresh.summaries[type] = {
-                ...(fresh.summaries[type] ?? {}),
-                status: 'failed',
-                error: String(error?.message ?? error).slice(0, 300),
-                at: new Date().toISOString(),
-              }
-              await writeInterview(root, fresh)
-            })
-            throw error
-          }
+          await modelOutput(req, res, async notify => {
+            let generated
+            try {
+              generated = await runSummary(ctx, root, interview, type, notify)
+            } catch (error) {
+              await withInterviewLock(interview.id, async () => {
+                const fresh = await readInterview(root, interview.id)
+                if (!fresh) return
+                fresh.summaries = { ...(fresh.summaries ?? {}) }
+                fresh.summaries[type] = {
+                  ...(fresh.summaries[type] ?? {}),
+                  status: 'failed',
+                  error: String(error?.message ?? error).slice(0, 300),
+                  at: new Date().toISOString(),
+                }
+                await writeInterview(root, fresh)
+              })
+              throw error
+            }
 
-          const updated = await withInterviewLock(interview.id, async () => {
-            const fresh = await readInterview(root, interview.id)
-            if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
-            fresh.summaries = { ...(fresh.summaries ?? {}) }
-            fresh.summaries[type] = { ...generated, status: 'done' }
-            await writeInterview(root, fresh)
-            return fresh
+            const updated = await withInterviewLock(interview.id, async () => {
+              const fresh = await readInterview(root, interview.id)
+              if (!fresh) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
+              fresh.summaries = { ...(fresh.summaries ?? {}) }
+              fresh.summaries[type] = { ...generated, status: 'done' }
+              await writeInterview(root, fresh)
+              return fresh
+            })
+            return { summaries: updated.summaries ?? {} }
           })
-          reply(res, 200, { summaries: updated.summaries ?? {} })
           return
         }
 
@@ -468,30 +657,12 @@ export function apply(ctx) {
         }
 
         if (action === 'step') {
-          if (req.headers.accept === 'application/x-ndjson') {
-            res.writeHead(200, {'content-type':'application/x-ndjson; charset=utf-8','cache-control':'no-store, no-transform','x-accel-buffering':'no'})
-            res.flushHeaders()
-            const send = event => {
-              if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event)+'\n')
-            }
-            try {
-              const updated = await runInterviewerTurn(ctx, root, interview, text => send({type:'preview',text}))
-              send({type:'complete',interview:updated})
-            } catch(error) {
-              send({type:'error',error:error.statusCode ? error.message : '未能生成下一问，请重试。'})
-            } finally {
-              res.end()
-            }
-            return
-          }
-          const updated = await runInterviewerTurn(ctx, root, interview)
-          reply(res, 200, updated)
+          await modelOutput(req, res, notify => runInterviewerTurn(ctx, root, interview, notify))
           return
         }
 
         if (action === 'simulate') {
-          const updated = await runRespondentTurn(ctx, root, interview)
-          reply(res, 200, updated)
+          await modelOutput(req, res, notify => runRespondentTurn(ctx, root, interview, notify))
           return
         }
 
@@ -511,6 +682,7 @@ export function apply(ctx) {
 
         reply(res, 405, { error: '方法不支持', code: 'METHOD_NOT_ALLOWED' })
       } catch (error) {
+        if (res.destroyed || res.writableEnded) return
         const status = Number(error?.statusCode) || 500
         reply(res, status, {
           error: status === 500 ? '访谈服务暂时无法完成请求，请稍后重试。' : String(error?.message ?? error),

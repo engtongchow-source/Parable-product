@@ -50,7 +50,8 @@ try{
     buffer+=Buffer.from(value).toString()
   }
   assert.ok(!buffer.includes('INTERNAL')&&!buffer.includes('HIDDEN')&&!buffer.includes('PARABLE-VISION'))
-  assert.ok(!buffer.includes('"complete"'))
+  assert.ok(buffer.includes('"stage":"preview"'))
+  assert.ok(!buffer.includes('"stage":"ready"'))
   release()
   for(;;){
     const {value,done}=await reader.read()
@@ -58,9 +59,9 @@ try{
     buffer+=Buffer.from(value).toString()
   }
   const saved=JSON.parse(buffer.trim().split('\n').at(-1))
-  assert.equal(saved.type,'complete')
-  assert.equal(saved.interview.messages.at(-1).content,response)
-  assert.equal(saved.interview.messages.at(-1).visionState.revision,1)
+  assert.equal(saved.stage,'ready')
+  assert.equal(saved.value.messages.at(-1).content,response)
+  assert.equal(saved.value.messages.at(-1).visionState.revision,1)
   assert.equal(attempts,1)
   assert.equal(events.listenerCount('agent/assistant-stream'),0)
   const again=await(await post(path+'/step')).json()

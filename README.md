@@ -1,5 +1,32 @@
 # Parable 产品库
 
+## 0.7.2 · 文档资料与访谈
+
+在「文档」上传资料，查看带出处的总结，或选择资料开始真人访谈。可以由 AI 或律师主持。真人访谈和律师按角色听写共用 DSH 本地 SenseVoice。首次使用时，在 DSH 插件管理启用「语音输入」并准备 SenseVoice 模型。转写文字进入草稿，真人访谈可以手动润色和还原，律师可以核对发言内容和角色后统一保存。
+
+Upload source files under Documents to review summaries with citations or to prepare an interview. Select an AI or lawyer host. Both interview modes use local SenseVoice in DSH. Enable the voice-input plugin and prepare the SenseVoice model before recording. Transcription goes into an editable draft. A respondent can polish or restore a draft manually, and a lawyer can review roles and text before saving.
+
+## 0.6.0 · 访谈开场与简报
+
+用已有资料开始访谈时，工作台会优先读取所选文档已完成的总结，逐条核对引文与原文位置。全部文档都可复用时，简报取每份文档的一个要点，首问取自已有主题，启动阶段无需调用模型。选中访谈记录、总结尚未完成或引文不匹配时，页面会显示正在核对的文件和分析块。开始后，当前问题和回答框位于主栏，右栏常显访前简报，点击出处可查看高亮原文。窄屏可以在对话和简报之间跳转。
+
+When starting an interview, the workbench first checks completed document summaries and verifies their citations against the source text. If all selected documents qualify, it assembles one brief point per document and opens with a question based on an existing topic, with no model call during startup. For interview records, unfinished summaries or invalid citations, progress identifies the source and chunk being checked. The main column shows the current question and reply box. The adjacent brief links to highlighted passages. Narrow screens provide shortcuts between the conversation and the brief.
+
+
+## 0.5.0 · 回收站
+
+在「文档」或「记录」列表点击「删除」，确认后该项移入本页的「回收站」。打开回收站，点击「恢复」，即可用原来的编号再次打开。记录支持导入、真人和模拟访谈，也包括进行中的访谈。删除只作用于选中项；其他记录及旧访谈已保存的引文仍可查阅。回收项会从新访谈的资料选择器中隐藏。
+
+Choose Delete in Documents or Records and confirm to move the item to that page’s recycle bin. Select Restore in the bin to return it with its original ID. This applies to imported records and to active or ended human and simulated interviews. Each item is independent. Existing interviews retain their citations, and the source picker omits recycled items when starting a new interview.
+
+
+## 0.4.1 · 文档分析重试
+
+工作台 0.4.1 将文档总结的单次模型调用上限从 3 分钟延长到 10 分钟。文档页显示已核对的块数，并分别提示插件超时与模型请求中断。每块通过逐字引文校验后即保存；中断后用同一模型重试会复用已完成的块。已有总结可以继续查看。
+
+Workbench 0.4.1 allows up to ten minutes per document-summary model call, previously three. The document page shows the number of verified chunks and distinguishes a plugin timeout from an interrupted model request. Each chunk is saved after quotation verification. Retrying with the same model reuses completed chunks. Existing summaries remain readable.
+
+
 家族传承预访谈的产品资产与交付物。**人设、契约、验收记录的唯一来源**放在这里，各交付形态从这里取。
 
 ## 仓库结构
@@ -15,7 +42,7 @@ parable-product/
 ├─ packages/
 │  └─ dsh-workbench/      DeepSeek Harness 插件（当前唯一交付形态）
 │     ├─ lib/             服务端 · 会话 · 存储 · 语料 · 客户端
-│     ├─ prompts/         采访者 2.6.10 人设与方法（产品资产的代码侧来源）
+│     ├─ prompts/         采访者人设与方法（产品资产的代码侧来源）
 │     ├─ scripts/         安装到 DSH profile 的小工具
 │     └─ package.json     dsh.bundle.patch / dsh.client
 ├─ domain/                领域模块（愿景上下文、证据校验）—— 从插件与网站抽取的共享实现
@@ -24,9 +51,9 @@ parable-product/
 
 ## 现在能做什么
 
-装在 DSH 里的访谈工作台：真人/模拟访谈、语音输入与自动润色、记录与导出、采访者设置（只读查看）。
+装在 DSH 里的访谈工作台：真人/模拟访谈、本地语音输入与手动润色、记录与导出、采访者设置（只读查看）。
 
-记录页支持文件夹分组与筛选，每份纪要可生成三档总结（整体梳理 / 受访者要点 / 采访者复盘）；已有的 Word（`.docx`）或文本纪要可以直接导入。
+记录页支持文件夹分组与筛选，每份纪要可生成三档总结（整体梳理 / 受访者要点 / 采访者复盘）；文档页可将归档纪要导入为访谈记录。
 
 详见 [packages/dsh-workbench/README.md](packages/dsh-workbench/README.md)。
 
@@ -44,5 +71,13 @@ parable-product/
 > 语料含大量原文摘录，仓库请保持 **Private**。
 
 ## 路线
+
+**中文**　在「文档」上传 DOCX、带文字层的 PDF、UTF-8 TXT 或 Markdown（每份最多 15 MB）。上传成功后，DSH 当前模型在后台逐段生成总结。打开文档并点击总结下的引用，可在旁边查看带高亮的原文；PDF 同时显示页码。支持按名称搜索，组合筛选用户命名的家族、内容种类和文件格式。单份文档可修改归档信息，也可导入为访谈记录。历史上传件可手动生成首份总结，旧版标为私阅的资料保留在原访谈准备中。
+
+真人访谈勾选「用已有资料开始访谈」，通过「选择文件」和「选择已有记录」打开右侧窗口，按名称搜索并多选。点击「开始访谈」后，模型根据所选资料准备开场。 [使用与配置](packages/dsh-workbench/README.md)
+
+**English**　Upload DOCX, text-layer PDF, UTF-8 TXT or Markdown files (up to 15 MB each) in Documents. The configured DSH model summarizes each new upload in the background. Open a summary and select a citation to highlight the exact passage in the adjacent reader. PDF citations include page numbers. Search by filename and combine family, content category and format filters. Open a document to edit its labels or convert it into an interview record. Previously uploaded documents can be analyzed on demand. Legacy private sources retain their restricted preparation view.
+
+For a human interview, enable “用已有资料开始访谈”. Open either picker on the right to search and select multiple archived documents or records. Start the interview to prepare an opening from the selected sources. [Usage and setup](packages/dsh-workbench/README.md)
 
 见 [docs/roadmap.md](docs/roadmap.md)。下一步是 P5 愿景上下文：先把 `applyVisionDelta` / `validateVisionState` 抽到 `domain/vision.js`，插件与网站共同引用。
