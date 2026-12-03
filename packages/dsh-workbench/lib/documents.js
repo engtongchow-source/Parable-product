@@ -1,0 +1,251 @@
+/** 档案索引、用户填写的分类和模型结果分别保存，后台总结与用户编辑可同时完成。 */
+import { readdir, readFile, mkdir, stat } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { basename, extname, join } from 'node:path'
+import { askModel, documentChunks, invalid, jsonReply, sourceText, uploadSource } from './materials.js'
+import { withInterviewLock } from './interview.js'
+import { isTrashed, requireActive, setTrashed, trashedIds, readInterview, writeJson } from './store.js'
+
+const isId = value => /^[a-f0-9]{64}$/.test(value)
+const names = path => readdir(path).catch(error => { if (error.code === 'ENOENT') return []; throw error })
+const json = async (path, fallback) => {
+  try { return JSON.parse(await readFile(path, 'utf8')) }
+  catch (error) { if (error.code === 'ENOENT') return fallback; throw error }
+}
+const classification = value => String(value ?? '').trim().slice(0, 80)
+
+const instruction = '按这一部分原文的内容写中文文档总结。返回 JSON 对象 {"sections":[{"title":"具体主题","body":"一至三句概括，明确谁说了什么","citations":[{"p":整数段号,"quote":"该段内连续、逐字的短引文"}]}]}。每块一到三个小节。每节的事实都要有引文支持，可引用多段；保留否定、例外与归属。'
+
+/** 段号与段内偏移必须同时匹配。长段切块后也要回到整段的坐标系。 */
+function verifySections(reply, chunk) {
+  const sections = jsonReply(reply)?.sections
+  if (!Array.isArray(sections) || !sections.length) throw invalid('模型没有返回可核对的总结', 502)
+  return sections.map(section => {
+    if (!section?.title?.trim?.() || !section.body?.trim?.() || !Array.isArray(section.citations) || !section.citations.length)
+      throw invalid('总结小节缺少正文或出处', 502)
+    const citations = section.citations.map(citation => {
+      const line = chunk.find(row => row.p === citation?.p && citation.quote?.trim?.() && row.text.includes(citation.quote))
+      if (!line) throw invalid('引文与原文不符，请重试分析', 502)
+      return { p: line.p, quote: citation.quote, offset: line.offset + line.text.indexOf(citation.quote) }
+    })
+    return { title: section.title.trim(), body: section.body.trim(), citations }
+  })
+}
+
+/**
+ * Read only title/body string values from an unfinished JSON response. Consume every
+ * quoted token (including escaped quotes) so words in quoted evidence cannot become fields.
+ * Citations do not enter this projection; their paragraph offsets require full verification.
+ */
+export function summaryDraft(raw) {
+  const strings = /"((?:[^"\\]|\\.)*)("|$)/gs
+  const lines = []
+  let token
+  while ((token = strings.exec(raw))) {
+    if (!token[2] || !['title', 'body'].includes(token[1])) continue
+    const colon = /^\s*:\s*/.exec(raw.slice(strings.lastIndex))
+    if (!colon || raw[strings.lastIndex + colon[0].length] !== '"') continue
+    strings.lastIndex += colon[0].length
+    const value = strings.exec(raw)
+    if (!value) break
+    let encoded = value[1]
+    if (!value[2]) encoded = encoded.replace(/\\u[0-9a-f]{0,3}$/i, '')
+    try { lines.push(JSON.parse('"' + encoded + '"')) } catch { /* wait for the rest of an escape */ }
+  }
+  return lines.join('\n\n')
+}
+
+export function documentArchive(ctx, store) {
+  const base = join(store.root, 'materials')
+  const file = (id, name) => join(base, id, name + '.json')
+  const jobs = new Map()
+  const previews = new Map(), watchers = new Map()
+  function publish(id, sections, draft) {
+    const frame = { sections:[...sections], draft }
+    previews.set(id, frame)
+    for (const notify of watchers.get(id) || []) notify(frame)
+  }
+  let queue = Promise.resolve(), initializing
+  async function register(source, uploadedAt, status) {
+    const path = file(source.id, 'document')
+    if (await json(path)) return
+    // 索引最后发布，读者可立即访问完整原文。分类和总结的状态分别落盘。
+    await writeJson(file(source.id, 'summary'), { status })
+    await writeJson(path, { id: source.id, name: source.name, format: extname(source.name).slice(1).toLowerCase().replace(/^markdown$/, 'md'), uploadedAt })
+  }
+
+  /** 旧版本把上传件和访谈快照放在同一目录。只迁入真正上传的材料，排除已标为私阅的来源。 */
+  async function migrate() {
+    await mkdir(base, { recursive: true })
+    const marker = join(base, 'document-migration-v1.json')
+    if (await json(marker)) return
+    const hidden = new Set(), uploads = new Set(), privateRecords = new Set()
+    const prepDir = join(store.root, 'preparations')
+    for (const name of (await names(prepDir)).filter(n => n.endsWith('.json'))) {
+      const prep = await json(join(prepDir, name))
+      for (const s of prep?.sources || []) {
+        if (s.archive && s.snapshot) hidden.add(s.snapshot)
+        if (!s.archive && s.access === 'use') uploads.add(s.id)
+        if (s.access === 'private') privateRecords.add(s.id)
+      }
+    }
+    for (const id of (await names(base)).filter(isId)) {
+      if (privateRecords.has(id) || (hidden.has(id) && !uploads.has(id))) continue
+      const source = await json(file(id, 'source'))
+      if (source) await register({ id, name: source.name }, (await stat(file(id, 'source'))).mtime.toISOString(), 'idle')
+    }
+    // 记录页历史导入的原始文件同样可在文档页检索；保持原记录编号、时间和文件夹。
+    const imports = join(store.root, 'imports')
+    for (const id of (await names(imports)).filter(n => /^[\w-]{36}$/.test(n))) {
+      if (privateRecords.has(id)) continue
+      const record = await readInterview(store, id)
+      if (record?.source !== 'import' || !record.originalName) continue
+      const name = basename(record.originalName)
+      let bytes
+      try { bytes = await readFile(join(imports, id, name)) }
+      catch (error) { if (error.code === 'ENOENT') continue; throw error }
+      try {
+        const source = await uploadSource(store, name, bytes)
+        if (!privateRecords.has(source.id)) await register(source, record.createdAt, 'idle')
+      } catch (error) { if (error.statusCode !== 400) throw error }
+    }
+    await writeJson(marker, true)
+  }
+  function ready() {
+    return initializing ??= migrate().catch(error => { initializing = null; throw error })
+  }
+  async function entry(id, includeTrashed = false) {
+    if (!isId(id)) throw invalid('无效的文档编号')
+    const doc = await json(file(id, 'document'))
+    if (!doc) throw invalid('找不到该文档', 404)
+    if (!includeTrashed) await requireActive(store, 'documents', id)
+    return doc
+  }
+  // 每次只向宿主提交一个档案任务。同一文件的并发上传或重试共用同一个任务。
+  function schedule(id) {
+    if (jobs.has(id)) return
+    queue = queue.then(async () => {
+      // 列表轮询可能刚好读到旧的 pending。只有磁盘上仍待处理的任务才会发起模型请求。
+      if ((await json(file(id, 'summary')))?.status !== 'pending' || await isTrashed(store, 'documents', id)) return
+      let completed = 0, total = 0
+      try {
+        const { text } = await sourceText(store, { id })
+        const chunks = Array.from(documentChunks(text))
+        total = chunks.length
+        const selection = ctx.agentDefaultModel.currentSelection()
+        const cacheDir = join(base, id, 'summary-chunks')
+        await mkdir(cacheDir, { recursive: true })
+        await writeJson(file(id, 'summary'), { status: 'pending', completed, total })
+        const sections = []
+        for (const paragraphs of chunks) {
+          // 已经发出的模型调用可保存校验结果；后续块等文档恢复后继续。
+          if (await isTrashed(store, 'documents', id)) return
+          // 原文、提示或模型发生变化时使用新的缓存。只有通过逐字校验的完整小节才会落盘。
+          const key = createHash('sha256').update(JSON.stringify([instruction, selection.provider, selection.model, paragraphs])).digest('hex')
+          const checkpoint = join(cacheDir, key + '.json')
+          let verified = await json(checkpoint)
+          if (!verified) {
+            const response = await askModel(ctx, instruction, { paragraphs }, { selection, timeoutMs: 600_000,
+              onText:raw => publish(id, sections, summaryDraft(raw)) })
+            verified = verifySections(response, paragraphs)
+            await writeJson(checkpoint, verified)
+          }
+          sections.push(...verified)
+          publish(id, sections, '')
+          completed++
+          await writeJson(file(id, 'summary'), { status: 'pending', completed, total })
+        }
+        await writeJson(file(id, 'sections'), sections)
+        await writeJson(file(id, 'summary'), { status: 'done', completed, total })
+      } catch (error) {
+        await writeJson(file(id, 'summary'), { status: 'failed', error: error.message, completed, total })
+      }
+    }).catch(error => console.error('[parable] 保存文档总结失败', error.message)).finally(() => { jobs.delete(id); previews.delete(id) })
+    jobs.set(id, queue)
+  }
+  async function row(doc) {
+    const labels = await json(file(doc.id, 'labels'), { kind: '', family: '' })
+    const summary = await json(file(doc.id, 'summary'), { status: 'idle' })
+    if (summary.status === 'pending') schedule(doc.id)
+    return { ...doc, ...labels, ...summary }
+  }
+  return {
+    async list() {
+      await ready()
+      const rows = []
+      const hidden = await trashedIds(store, 'documents')
+      for (const id of (await names(base)).filter(isId)) {
+        if (hidden.has(id)) continue
+        const doc = await json(file(id, 'document'))
+        if (doc) rows.push(await row(doc))
+      }
+      return rows.sort((a,b) => b.uploadedAt.localeCompare(a.uploadedAt))
+    },
+    async trash(id, deleted) {
+      const doc = await entry(id, true)
+      const result = await setTrashed(store, 'documents', id, doc.name, deleted)
+      if (!deleted) {
+        // 恢复可能正好发生在上一任务决定暂停、但尚未从 jobs 移除的瞬间。
+        // 等它释放后重新检查磁盘状态，完成的总结不会再调用模型。
+        const previous = jobs.get(id)
+        if (previous) void previous.then(() => schedule(id))
+        else await row(doc)
+      }
+      return result
+    },
+    async upload(name, bytes) {
+      await ready()
+      const source = await uploadSource(store, name, bytes)
+      await withInterviewLock(file(source.id, 'document'), () => register(source, new Date().toISOString(), 'pending'))
+      return this.analyze(source.id)
+    },
+    async analyze(id) {
+      const doc = await entry(id)
+      await withInterviewLock(file(id, 'summary'), async () => {
+        const summary = await json(file(id, 'summary'))
+        if (summary?.status === 'done') return
+        if (summary?.status !== 'pending') await writeJson(file(id, 'summary'), { status: 'pending' })
+        schedule(id)
+      })
+      return row(doc)
+    },
+    async label(id, input) {
+      const doc = await entry(id)
+      await writeJson(file(id, 'labels'), { family: classification(input.family), kind: classification(input.kind) })
+      return row(doc)
+    },
+    async follow(id, notify, signal) {
+      const doc = await row(await entry(id))
+      const task = jobs.get(id)
+      if (doc.status === 'pending' && task && notify && !signal.aborted) {
+        // Joining a running upload replays its latest preview; closing the page only detaches the viewer.
+        if (!watchers.has(id)) watchers.set(id, new Set())
+        const group = watchers.get(id)
+        group.add(notify)
+        if (previews.has(id)) notify(previews.get(id))
+        let leave
+        try {
+          await Promise.race([task, new Promise(resolve => {
+            leave = resolve
+            signal.addEventListener('abort', leave, { once:true })
+          })])
+        } finally {
+          signal.removeEventListener('abort', leave); group.delete(notify)
+          if (!group.size) watchers.delete(id)
+        }
+      }
+      if (signal?.aborted) return {}
+      const state = await json(file(id, 'summary'))
+      return { ...state, sections:state.status === 'done' ? await json(file(id, 'sections'), []) : [] }
+    },
+    async detail(id) {
+      const doc = await row(await entry(id))
+      const { text, pages } = await sourceText(store, { id })
+      return { ...doc, paragraphs: text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean), pages, sections: doc.status === 'done' ? await json(file(id, 'sections'), []) : [] }
+    },
+    async original(id) {
+      const { name } = await entry(id)
+      return { name, bytes: await readFile(join(base, id, 'original' + extname(name).toLowerCase())) }
+    },
+  }
+}

@@ -359,3 +359,25 @@ export function parseVisionReply(raw) {
     .trim()
   return { body, delta, problems: [] }
 }
+
+/** A model can put private state before or after the question. Retain split delimiters
+ * until there is enough input to classify them; never show an incomplete JSON marker. */
+export function visibleQuestion(raw, complete = false) {
+  let text = String(raw).trimStart()
+  if (/^(?:\x60|\{|PARABLE-VISION)/i.test(text)) {
+    const parsed = parseVisionReply(text)
+    if (!parsed.delta) return ''
+    text = parsed.body
+  }
+  // A leading, complete HTML marker may already be followed by part of the spoken question.
+  text = text.replace(/<!--[\s\S]*?-->/g, '')
+  const marker = /<!--|PARABLE-VISION|(?:^|\n)\s*(?:\x60|\{)/i.exec(text)
+  if (marker) text = text.slice(0, marker.index)
+  if (complete) return text.trim()
+  for (const delimiter of ['<!--', 'PARABLE-VISION']) {
+    for (let i = delimiter.length - 1; i > 0; i--) {
+      if (text.toUpperCase().endsWith(delimiter.slice(0, i))) { text = text.slice(0, -i); break }
+    }
+  }
+  return text.trim()
+}
