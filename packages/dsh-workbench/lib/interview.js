@@ -320,7 +320,7 @@ export async function appendAnswer(store, id, content) {
  * @param {any} store
  * @param {any} interview
  */
-export async function runInterviewerTurn(ctx, store, interview) {
+export async function runInterviewerTurn(ctx, store, interview, onPreview) {
   return serialize(interview.id, async () => {
     // 并发或重试时重新读盘：以最新消息为准，避免基于过期快照重复生成。
     const latest = await readInterview(store, interview.id)
@@ -346,7 +346,28 @@ export async function runInterviewerTurn(ctx, store, interview) {
       ? preamble
       : `[受访者消息ID：${last.id}]\n${last.content}\n\n${VISION_REMINDER}${stateBlock}`
 
-    let { text: raw, reasoning, durationMs } = await runTurn(ctx, agent, input)
+    let streamed = ''
+    const disposePreview = onPreview && ctx.on('agent/assistant-stream', ({agent:source,frame}) => {
+      if (source !== agent) return
+      if (frame.type === 'start') {
+        if (streamed) onPreview('')
+        streamed = ''
+      }
+      if (frame.chunk?.type !== 'text-delta') return
+      streamed += frame.chunk.text ?? ''
+      // Preserve main's marker-first prompt. Preview only text following
+      // a complete internal marker, and leave alternate formats to the parser.
+      const marker = /^\s*<!--\s*PARABLE-VISION\b[\s\S]*?-->\s*/i.exec(streamed)
+      if (!marker || !parseVisionReply(marker[0]).delta) return
+      const body = streamed.slice(marker[0].length).split('<',1)[0]
+      if (body) onPreview(body)
+    })
+    let raw, reasoning, durationMs
+    try {
+      ({text:raw, reasoning, durationMs} = await runTurn(ctx, agent, input))
+    } finally {
+      disposePreview?.()
+    }
     let parsed = parseVisionReply(raw)
 
     // 只有标记没有正文：补一次正文，仍然失败才报错（访谈本身不中断在上一条消息上）。
