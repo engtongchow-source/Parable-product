@@ -54,7 +54,7 @@ In a Harness window with plugin management access, open a human interview and se
 刷新页面（`Ctrl+Shift+R`），左侧栏出现 **Parable** 图标即装好。想确认服务端也起来了：在 DSH 地址后加 `/parable-api/ping`，应返回类似
 
 ```json
-{"ok":true,"plugin":"parable-workbench","version":"0.7.3"}
+{"ok":true,"plugin":"parable-workbench","version":"0.7.6"}
 ```
 
 `version` 应与压缩包版本一致；不一致说明还跑着旧进程，完全退出重开一次。
