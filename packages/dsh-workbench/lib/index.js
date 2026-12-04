@@ -35,7 +35,7 @@ import { documentArchive } from './documents.js'
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.7.14'
+export const VERSION = '0.7.15'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel', 'llm']
@@ -286,7 +286,7 @@ export function apply(ctx, config = {}) {
           const [, id, action] = documentRoute
           if (!action && method === 'GET') reply(res, 200, await archive.detail(id))
           else if (!action && method === 'PUT') reply(res, 200, await archive.label(id, await readBody(req)))
-          else if (action === 'analyze' && method === 'POST') reply(res, 202, await archive.analyze(id))
+          else if (action === 'analyze' && method === 'POST') reply(res, 202, await archive.analyze(id, url.searchParams.get('reanalyze') === '1'))
           else if (action === 'preview' && method === 'GET') {
             await modelOutput(req, res, (notify, signal) => archive.follow(id, notify, signal))
           } else if (action === 'transcript' && method === 'GET') {

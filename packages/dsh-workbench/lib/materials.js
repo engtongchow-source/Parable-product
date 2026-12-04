@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { extractDocument } from './document-text.js'
+import { normalizeDocumentText } from './markdown-text.js'
 import { requireActive, readInterview, writeJson } from './store.js'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -81,13 +82,15 @@ export function* documentChunks(text, limit = 4000) {
 export async function uploadSource(store, name, buffer) {
   const filename = basename(name).slice(-160)
   const { text, pages } = await extractDocument(buffer, filename)
+  // 入库即整理成 Markdown；.md 文件已自带标题层级，不再猜小节。
+  const body = normalizeDocumentText(text, { heuristic: !/\.(md|markdown)$/i.test(filename) })
   const id = hash(Buffer.concat([Buffer.from(filename + '\0'), buffer]))
   const dir = join(store.root, 'materials', id)
   await mkdir(dir, { recursive: true })
   // 相同哈希的原件和正文完全相同。元数据在完整落盘后才发布。
   await writeFile(join(dir, 'original' + extname(filename).toLowerCase()), buffer, { flag: 'wx' }).catch(err => { if (err.code !== 'EEXIST') throw err })
-  await writeJson(join(dir, 'source.json'), { name: filename, text, pages })
-  return { id, name: filename, chars: text.length }
+  await writeJson(join(dir, 'source.json'), { name: filename, text: body, pages })
+  return { id, name: filename, chars: body.length }
 }
 
 export async function sourceText(store, ref) {

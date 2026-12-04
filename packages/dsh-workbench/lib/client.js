@@ -11,7 +11,7 @@ let createPortal = null
 try { createPortal = require('react-dom').createPortal ?? null } catch { /* 老宿主没有 react-dom */ }
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.14'
+const CLIENT_VERSION = '0.7.15'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -264,16 +264,20 @@ const CSS = `
   border: 1px solid #e3bcc3; transform: rotate(45deg); background: #f1f2f3; }
 .pw-node { position: absolute; left: 13px; width: 7px; height: 7px; transform: rotate(45deg);
   border: 1px solid #8b9199; background: #f7f8f9; }
-.pw-docs { width:100%; max-width:1160px; margin:0 auto; color:#4a4f57 }
-.pw-doc-head,.pw-doc-filters,.pw-doc-row,.pw-prep-picks .pw-tools { display:flex; gap:14px; align-items:center; flex-wrap:wrap }
-.pw-doc-head { justify-content:space-between }
-.pw-doc-head h2,.pw-doc-panel h3,.pw-source-picker h3 { font-family: ${T.sans}; margin:6px 0 12px; overflow-wrap:anywhere }
-.pw-doc-head h2 { flex:1 }
-.pw-doc-head .pw-btn:first-child { order:1 }
+.pw-docs { width:100%; max-width:1160px; margin:0 auto; color:#4a4f57; font-family:${T.sans} }
+/* 各页共用同一套页头：小标 + 标题左对齐，右侧动作，下方分割线与访谈记录页同款。 */
+.pw-page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:6px }
+.pw-page-eyebrow { font-family:${T.sans}; font-size:10px; letter-spacing:.3em; color:${T.accent}; text-transform:uppercase; margin-bottom:8px }
+.pw-page-name { font-family:${T.sans}; font-size:26px; font-weight:600; margin:0; color:${T.ink}; letter-spacing:.02em; overflow-wrap:anywhere }
+.pw-page-head.is-compact .pw-page-name { font-size:22px; line-height:1.45 }
+.pw-page-actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap }
+.pw-page-meta { font-family:${T.sans}; font-size:12px; color:${T.faint}; letter-spacing:.06em }
+.pw-doc-filters,.pw-doc-row,.pw-prep-picks .pw-tools { display:flex; gap:14px; align-items:center; flex-wrap:wrap }
+.pw-doc-panel h3,.pw-source-picker h3 { font-family: ${T.sans}; margin:6px 0 12px; overflow-wrap:anywhere }
 .pw-doc-hint,.pw-doc-row span,.pw-doc-row small,.pw-doc-panel small,.pw-pick-list small { color:#5f656e; font-size:13px; line-height:1.7 }
 .pw-doc-filters { align-items:end; padding:15px 0 22px }
 .pw-doc-field { display:grid; gap:5px; color:#5f656e; font-size:13px; min-width:120px }
-.pw-doc-field input,.pw-doc-field select,.pw-source-picker input[type=search] { padding:9px 12px; background:#ffffff; color:#4a4f57; border:1px solid #dee1e5; border-radius:8px }
+.pw-doc-field input,.pw-doc-field select,.pw-source-picker input[type=search] { font-family:${T.sans}; font-size:13px; padding:9px 12px; background:#ffffff; color:#4a4f57; border:1px solid #dee1e5; border-radius:8px }
 .pw-doc-item,.pw-bin-row,.pw-bin-actions { display:flex; gap:12px; align-items:center }
 .pw-doc-item { background:#ffffff; border-bottom:1px solid #dee1e5; padding-right:12px }
 .pw-doc-item .pw-doc-row { flex:1; min-width:0; border-bottom:0 }
@@ -286,8 +290,8 @@ const CSS = `
 .pw-doc-list { border-top:1px solid #dee1e5 }
 .pw-doc-row { background:#ffffff; border:0; border-bottom:1px solid #dee1e5; color:inherit; width:100%; padding:16px; text-align:left; cursor:pointer }
 .pw-doc-row:hover,.pw-pick-list label:hover { background:#f7f8f9 }
-.pw-doc-row strong { flex:1; min-width:150px; overflow-wrap:anywhere }
-.pw-doc-row small { min-width:5em; text-align:end }
+.pw-doc-row strong { flex:1; min-width:150px; overflow-wrap:anywhere; font-family:${T.sans}; font-size:16px; font-weight:400; color:${T.ink} }
+.pw-doc-row small { min-width:5em; text-align:end; font-size:12px }
 .pw-doc-spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start }
 .pw-doc-panel,.pw-source-picker { background:#ffffff; border:1px solid #dee1e5; border-radius:14px; padding:20px; overflow-wrap:anywhere }
 .pw-doc-panel article { border-top:1px solid #e9ebee; padding:10px 0; line-height:1.8 }
@@ -295,13 +299,44 @@ const CSS = `
 .pw-doc-panel article p { margin:4px 0 8px; white-space:pre-wrap }
 .pw-doc-panel { max-height:65vh; overflow:auto }
 .pw-doc-panel:last-child { display:flex; flex-direction:column }
-.pw-source-pane { overflow:auto; line-height:1.9; white-space:pre-wrap; min-height:4em }
-.pw-source-pane small,.pw-pick-list small { display:block }
-.pw-source-pane mark { background:${T.accentWash}; color:${T.accentDeep} }
-.pw-citation { cursor:pointer; border:1px solid #e3bcc3; border-radius:5px; background:#fafafb; color:#5e2029; margin:0 6px 4px 0 }
-.pw-citation[aria-pressed=true] { background:#f3e0e3 }
+/* 原文按连续正文排：段号不再单独占行，段与段之间用留白分隔。 */
+.pw-source-pane { overflow:auto; min-height:4em; font-family:${T.sans}; font-size:14.5px; line-height:1.95; color:${T.inkSoft}; white-space:pre-wrap }
+.pw-source-pane p { margin:0 0 1.05em }
+.pw-source-pane p:last-child { margin-bottom:0 }
+/* .md 原文按 Markdown 排：标题比正文大一级，引用、列表、代码各自成形。 */
+.pw-source-pane h4,.pw-source-pane h5,.pw-source-pane h6 { font-family:${T.sans}; color:${T.ink}; font-weight:600; margin:1.15em 0 .45em; line-height:1.6; letter-spacing:.01em }
+.pw-source-pane h4 { font-size:19px }
+.pw-source-pane h5 { font-size:16.5px }
+.pw-source-pane h6 { font-size:15px }
+.pw-source-pane > :first-child { margin-top:0 }
+.pw-source-pane blockquote { margin:0 0 1em; padding:2px 0 2px 12px; border-left:2px solid #e3bcc3; color:#5f656e }
+.pw-source-pane ul,.pw-source-pane ol { margin:0 0 1em; padding-left:1.5em }
+.pw-source-pane li { margin:.15em 0 }
+.pw-source-pane pre { margin:0 0 1em; padding:10px 12px; background:#f7f8f9; border:1px solid #e9ebee; border-radius:8px; font-family:${T.mono}; font-size:12.5px; line-height:1.75; white-space:pre-wrap; overflow:auto }
+.pw-source-pane code { font-family:${T.mono}; font-size:.9em; background:#f3f4f5; border-radius:4px; padding:1px 4px }
+.pw-source-pane pre code { background:none; padding:0 }
+.pw-source-pane hr { border:0; border-top:1px solid ${T.line}; margin:1.3em 0 }
+.pw-source-pane strong { font-weight:600; color:${T.ink} }
+.pw-source-pane a { color:${T.accent}; text-decoration:underline }
+.pw-source-pane mark { background:${T.accentWash}; color:${T.accentDeep}; border-radius:2px; padding:0 1px }
+/* 说话人胶囊：浅底、同色描边、深色字，按出场顺序取 5 色之一。 */
+.pw-speaker { display:inline-flex; align-items:center; justify-content:center; margin-right:8px; padding:0 8px; border:1px solid; border-radius:999px; font-family:${T.sans}; font-size:11.5px; line-height:1.75; letter-spacing:.02em; white-space:nowrap; vertical-align:1px }
+.pw-source-ref { font-family:${T.sans}; font-size:10.5px; color:${T.accent}; vertical-align:super; margin-left:1px; letter-spacing:.02em }
+.pw-ref { font-family:${T.sans}; font-size:10.5px; line-height:1; vertical-align:super; margin-left:1px; padding:0 2px; border:0; background:none; color:${T.accentDeep}; cursor:pointer; letter-spacing:.02em }
+.pw-ref:hover { text-decoration:underline }
+.pw-ref[aria-pressed=true] { background:${T.accentWash}; border-radius:3px }
+.pw-legacy { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 0 2px; border-bottom:1px solid ${T.lineSoft}; margin-bottom:8px }
+.pw-legacy p { margin:0; color:#5f656e; font-size:12.5px; line-height:1.7 }
+.pw-pick-list small { display:block }
 .pw-doc-error { white-space:pre-line; color:#9e3b22 }
 .pw-prep-picks { margin-top:16px }
+/* 已选资料一行一项：长文件名在行内折行，不再用顿号拼成一整段。 */
+.pw-prep-list { list-style:none; margin:4px 0 0; padding:0 }
+.pw-prep-list li { display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid ${T.lineSoft} }
+.pw-prep-list li:first-child { border-top:0 }
+.pw-prep-name { flex:1 1 auto; min-width:0; font-family:${T.sans}; font-size:13px; line-height:1.7; color:#5f656e; overflow-wrap:anywhere }
+.pw-prep-remove { flex:0 0 auto; width:24px; height:24px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent; border-radius:50%; background:none; color:${T.faint}; font-size:12px; line-height:1; cursor:pointer }
+.pw-prep-remove:hover { border-color:${T.line}; background:${T.accentMist}; color:${T.accentDeep} }
 .pw-source-overlay { position:fixed; inset:0; z-index:1000; display:flex; justify-content:flex-end; align-items:center; padding:16px; background:#18233735 }
 .pw-source-picker { width:min(360px,100%); max-height:80vh; display:flex; flex-direction:column; gap:12px; box-shadow:0 12px 40px #26324633; animation:pw-slide-in .16s ease-out }
 @keyframes pw-slide-in { from { transform:translateX(30px); opacity:0 } }
@@ -740,6 +775,133 @@ const docField = (label, child) => h('label', { className: 'pw-doc-field' }, lab
 const matchingName = (text, query) => text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
 const docError = message => message && h('p', { role: 'alert', className: 'pw-doc-error' }, message)
 
+/** 页头统一为「小标 + 标题左对齐，右侧动作」，各页只换文字，不再各写一套字号。 */
+const PageHead = ({ eyebrow, title, compact, children }) => h('div', { className: 'pw-page-head' + (compact ? ' is-compact' : '') },
+  h('div', { style: { minWidth: 0 } },
+    eyebrow && h('div', { className: 'pw-page-eyebrow' }, eyebrow),
+    h('h2', { className: 'pw-page-name' }, title)),
+  children && h('div', { className: 'pw-page-actions' }, children))
+
+/* ------------------------------------------------------------------ *
+ * 原文的 Markdown（仅 .md 文档）
+ * 块级按行识别；行内标记保留原文偏移，引文高亮才能落在正确位置。
+ * ------------------------------------------------------------------ */
+
+const INLINE_MD = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\)|\*[^*\n]+\*|_[^_\n]+_)/g
+const safeHref = href => /^(https?:\/\/|mailto:)/i.test(href) ? href : null
+
+/** 拆成「显示文字 + 原文起点」的片段，供高亮时把原文偏移映射回显示文字。 */
+function inlineSegments(text) {
+  const segments = []
+  let last = 0, match
+  INLINE_MD.lastIndex = 0
+  while ((match = INLINE_MD.exec(text))) {
+    if (match.index > last) segments.push({ text: text.slice(last, match.index), innerStart: last })
+    const token = match[0]
+    if (token.startsWith('![')) {
+      segments.push({ text: token.slice(2, token.indexOf(']')), innerStart: match.index + 2 })
+    } else if (token.startsWith('`')) {
+      segments.push({ text: token.slice(1, -1), code: true, innerStart: match.index + 1 })
+    } else if (token.startsWith('**') || token.startsWith('__')) {
+      segments.push({ text: token.slice(2, -2), strong: true, innerStart: match.index + 2 })
+    } else if (token.startsWith('[')) {
+      const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(token)
+      segments.push(link ? { text: link[1], href: safeHref(link[2]), innerStart: match.index + 1 } : { text: token, innerStart: match.index })
+    } else {
+      segments.push({ text: token.slice(1, -1), em: true, innerStart: match.index + 1 })
+    }
+    last = match.index + token.length
+  }
+  if (last < text.length) segments.push({ text: text.slice(last), innerStart: last })
+  return segments
+}
+
+const MD_FENCE = /^\s{0,3}(```|~~~)\s*([\w+#-]*)\s*$/
+const MD_CLOSE = /^\s{0,3}(```|~~~)\s*$/
+const SPEAKER_MARKUP = /^\*\*([^*\n]{1,12})\*\*([　:：])\s*(.+)$/
+const SPEAKER_PLAIN = /^([^\s\u3000:：*#>]{1,12})([　:：])\s*(.+)$/
+const SPEAKER_NAME = /^[\u4e00-\u9fa5A-Za-z][\u4e00-\u9fa5A-Za-z·]{0,11}$/
+const SPEAKER_META = /^(访谈人|受访人|采访人|被访人|记录|时间|地点|日期|整理|主题)[　:：]/
+const HEADING_STOP = /[。！？；，、,.!?;…“”"'（）()【】\[\]｜|]/
+const MD_MARKUP = /^(#{1,6}\s|[-*+]\s|\d{1,3}[.)]\s|>|```|~~~)/
+/* 说话人按出场顺序取色，与「进行中」胶囊同一套浅底深字。 */
+const SPEAKER_TONES = [
+  { color: '#5e2029', background: '#faf1f2', border: '#e3bcc3' },
+  { color: '#2f6b4f', background: '#e7f0ea', border: '#cbe0d4' },
+  { color: '#2f4b6b', background: '#eaf0f6', border: '#cbd9e6' },
+  { color: '#6e4e0d', background: '#f5efe1', border: '#e5dcc3' },
+  { color: '#5b3f63', background: '#f3ecf5', border: '#dfd0e4' },
+]
+
+/** 行首说话人：`**名字**：内容` 与 `名字　内容`。与服务端 markdown-text.js 同一套规则。 */
+function speakerLead(line) {
+  const text = String(line ?? '').trim()
+  if (!text || SPEAKER_META.test(text)) return null
+  const match = SPEAKER_MARKUP.exec(text) ?? SPEAKER_PLAIN.exec(text)
+  if (!match || !SPEAKER_NAME.test(match[1]) || !match[3].trim()) return null
+  return { name: match[1], body: match[3].trim() }
+}
+
+/** 全文出现两次以上的人名才算说话人，避免把普通词当成人名。 */
+function speakerNames(lines) {
+  const counts = new Map()
+  for (const line of lines ?? []) {
+    const lead = speakerLead(line)
+    if (lead) counts.set(lead.name, (counts.get(lead.name) ?? 0) + 1)
+  }
+  return [...counts].filter(([, count]) => count >= 2).map(([name]) => name)
+}
+
+function headingLike(line) {
+  const text = String(line ?? '').trim()
+  if (text.length < 3 || text.length > 16) return false
+  if (MD_MARKUP.test(text) || SPEAKER_META.test(text) || HEADING_STOP.test(text) || /\d/.test(text)) return false
+  return !speakerLead(text)
+}
+
+/**
+ * 每块记住所在段号 p 与内容在原文行里的起点 offset，引文按段号对回。
+ * heuristic：没有 Markdown 标记的旧资料，按短行猜小节标题，看起来与 .md 一致。
+ */
+function sourceBlocks(lines, start, { heuristic = false, speakers = [] } = {}) {
+  const blocks = []
+  const known = new Set(speakers)
+  let fenced = false
+  lines.forEach((line, index) => {
+    const p = start + index + 1
+    if (fenced) {
+      if (MD_CLOSE.test(line)) { fenced = false; return }
+      const last = blocks[blocks.length - 1]
+      if (last?.kind === 'code') last.lines.push(line)
+      else blocks.push({ kind: 'code', lines: [line], p })
+      return
+    }
+    if (MD_FENCE.test(line)) { fenced = true; return }
+    const speaker = speakerLead(line)
+    if (speaker && known.has(speaker.name)) {
+      blocks.push({ kind: 'speaker', name: speaker.name, text: speaker.body, offset: line.length - speaker.body.length, p, raw: line })
+      return
+    }
+    const heading = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(line)
+    if (heading) { blocks.push({ kind: 'heading', level: heading[1].length, text: heading[2], offset: line.length - heading[2].length, p, raw: line }); return }
+    if (/^\s{0,3}(?:-\s*){3,}$|^\s{0,3}(?:\*\s*){3,}$|^\s{0,3}(?:_\s*){3,}$/.test(line)) { blocks.push({ kind: 'rule', p }); return }
+    const quote = /^\s{0,3}>\s?(.*)$/.exec(line)
+    if (quote) { blocks.push({ kind: 'quote', text: quote[1], offset: line.length - quote[1].length, p, raw: line }); return }
+    const item = /^\s{0,3}([-*+]|\d{1,3}[.)])\s+(.*)$/.exec(line)
+    if (item) {
+      const kind = /\d/.test(item[1]) ? 'ol' : 'ul'
+      const last = blocks[blocks.length - 1]
+      const block = last?.kind === kind ? last : (blocks.push({ kind, items: [] }), blocks[blocks.length - 1])
+      block.items.push({ text: item[2], offset: line.length - item[2].length, p, raw: line })
+      return
+    }
+    if (heuristic && start === 0 && index === 0) { blocks.push({ kind: 'heading', level: 1, text: line, offset: 0, p, raw: line }); return }
+    if (heuristic && headingLike(line)) { blocks.push({ kind: 'heading', level: 2, text: line, offset: 0, p, raw: line }); return }
+    blocks.push({ kind: 'p', text: line, offset: 0, p, raw: line })
+  })
+  return blocks
+}
+
 /** 只有引文经过服务端逐字比对后才显示按钮；高亮位置采用同一份归档正文的段号和偏移。 */
 function DocumentReader({ row, families, kinds, onRefresh, onImport, onBack, onTrash }) {
   const [doc, setDoc] = useState(null)
@@ -778,10 +940,11 @@ function DocumentReader({ row, families, kinds, onRefresh, onImport, onBack, onT
     pane.scrollTop += mark.current.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 3
     if (window.matchMedia('(max-width: 800px)').matches) pane.scrollIntoView({ block: 'center' })
   }, [citation])
-  async function update(action) {
+  async function update(action, options = {}) {
     setSaving(true); setError('')
     try {
-      await api('/documents/' + row.id + (action === 'save' ? '' : '/analyze'), action === 'save'
+      const path = action === 'save' ? '' : '/analyze' + (options.reanalyze ? '?reanalyze=1' : '')
+      await api('/documents/' + row.id + path, action === 'save'
         ? { method: 'PUT', body: JSON.stringify({ family, kind }) } : { method: 'POST' })
       await onRefresh()
     } catch (err) { setError(err.message) }
@@ -789,15 +952,108 @@ function DocumentReader({ row, families, kinds, onRefresh, onImport, onBack, onT
   }
   const withSuggestions = (value, onChange, list) => h('input', { value, list, maxLength: 80, placeholder: '选择或输入名称', onChange: e => onChange(e.target.value) })
   const location = p => (doc?.pages?.[p-1] ? '第 ' + doc.pages[p-1] + ' 页 · ' : '') + '第 ' + p + ' 段'
+  const sections = doc?.status === 'done' ? doc.sections : (liveSummary?.sections || doc?.sections || [])
+  /* 旧总结没有句子位置：不猜，提示重新分析。编号按全文档顺序，并跟着句末位置由前到后。 */
+  const legacy = sections.some(section => section.citations.some(c => c.at === undefined))
+  let number = 0
+  const numbered = sections.map((section, index) => {
+    const placed = section.citations
+      .map(c => ({ ...c, at: Number.isInteger(c.at) ? Math.min(section.body.length, c.at) : section.body.length }))
+      .sort((a, b) => a.at - b.at)
+    return { ...section, index, citations: placed.map(c => ({ ...c, no: ++number })) }
+  })
+  const refs = (body, list) => {
+    const parts = []
+    let cursor = 0
+    for (const target of list) {
+      parts.push(body.slice(cursor, target.at))
+      parts.push(h('button', {
+        key: 'ref' + target.no, type: 'button', className: 'pw-ref',
+        title: location(target.p) + (target.quote ? '：' + target.quote : ''),
+        'aria-label': '出处 ' + target.no + '，' + location(target.p),
+        'aria-pressed': citation?.no === target.no,
+        onClick: () => { setPage(Math.floor((target.p - 1) / pageSize)); setCitation(target) },
+      }, '[' + target.no + ']'))
+      cursor = target.at
+    }
+    parts.push(body.slice(cursor))
+    return parts
+  }
+  const markdown = row.format === 'md'
+  const pageLines = doc ? doc.paragraphs.slice(page*pageSize, (page+1)*pageSize) : []
+  const speakers = speakerNames(doc?.paragraphs)
+  const toneOf = name => SPEAKER_TONES[Math.max(0, speakers.indexOf(name)) % SPEAKER_TONES.length]
+  const styled = (segment, value, key) => {
+    if (!value) return null
+    if (segment.code) return h('code', { key }, value)
+    if (segment.strong) return h('strong', { key }, value)
+    if (segment.em) return h('em', { key }, value)
+    if (segment.href) return h('a', { key, href: segment.href, target: '_blank', rel: 'noreferrer noopener' }, value)
+    return value
+  }
+  /* 引文按段号对回这一行：先用原文逐字核对偏移，过期偏移退回按内容查找。 */
+  const inlineNodes = (content, offset, p, raw) => {
+    const active = citation?.p === p ? citation : null
+    let from = -1, to = -1, marked = false
+    if (active) {
+      const line = raw ?? content
+      let start = active.offset
+      if (line.slice(start, start + active.quote.length) !== active.quote) {
+        const found = line.indexOf(active.quote)
+        start = found >= 0 ? found : -1
+      }
+      // 引文落在说话人名字上时不再高亮：名字已经由胶囊承载。
+      if (start >= offset) {
+        from = start - offset
+        to = Math.min(content.length, from + active.quote.length)
+        if (to <= from) from = to = -1
+      }
+    }
+    const nodes = []
+    inlineSegments(content).forEach((segment, index) => {
+      const key = 's' + index
+      if (!segment.text) return
+      if (from < 0) { nodes.push(styled(segment, segment.text, key)); return }
+      const innerStart = segment.innerStart
+      const overlapStart = Math.max(from, innerStart)
+      const overlapEnd = Math.min(to, innerStart + segment.text.length)
+      if (overlapEnd <= overlapStart) { nodes.push(styled(segment, segment.text, key)); return }
+      const left = overlapStart - innerStart, right = overlapEnd - innerStart
+      if (left > 0) nodes.push(styled(segment, segment.text.slice(0, left), key + 'a'))
+      nodes.push(h('mark', { key: key + 'm', ref: marked ? undefined : mark }, styled(segment, segment.text.slice(left, right), key + 'b')))
+      marked = true
+      if (overlapEnd >= to) nodes.push(h('span', { key: key + 'n', className: 'pw-source-ref' }, '[' + active.no + ']'))
+      if (right < segment.text.length) nodes.push(styled(segment, segment.text.slice(right), key + 'c'))
+    })
+    return nodes
+  }
+  const sourceNodes = blocks => blocks.map((block, index) => {
+    const key = 'b' + index
+    if (block.kind === 'code') return h('pre', { key }, h('code', null, block.lines.join('\n')))
+    if (block.kind === 'rule') return h('hr', { key })
+    if (block.kind === 'speaker') {
+      const tone = toneOf(block.name)
+      return h('p', { key, className: 'pw-turn' },
+        h('span', { className: 'pw-speaker', style: { color: tone.color, background: tone.background, borderColor: tone.border } }, block.name),
+        inlineNodes(block.text, block.offset, block.p, block.raw))
+    }
+    if (block.kind === 'heading') return h('h' + Math.min(6, block.level + 3), { key }, inlineNodes(block.text, block.offset, block.p, block.raw))
+    if (block.kind === 'quote') return h('blockquote', { key }, inlineNodes(block.text, block.offset, block.p, block.raw))
+    if (block.kind === 'ul' || block.kind === 'ol') return h(block.kind, { key }, block.items.map((item, i) =>
+      h('li', { key: 'i' + i }, inlineNodes(item.text, item.offset, item.p, item.raw))))
+    return h('p', { key }, inlineNodes(block.text, block.offset, block.p, block.raw))
+  })
   return h('section', { className: 'pw-docs pw-fade' },
-    h('div', { className: 'pw-doc-head' }, h(Button, { onClick: onBack, size:'sm' }, '返回文档'), h('h2', null, row.name)),
+    h(PageHead, { eyebrow: 'Document', title: row.name, compact: true },
+      h(Button, { onClick: onBack, size:'sm' }, '返回文档')),
+    h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
     h('div', { className: 'pw-doc-filters' },
       docField('家族', withSuggestions(family,setFamily,'pw-families')), docField('内容种类', withSuggestions(kind,setKind,'pw-kinds')),
       h('datalist', {id:'pw-families'}, families.map(k=>h('option',{key:k,value:k}))),
       h('datalist', {id:'pw-kinds'}, kinds.map(k=>h('option',{key:k,value:k}))),
-      h(Button,{disabled:saving || (row.family === family && row.kind === kind),onClick:()=>update('save')},'保存分类'),
-      h(Button,{onClick:()=>onImport(row)},'导入为访谈记录'),
-      h(Button,{variant:'danger',onClick:()=>onTrash(row)},'删除')),
+      h(Button,{size:'sm',disabled:saving || (row.family === family && row.kind === kind),onClick:()=>update('save')},'保存分类'),
+      h(Button,{size:'sm',onClick:()=>onImport(row)},'导入为访谈记录'),
+      h(Button,{size:'sm',variant:'danger',onClick:()=>onTrash(row)},'删除')),
     docError(error), error && !doc && h(Button,{onClick:()=>setReloadKey(k=>k+1)},'重新读取'),
     h('div', {className:'pw-doc-spread'},
       h('section', {className:'pw-doc-panel'}, h('h3',null,'文档总结'),
@@ -806,24 +1062,22 @@ function DocumentReader({ row, families, kinds, onRefresh, onImport, onBack, onT
           '已核对 ' + row.completed + ' / ' + row.total + ' 块' +
           (row.status === 'failed' && row.completed > 0 ? '，重试会复用已核对的部分。' : '')),
         ['idle','failed'].includes(row.status) && h(Button,{disabled:saving,onClick:()=>update('analyze')},row.status === 'idle' ? '生成总结' : '重试分析'),
-        (doc?.status === 'done' ? doc.sections : (liveSummary?.sections || doc?.sections || [])).map((s,i)=>h('article',{key:i},h('h4',null,s.title),h('p',null,s.body),
-          s.citations.map((c,j)=>h('button',{type:'button',className:'pw-citation',key:j,title:c.quote,
-            'aria-pressed':citation?.section===i && citation?.index===j,
-            onClick:()=>{setPage(Math.floor((c.p-1)/pageSize));setCitation({...c,section:i,index:j})}},location(c.p))))),
-        row.status === 'pending' && liveSummary?.draft && h('article',null,h('small',null,'正在生成 · 引文待核对'),h('p',{style:{whiteSpace:'pre-wrap'}},liveSummary.draft))),
-      h('section', {className:'pw-doc-panel'},h('h3',null,'原文'),h('small',null,row.name),
+        legacy && row.status === 'done' && h('div', { className:'pw-legacy' },
+          h('p', null, '这份总结生成于旧版本，出处还没有落到句末。'),
+          h(Button, { size:'sm', disabled:saving, onClick:()=>update('analyze',{reanalyze:true}) }, '重新分析')),
+        numbered.map(section => h('article', { key: section.index },
+          h('h4', null, section.title),
+          h('p', null, legacy ? section.body : refs(section.body, section.citations)))),
+        row.status === 'pending' && liveSummary?.draft && h('article',null,h('small',null,'正在生成 · 引文待核对'),
+          h('p',{style:{whiteSpace:'pre-wrap'}},liveSummary.draft.replace(/\s*[\[【]\s*\d{1,3}\s*[\]】]/g,'')))),
+      h('section', {className:'pw-doc-panel'},h('h3',null,'原文'),
         doc && doc.paragraphs.length > pageSize && h('div',{className:'pw-tools'},
           h(Button,{size:'sm',disabled:page===0,onClick:()=>{setPage(page-1);reader.current.scrollTop=0}},'上一组'),
           h('small',null,(page+1)+' / '+Math.ceil(doc.paragraphs.length/pageSize)),
           h(Button,{size:'sm',disabled:(page+1)*pageSize>=doc.paragraphs.length,onClick:()=>{setPage(page+1);reader.current.scrollTop=0}},'下一组')),
         h('div',{ref:reader,className:'pw-source-pane',tabIndex:0,'aria-label':'文档原文'},
           !doc && h('p',null,'正在读取原文…'),
-          doc?.paragraphs.slice(page*pageSize,(page+1)*pageSize).map((line,index)=>{
-            const i=page*pageSize+index
-            const c = citation?.p === i+1 ? citation : null
-            return h('p',{key:i}, h('small',null,location(i+1)), c
-              ? [line.slice(0,c.offset),h('mark',{key:'quote',ref:mark},line.slice(c.offset,c.offset+c.quote.length)),line.slice(c.offset+c.quote.length)] : line)
-          })))))
+          doc && sourceNodes(sourceBlocks(pageLines, page*pageSize, { heuristic: !markdown, speakers }))))))
 }
 
 function Documents({ onImport, onTrash, onBin, revision }) {
@@ -857,8 +1111,11 @@ function Documents({ onImport, onTrash, onBin, revision }) {
   const filtered = rows.filter(row => matchingName(row.name,query) && (family === '*' || row.family === family)
     && (kind === '*' || row.kind === kind) && (format === '*' || row.format === format))
   return h('section',{className:'pw-docs pw-fade'},
-    h('div',{className:'pw-doc-head'},h('h2',null,'文档'),h(Button,{onClick:onBin},'回收站'),h(Button,{variant:'primary',disabled:uploading,onClick:()=>picker.current.click()},uploading?'正在上传…':'上传文档'),
+    h(PageHead, { eyebrow:'Archive', title:'文档' },
+      h(Button,{size:'sm',onClick:onBin},'回收站'),
+      h(Button,{size:'sm',variant:'primary',disabled:uploading,onClick:()=>picker.current.click()},uploading?'正在上传…':'上传文档'),
       h('input',{ref:picker,type:'file',multiple:true,hidden:true,accept:'.docx,.pdf,.md,.markdown,.txt',onChange:e=>{const files=Array.from(e.target.files);e.target.value='';void upload(files)}})),
+    h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
     h('p',{className:'pw-doc-hint'},'支持 Word、文字版 PDF、TXT 和 Markdown，单份上限 15 MB。上传后由当前 DSH 模型生成带出处的总结。'),
     h('div',{className:'pw-doc-filters'},docField('按名称搜索',h('input',{type:'search',placeholder:'输入文件名',value:query,onChange:e=>setQuery(e.target.value)})),
       filter('家族',family,setFamily,['',...families]),filter('内容种类',kind,setKind,['',...kinds]),filter('文件格式',format,setFormat,unique('format'),formatName)),
@@ -960,13 +1217,15 @@ function PreparationForm({ interviews, busy, sources, setSources }) {
     h('div',{className:'pw-tools'},...['file','record'].map(type=>h(Button,{key:type,disabled:busy,onClick:()=>setPicker(type)},
       (type==='file'?'选择文件':'选择已有记录')+'（'+sources.filter(s=>s.archive===(type==='record')).length+'）'))),
     sources.length>0
-      ? h('p',{className:'pw-doc-hint'},sources.map(s=>s.name).join('、'))
+      ? h('ul',{className:'pw-prep-list'},sources.map(s=>h('li',{key:(s.archive?'r:':'f:')+s.id},
+        h('span',{className:'pw-prep-name',title:s.name},s.name),
+        h('button',{type:'button',className:'pw-prep-remove',title:'不再引用', 'aria-label':'不再引用 '+s.name,onClick:()=>toggle(s)},'✕'))))
       : h('p',{className:'pw-doc-hint'},'选择要引用的文件或记录后，再点「开始访谈」。'),
     picker && h(SourcePicker,{title:picker==='file'?'选择文件':'选择已有记录',rows:picker==='file'?files:records,selected:sources,toggle,onClose:()=>setPicker(''),
       loading:picker==='file' && loading,error:picker==='file' && error,retry:reload}))
 }
 
-function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }) {
+function InterviewLanding({ onStart, busy, respondents, interviews }) {
   const [title, setTitle] = useState('')
   const [mode, setMode] = useState('human')
   const [references, setReferences] = useState(false)
@@ -1132,15 +1391,20 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
           }),
         ),
         h('div', { className:'pw-start-actions' },
-          mode === 'human' ? h(Button, {
-            variant: references ? 'accent' : 'ghost',
+          mode === 'human' && h(Button, {
+            variant: 'ghost',
             'aria-expanded': references, 'aria-controls': 'pw-references',
             title: '引用文档库里的文件或过往访谈，作为这次访前的材料',
             onClick: toggleReferences,
-          }, sources.length ? `引用文件（${sources.length}）` : '引用文件')
-            : h('span',null,modelLabel),
+            // 次要动作也用红色系：未展开是红字红边，展开后填成淡红，和右侧主按钮拉开层次。
+            style: references
+              ? { background: T.accentWash, color: T.accentDeep, borderColor: '#bc858f' }
+              : { background: T.card, color: T.accent, borderColor: '#bc858f' },
+          }, sources.length ? `引用文件（${sources.length}）` : '引用文件'),
           h(Button, {
             variant: 'primary', disabled: busy || missingSources, onClick: start,
+            // 模拟访谈不显示模型路由；开始按钮始终靠右，与真人访谈位置一致。
+            style: { marginLeft: 'auto' },
             title: missingSources ? '先选择要引用的文件或记录' : undefined,
           },
             startingWithSources ? '正在准备访谈…' : busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
@@ -2201,15 +2465,9 @@ function Records({ interviews, folders, onTrash, onBin, onOpen, onExport, onEnd,
     setCreating(false)
   }
 
-  const header = h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 6 } },
-    h('div', null,
-      h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.accent, textTransform: 'uppercase', marginBottom: 8 } }, 'Archive'),
-      h('h2', { style: { fontFamily: T.sans, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '访谈记录'),
-    ),
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
-      h(Button,{size:'sm',onClick:onBin},'回收站'),
-      h('span', { style: { fontFamily: T.sans, fontSize: 12, color: T.faint, letterSpacing: '.06em' } }, `共 ${interviews.length} 场`),
-    ),
+  const header = h(PageHead, { eyebrow: 'Archive', title: '访谈记录' },
+    h(Button,{size:'sm',onClick:onBin},'回收站'),
+    h('span', { className: 'pw-page-meta' }, `共 ${interviews.length} 场`),
   )
 
   if (interviews.length === 0) {
@@ -2375,15 +2633,9 @@ function Settings({ config }) {
   )
 
   return h('div', { className: 'pw-fade', style: { padding: '0 0 30px' } },
-    h('div', { style: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 } },
-      h('div', null,
-        h('div', { style: { fontFamily: T.sans, fontSize: 10, letterSpacing: '.3em', color: T.accent, textTransform: 'uppercase', marginBottom: 8 } }, 'Interviewer'),
-        h('h2', { style: { fontFamily: T.sans, fontSize: 26, fontWeight: 600, margin: 0, color: T.ink, letterSpacing: '.02em' } }, '采访者设置'),
-      ),
-      h('div', { style: { display: 'flex', gap: 8 } },
-        h(Pill, { tone: 'accent', children: `采访者 v${interviewer.version ?? ''}` }),
-        h(Pill, { children: '只读' }),
-      ),
+    h(PageHead, { eyebrow: 'Interviewer', title: '采访者设置' },
+      h(Pill, { tone: 'accent', children: `采访者 v${interviewer.version ?? ''}` }),
+      h(Pill, { children: '只读' }),
     ),
     h(OrnamentRule, { style: { margin: '16px 0 20px' } }),
     h('p', { style: { fontFamily: T.sans, fontSize: 12.5, color: T.muted, lineHeight: 1.9, margin: '0 0 26px' } },
@@ -3595,7 +3847,6 @@ function WorkbenchPage() {
       })
       : h(InterviewLanding, {
         busy, interviews,
-        modelLabel: 'DSH 默认模型',
         respondents: config?.respondents ?? [],
         onStart: start,
       })
