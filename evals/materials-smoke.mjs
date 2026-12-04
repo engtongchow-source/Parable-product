@@ -60,25 +60,19 @@ async function smoke(ctx) {
       const res=await fetch(base+'/preparations/'+prep.id+'/sources/'+clue.source+'?p='+clue.p)
       assert.ok((await res.json()).some(row=>row.p===clue.p && row.text.includes(clue.quote)))
     }
-    const created=await post('interviews',{preparationId:prep.id,host:'ai'})
+    const created=await post('interviews',{preparationId:prep.id})
     assert.equal(created.messages[0].content,prep.evidence[0].question)
     assert.equal((await post('interviews',{preparationId:prep.id})).id,created.id)
     const route='interviews/'+created.id+'/'
     await post(route+'answer',{content:answer})
     const continued=await post(route+'step',{})
     assert.equal(continued.messages.length,3)
-    await post(route+'host',{host:'lawyer'})
-    const suggestion=await post(route+'suggest',{draft:[{actor:'respondent',text:'我想让孩子自己选择。'}]})
-    assert.ok(suggestion.question.trim())
-    const actual={id:'synthetic-segment-001',actor:'interviewer',content:'您后来怎样改变主意的？'}
-    for(let i=0;i<2;i++) assert.equal((await post(route+'live',{segments:[actual]})).messages.length,4)
-    const switched=await post(route+'host',{host:'ai'})
-    assert.equal(switched.messages[3].content,actual.content)
-    assert.ok(!JSON.stringify(switched).includes(secret))
+    assert.ok(!JSON.stringify(continued).includes(secret))
     assert.ok(!modelInputs.join('').includes(secret))
     const ended=await post(route+'finish',{})
     assert.equal(ended.status,'ended')
-    assert.equal((await fetch(base+'/'+route+'live',{method:'POST',body:'{"segments":[]}'})).status,409)
+    // 主持方式改为单一 AI 主持后，接手、现场建议与分角色听写接口一并移除。
+    assert.equal((await fetch(base+'/'+route+'suggest',{method:'POST',body:'{}'})).status,404)
     if (!ctx) {
       // 回收站使用生产 HTTP 路由。先建立引用，再分别回收原文档与由它导入的记录。
       const get = async path => {
@@ -166,7 +160,7 @@ async function smoke(ctx) {
       assert.ok(data.evidence.some(x=>x.quote.includes('文末例外')))
       await assert.rejects(()=>askModel({...fixture,llm:{async *stream(){yield {type:'finish',reason:{kind:'error',failure:{code:'MISSING_CREDENTIAL'}}} } }},'测',{}),/MISSING_CREDENTIAL/)
     }
-    return {version:VERSION,evidence:prep.evidence.length,opening:created.messages[0].content,followup:continued.messages[2].content,lawyerSuggestion:suggestion.question}
+    return {version:VERSION,evidence:prep.evidence.length,opening:created.messages[0].content,followup:continued.messages[2].content}
   } finally {
     if (server?.listening) await new Promise(resolve=>server.close(resolve))
     // 清理仅限 mkdtemp 创建、位于系统临时目录的虚构测试档案。

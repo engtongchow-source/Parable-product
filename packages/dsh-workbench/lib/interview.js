@@ -329,7 +329,6 @@ export async function appendAnswer(store, id, content) {
     const interview = await readInterview(store, id)
     if (!interview) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
     if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
-    if (interview.host === 'lawyer') throw Object.assign(new Error('请在律师面板记录实际发言'), { statusCode: 409 })
     appendMessage(interview, 'respondent', content ?? '')
     await writeInterview(store, interview)
     return interview
@@ -348,7 +347,6 @@ export async function runInterviewerTurn(ctx, store, interview, onText) {
     const latest = await readInterview(store, interview.id)
     if (!latest) throw Object.assign(new Error('这场访谈的记录已不存在'), { statusCode: 404 })
     interview = latest
-    if (interview.host === 'lawyer') throw Object.assign(new Error('律师主持时请使用追问建议'), { statusCode: 409 })
     if (interview.status === 'ended') throw Object.assign(new Error('这场访谈已经结束'), { statusCode: 409 })
     const last = interview.messages.at(-1)
     if (!last || last.actor !== 'respondent') return interview
