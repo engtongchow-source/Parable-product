@@ -6,7 +6,7 @@ const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.7'
+const CLIENT_VERSION = '0.7.8'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -348,7 +348,9 @@ const CSS = `
  .pw-session-aside { z-index:8; justify-self:end; width:min(100%,360px); box-shadow:0 8px 26px #2D241D33 }
 }
 
-.pw-nav-dot { width: 5px; height: 5px; transform: rotate(45deg); background: #bc858f; display: inline-block; }
+.pw-nav-tab { display:flex; align-items:center; justify-content:center; min-height:42px; padding:8px 18px; line-height:1.35; text-align:center; white-space:nowrap; }
+.pw-nav-label { position:relative; display:inline-flex; align-items:center; gap:9px; }
+.pw-nav-dot { position:absolute; inset-inline-end:calc(100% + 7px); top:50%; width:5px; height:5px; transform:translateY(-50%) rotate(45deg); background:#bc858f; }
 .pw-colophon { display: flex; align-items: center; justify-content: center; gap: 12px;
   padding: 20px 44px 22px; color: #6e747d; font-family: ${T.sans};
   font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; }
@@ -2775,21 +2777,21 @@ function Shell({ children, tab, onTab, status, version, wall = false, conversati
     },
       TABS.map((item) => h('button', {
         key: item.id, type: 'button', onClick: () => onTab(item.id),
-        className: 'pw-btn',
+        className: 'pw-btn pw-nav-tab', 'aria-current':tab === item.id ? 'page' : undefined,
         style: {
-          display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer',
-          background: tab === item.id ? T.accentMist : 'transparent', border: 'none', borderBottom: `2px solid ${tab === item.id ? T.accent : 'transparent'}`,
+          cursor: 'pointer',
+          background: tab === item.id ? T.accentMist : 'transparent', border: 'none',
+          boxShadow: tab === item.id ? `inset 0 -2px 0 ${T.accent}` : undefined,
           borderRadius: '8px 8px 0 0',
-          padding: '0 18px 14px', fontFamily: T.sans, fontSize: 13.5,
+          fontFamily: T.sans, fontSize: 13.5,
           fontWeight: tab === item.id ? 600 : 500, color: tab === item.id ? T.accentDeep : T.muted,
           marginBottom: -1,
         },
       },
-        tab === item.id ? h('span', { className: 'pw-nav-dot' }) : null,
-        item.index
-          ? h('span', { style: { fontFamily: T.sans, fontSize: 10.5, color: tab === item.id ? T.accent : (walled ? '#4a4f57' : T.faint), letterSpacing: '.1em' } }, item.index)
-          : null,
-        item.label,
+        h('span',{className:'pw-nav-label'},
+          tab === item.id && h('span',{className:'pw-nav-dot','aria-hidden':true}),
+          item.index && h('span',{style:{fontSize:10.5,color:tab === item.id ? T.accent : (walled ? '#4a4f57' : T.faint),letterSpacing:'.1em'}},item.index),
+          item.label),
       )),
     ),
     h('main', {
