@@ -11,7 +11,7 @@ let createPortal = null
 try { createPortal = require('react-dom').createPortal ?? null } catch { /* 老宿主没有 react-dom */ }
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.13'
+const CLIENT_VERSION = '0.7.14'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -2495,7 +2495,10 @@ function CaseStrip() {
 
   return h('section', { className: 'pw-about-sec pw-cases-section', 'aria-labelledby': 'pw-case-title' },
     h('div', { className: 'pw-cases-heading' },
-      h('h3', { id: 'pw-case-title' }, '专业管理经验'),
+      h('h3', {
+        id: 'pw-case-title',
+        style: { fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.ink, margin: '0 0 5px' },
+      }, '专业管理经验'),
       h('p', null, '八个家族案例，呈现接班、放权和制度延续中的不同取舍。点开卡片可看完整调研。')),
     h('ul', { id: 'pw-case-list', className: 'pw-cases-list', ref: track, tabIndex: 0,
       'aria-label': '八个家族传承案例', onKeyDown: navigate },
@@ -2721,11 +2724,6 @@ function About() {
     ),
 
     h(CaseStrip),
-
-    h('div', { className: 'pw-about-foot' },
-      `依据采访者 v2.6.10 的人设、Skills 与愿景状态契约整理；工作台 v${CLIENT_VERSION}。`,
-      h('br'),
-      '模拟访谈是研发测试手段，模拟回答由模型生成，不代表真实家族访谈结果。'),
   )
 }
 
