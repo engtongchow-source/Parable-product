@@ -11,7 +11,7 @@ let createPortal = null
 try { createPortal = require('react-dom').createPortal ?? null } catch { /* 老宿主没有 react-dom */ }
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.12'
+const CLIENT_VERSION = '0.7.13'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -450,6 +450,26 @@ const CSS = `
 .pw-cases-range:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 4px; border-radius: 999px; }
 .pw-cases-count { color: ${T.muted}; font: 11.5px/1.5 ${T.sans}; white-space: nowrap; }
 .pw-cases-footnote { margin: 9px 0 0; color: ${T.muted}; font-size: 11.5px; line-height: 1.7; }
+.pw-case-report {
+  display: flex; flex-direction: column; width: min(1080px, 96vw); height: min(88vh, 920px);
+  background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px rgba(20, 20, 20, .28);
+}
+.pw-case-report-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 15px 20px; border-bottom: 1px solid #e9ebee; background: #fbfbfc;
+}
+.pw-case-report-title { font-family: ${T.sans}; font-size: 17px; font-weight: 600; color: ${T.ink}; }
+.pw-case-report-sub { margin-top: 3px; font-family: ${T.sans}; font-size: 12px; color: ${T.muted}; }
+.pw-case-report-close {
+  border: none; background: none; padding: 0 4px; cursor: pointer; line-height: 1;
+  font-family: ${T.sans}; font-size: 24px; color: ${T.faint};
+}
+.pw-case-report-close:hover { color: ${T.ink}; }
+.pw-case-report-frame { flex: 1; width: 100%; border: 0; background: #ffffff; }
+.pw-case-report-loading {
+  flex: 1; display: grid; place-items: center; padding: 24px;
+  font-family: ${T.sans}; font-size: 13px; color: ${T.muted};
+}
 @media (max-width: 540px) {
   .pw-cases-heading h3 { font-size: 19px; }
 }
@@ -2428,6 +2448,7 @@ function CaseStrip() {
   const frame = useRef(0)
   const [progress, setProgress] = useState(0)
   const [scrollable, setScrollable] = useState(false)
+  const [openCase, setOpenCase] = useState(null)
 
   const sync = () => {
     const node = track.current
@@ -2482,9 +2503,12 @@ function CaseStrip() {
         h('a', {
           className: 'pw-case',
           href: `/parable-api/cases/${item.slug}`,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          title: `在新标签页打开「${item.name}」完整调研`,
+          title: `打开「${item.name}」完整调研`,
+          onClick: (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return
+            event.preventDefault()
+            setOpenCase(item)
+          },
         },
           h('div', { className: 'pw-case-head' }, h('h4', null, item.name), h('span', { className: 'pw-case-years' }, item.years)),
           h('div', { className: 'pw-case-kind' }, item.kind),
@@ -2506,7 +2530,70 @@ function CaseStrip() {
       }),
       h('span', { className: 'pw-cases-count', 'aria-hidden': true }, '拖动浏览')),
     h('p', { className: 'pw-cases-footnote' }, '案例依据公开报道、公司公告与法院判决整理。卡片中的经验为研究归纳，末行记录案例整理时的进展。'),
+    openCase && h(CaseReportModal, { item: openCase, onClose: () => setOpenCase(null) }),
   )
+}
+
+/**
+ * 案例完整调研：在工作台里用遮罩阅读。
+ * 不新开标签页——独立标签页拿不到工作台的连接凭据，会被拦成 401。
+ */
+function CaseReportModal({ item, onClose }) {
+  const [state, setState] = useState({ status: 'loading', value: '' })
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    let objectUrl = ''
+    const load = async () => {
+      try {
+        const response = await fetch(`/parable-api/cases/${item.slug}`)
+        if (!response.ok) throw new Error(response.status === 404 ? '没有找到这份调研' : `读取失败（${response.status}）`)
+        if (item.pdf) {
+          const blob = await response.blob()
+          objectUrl = URL.createObjectURL(blob)
+          if (alive) setState({ status: 'ready', value: objectUrl, pdf: true })
+        } else {
+          const text = await response.text()
+          if (alive) setState({ status: 'ready', value: text, pdf: false })
+        }
+      } catch (cause) {
+        if (alive) setError(String(cause?.message ?? cause))
+      }
+    }
+    load()
+    return () => {
+      alive = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [item.slug])
+
+  useEffect(() => {
+    const onKey = (event) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const body = error
+    ? h('div', { className: 'pw-case-report-loading' }, error)
+    : state.status !== 'ready'
+      ? h('div', { className: 'pw-case-report-loading' }, '正在打开完整调研…')
+      : h('iframe', {
+          className: 'pw-case-report-frame',
+          title: `${item.name}完整调研`,
+          sandbox: state.pdf ? undefined : 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals',
+          srcDoc: state.pdf ? undefined : state.value,
+          src: state.pdf ? state.value : undefined,
+        })
+
+  return h(Overlay, { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
+    h('div', { className: 'pw-case-report', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${item.name}完整调研` },
+      h('div', { className: 'pw-case-report-head' },
+        h('div', null,
+          h('div', { className: 'pw-case-report-title' }, item.name),
+          h('div', { className: 'pw-case-report-sub' }, `${item.years} · ${item.kind}`)),
+        h('button', { type: 'button', className: 'pw-case-report-close', 'aria-label': '关闭', onClick: onClose }, '×')),
+      body))
 }
 
 function About() {
