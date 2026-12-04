@@ -310,7 +310,7 @@ const CSS = `
 @media(max-width:800px) { .pw-doc-spread { grid-template-columns:1fr } .pw-doc-field { min-width:0 } }
 
 .pw-session { display:flex; flex-direction:column; flex:1; width:100%; min-width:0; min-height:0; container:session / inline-size }
-.pw-session-body { flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:contain; padding-block-start:clamp(12px,3vh,26px); container:interview-body / size }
+.pw-session-body { flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:contain; container:interview-body / size }
 .pw-session-grid { position:relative; display:grid; align-items:start; gap:20px; grid-template-columns:minmax(0,1fr) }
 .pw-session-grid.has-sidebar { grid-template-columns:minmax(0,1fr) clamp(280px,29cqw,380px) }
 .pw-session-main { min-width:0 }
@@ -338,8 +338,7 @@ const CSS = `
 .pw-passage small { display:block; color:#5f656e }
 .pw-passage mark { background:${T.accentWash}; color:${T.accentDeep} }
 .pw-evidence summary { cursor:pointer; padding:7px 0; color:#4a4f57 }
-.pw-session-tools { margin:12px 0; font-size:13px }
-.pw-session-head { flex-wrap:wrap }
+.pw-session-head { flex:none; flex-wrap:wrap; padding-block-start:clamp(12px,3vh,26px) }
 .pw-session-head > div { flex-wrap:wrap; min-width:0 }
 .pw-session-dock { flex:none; max-height:45%; overflow:auto; border-top:1px solid ${T.line}; padding-block:8px 4px }
 .pw-session-dock.is-resizable { max-height:none; display:flex; flex-direction:column; padding-top:0 }
@@ -1720,7 +1719,6 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   const ended = interview.status === 'ended'
   const simulation = interview.mode === 'simulation'
   const respondentName = interview.respondentName || interview.snapshot?.respondent?.name || ''
-  const [readAloud, setReadAloud] = useState(false)
   const waiting = !ended && last?.actor === 'interviewer'
   const showAnswer = !ended && !simulation && (waiting || busy)
 
@@ -1745,6 +1743,19 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   useEffect(() => {
     if (sidebarTab && !visibleSidebarTab) setSidebarTab(null)
   }, [sidebarTab,visibleSidebarTab])
+
+  // 每次进入一场访谈都展开「访谈进展」；窄屏时侧栏会盖住对话，保持收起。
+  React.useLayoutEffect(() => {
+    if (!showProgress) return
+    if ((sessionRef.current?.clientWidth ?? 0) <= 850) return
+    setSidebarTab(prev => prev ?? 'progress')
+    // 侧栏占去宽度后对话会重新折行，留在底部时才补一次滚动。
+    const frame = requestAnimationFrame(() => {
+      const page = bodyRef.current
+      if (page && followingLatest.current) page.scrollTop = page.scrollHeight
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [interview.id])
 
   const visionState = useMemo(() => {
     for (let index = interview.messages.length - 1; index >= 0; index -= 1) {
@@ -1842,14 +1853,6 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     }
   }
 
-  useEffect(() => {
-    if (voicePhase || !readAloud || ended || last?.actor !== 'interviewer' || !window.speechSynthesis) return
-    const utterance = new SpeechSynthesisUtterance(last.content)
-    utterance.lang = 'zh-CN'
-    window.speechSynthesis.speak(utterance)
-    return () => window.speechSynthesis.cancel()
-  }, [readAloud, last?.id, ended])
-
   const pending = preview?.text ? {actor:preview.action === 'simulate' ? 'respondent' : 'interviewer', content:preview.text} : null
   const displayMessages = pending ? [...interview.messages, pending] : interview.messages
   const isAnimatedQuestion = message => message.actor === 'interviewer' && (message === pending || message.id === animation?.messageId)
@@ -1877,8 +1880,8 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         (interview.preparationId || showProgress) && h(Button, {
           buttonRef:sidebarToggle, size:'sm', variant:visibleSidebarTab ? 'accent' : 'ghost',
           'aria-expanded':Boolean(visibleSidebarTab), 'aria-controls':'pw-interview-sidebar',
-          onClick:event=>visibleSidebarTab ? closeSidebar() : openSidebar(interview.preparationId ? 'brief' : 'progress',event.currentTarget),
-        }, visibleSidebarTab ? '收起侧栏' : interview.preparationId ? '访前简报' : '访谈进展'),
+          onClick:event=>visibleSidebarTab ? closeSidebar() : openSidebar(showProgress ? 'progress' : 'brief',event.currentTarget),
+        }, visibleSidebarTab ? '收起侧栏' : showProgress ? '访谈进展' : '访前简报'),
         h(Button, { size: 'sm', onClick: () => onExport('md') }, '导出'),
         h(Button, {
           size: 'sm',
@@ -1905,8 +1908,6 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         }, '新建访谈'),
       ),
     )
-  const sessionTools = !ended && interview.mode === 'human' && h('div',{className:'pw-tools pw-session-tools'},
-      h('label',null,h('input',{type:'checkbox',checked:readAloud,disabled:!window.speechSynthesis,onChange:e=>setReadAloud(e.target.checked)}),'朗读 AI 问题'))
   const history = h('div', {className:'pw-session-history',role:'region','aria-label':'访谈对话'},
     h('div', { className: 'pw-thread' }),
     h('div', { className: 'pw-thread-top' }),
@@ -2035,10 +2036,10 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
       )
 
   return h('section',{className:'pw-fade pw-session',ref:sessionRef},
+    header,
     h('div',{className:'pw-session-body pw-scroll',ref:bodyRef},
-      header,
       h('div',{className:visibleSidebarTab ? 'pw-session-grid has-sidebar' : 'pw-session-grid'},
-        h('div',{className:'pw-session-main'},sessionTools,history),
+        h('div',{className:'pw-session-main'},history),
         tabs.length>0 && h(InterviewSidebar,{tabs,active:visibleSidebarTab,onTab:setSidebarTab,onClose:closeSidebar,panelRef:sidebar}))),
     h(InterviewDock,{available,resizable:showAnswer},composer))
 }
