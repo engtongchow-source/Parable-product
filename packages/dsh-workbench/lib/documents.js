@@ -14,7 +14,27 @@ const json = async (path, fallback) => {
 }
 const classification = value => String(value ?? '').trim().slice(0, 80)
 
-const instruction = '按这一部分原文的内容写中文文档总结。返回 JSON 对象 {"sections":[{"title":"具体主题","body":"一至三句概括，明确谁说了什么","citations":[{"p":整数段号,"quote":"该段内连续、逐字的短引文"}]}]}。每块一到三个小节。每节的事实都要有引文支持，可引用多段；保留否定、例外与归属。'
+const instruction = '按这一部分原文的内容写中文文档总结。返回 JSON 对象 {"sections":[{"title":"具体主题","body":"一至三句概括，明确谁说了什么；每处受引文支持的句子末尾用 [序号] 标注，序号对应该小节 citations 的第几条","citations":[{"p":整数段号,"quote":"该段内连续、逐字的短引文"}]}]}。每块一到三个小节。每节的事实都要有引文支持，可引用多段；保留否定、例外与归属。序号只用于标注出处，不要在正文里另写解释。'
+
+/**
+ * 正文里的 [n] 指向本小节第 n 条引文。取出句子位置后把标记从正文删掉：存档只保留干净正文，
+ * 页面再按全文档连续编号把 [n] 插回原句末。越界或重复的标记直接丢弃，不因此判分析失败。
+ */
+function takeMarks(body, count) {
+  const at = new Array(count).fill(null)
+  let cleaned = '', cursor = 0, match
+  const marks = /[\[【]\s*(\d{1,3})\s*[\]】]/g
+  while ((match = marks.exec(body))) {
+    cleaned += body.slice(cursor, match.index)
+    const index = Number(match[1])
+    if (index >= 1 && index <= count && at[index - 1] === null) at[index - 1] = cleaned.length
+    cursor = match.index + match[0].length
+  }
+  cleaned += body.slice(cursor)
+  const lead = cleaned.length - cleaned.trimStart().length
+  const text = cleaned.trim()
+  return { text, at: at.map(value => value === null ? null : Math.max(0, Math.min(text.length, value - lead))) }
+}
 
 /** 段号与段内偏移必须同时匹配。长段切块后也要回到整段的坐标系。 */
 function verifySections(reply, chunk) {
@@ -28,7 +48,9 @@ function verifySections(reply, chunk) {
       if (!line) throw invalid('引文与原文不符，请重试分析', 502)
       return { p: line.p, quote: citation.quote, offset: line.offset + line.text.indexOf(citation.quote) }
     })
-    return { title: section.title.trim(), body: section.body.trim(), citations }
+    const { text, at } = takeMarks(section.body, citations.length)
+    if (!text) throw invalid('总结小节缺少正文或出处', 502)
+    return { title: section.title.trim(), body: text, citations: citations.map((citation, index) => ({ ...citation, at: at[index] })) }
   })
 }
 
@@ -199,11 +221,12 @@ export function documentArchive(ctx, store) {
       await withInterviewLock(file(source.id, 'document'), () => register(source, new Date().toISOString(), 'pending'))
       return this.analyze(source.id)
     },
-    async analyze(id) {
+    async analyze(id, reanalyze = false) {
       const doc = await entry(id)
       await withInterviewLock(file(id, 'summary'), async () => {
         const summary = await json(file(id, 'summary'))
-        if (summary?.status === 'done') return
+        // 已完成的总结只有在明确要求重新分析时才重跑：新提示词会生成逐块新缓存。
+        if (summary?.status === 'done' && !reanalyze) return
         if (summary?.status !== 'pending') await writeJson(file(id, 'summary'), { status: 'pending' })
         schedule(id)
       })

@@ -137,7 +137,8 @@ export function docxParagraphs(xml) {
  * @returns {{label: string, body: string} | null}
  */
 function speakerLine(line) {
-  const stripped = line.replace(TIME_PREFIX, '')
+  // 入库时正文会整理成 Markdown，说话人写成 `**名字**：`；先剥掉标记再认称呼。
+  const stripped = line.replace(TIME_PREFIX, '').replace(/^\*\*([^*]{1,12})\*\*/, '$1')
   const match = /^([^：:\s]{1,12})\s*[：:]\s*(.*)$/.exec(stripped)
   if (!match) return null
   const label = match[1].trim()
@@ -303,8 +304,9 @@ export function parseDocument(buffer, filename) {
 export function transcriptFromText(text, filename, format) {
   const name = String(filename ?? '')
   const parsed = parseTranscript(text)
-  // 标题优先取文件里第一行短标题，否则用文件名。
-  const firstLine = text.split('\n').find((line) => line.trim())?.trim() ?? ''
+  // 标题优先取文件里第一行短标题，否则用文件名。入库后的正文第一行带 `# `，先剥掉标记。
+  const firstLine = (text.split('\n').find((line) => line.trim())?.trim() ?? '')
+    .replace(/^#{1,6}\s+/, '').replace(/\*\*/g, '')
   const title = firstLine && firstLine.length <= 40 && !/[：:]/.test(firstLine)
     ? firstLine
     : titleFromFilename(name)
