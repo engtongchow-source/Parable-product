@@ -35,7 +35,7 @@ import { documentArchive } from './documents.js'
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.7.11'
+export const VERSION = '0.7.12'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel', 'llm']
@@ -129,6 +129,41 @@ async function readRawBody(req, limit = MAX_IMPORT_BYTES, tooLarge = '文件太�
   return Buffer.concat(chunks)
 }
 
+/** 案例原始调研：cases/reports/<slug>.html 或 .pdf，按顺序查找。 */
+const REPORT_TYPES = [
+  ['.html', 'text/html; charset=utf-8'],
+  ['.pdf', 'application/pdf'],
+]
+
+/**
+ * 发送一份案例原始调研，供说明页的案例卡在新标签页打开。
+ * HTML 以沙箱方式返回：页内脚本（目录、打印按钮）照常运行，
+ * 但不与工作台同源，拿不到登录态，也调不了 /parable-api。
+ * @param {import('node:http').ServerResponse} res
+ * @param {string} slug 已经过 [a-z0-9-] 校验
+ */
+async function sendCaseReport(res, slug) {
+  for (const [ext, type] of REPORT_TYPES) {
+    let file
+    try {
+      file = await readFile(new URL(`../cases/reports/${slug}${ext}`, import.meta.url))
+    } catch {
+      continue
+    }
+    res.statusCode = 200
+    res.setHeader('content-type', type)
+    res.setHeader('cache-control', 'private, max-age=3600')
+    res.setHeader('x-content-type-options', 'nosniff')
+    if (ext === '.html') {
+      res.setHeader('content-security-policy', 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals')
+    }
+    res.setHeader('content-length', file.length)
+    res.end(file)
+    return
+  }
+  reply(res, 404, { error: '没有这份案例调研', code: 'NOT_FOUND' })
+}
+
 /**
  * Cordis 插件入口。
  * @param {import('@deepseek-ai/cordis').Context} ctx
@@ -205,6 +240,12 @@ export function apply(ctx, config = {}) {
           res.setHeader('cache-control', 'public, max-age=3600')
           res.setHeader('content-length', file.length)
           res.end(file)
+          return
+        }
+
+        const report = /^\/cases\/([a-z0-9-]+)$/.exec(route)
+        if (report && method === 'GET') {
+          await sendCaseReport(res, report[1])
           return
         }
 

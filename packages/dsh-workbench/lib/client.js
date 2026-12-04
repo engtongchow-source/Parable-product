@@ -11,7 +11,7 @@ let createPortal = null
 try { createPortal = require('react-dom').createPortal ?? null } catch { /* 老宿主没有 react-dom */ }
 
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.9'
+const CLIENT_VERSION = '0.7.12'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -407,22 +407,48 @@ const CSS = `
 .pw-cases-heading h3 { margin: 0 0 5px; font-family: ${T.sans}; font-size: 23px; font-weight: 600; color: ${T.ink}; }
 .pw-cases-heading p { margin: 0; color: ${T.muted}; font-size: 13px; line-height: 1.8; }
 .pw-cases-list {
-  display: flex; align-items: stretch; gap: 12px; margin: 0; padding: 2px 1px 9px; list-style: none;
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  display: flex; align-items: stretch; gap: 12px; margin: 0; padding: 2px 1px 12px; list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity;
 }
-.pw-cases-list.is-static { scrollbar-width: thin; scrollbar-color: #8b9199 transparent; }
+.pw-cases-list::-webkit-scrollbar { display: none; }
 .pw-cases-list:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 2px; }
-.pw-cases-help { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pw-case-item { flex: 0 0 min(82%, 270px); min-width: 0; display: flex; scroll-snap-align: start; }
 .pw-case {
-  box-sizing: border-box; flex: 0 0 min(82%, 270px); min-width: 0; display: flex; flex-direction: column; gap: 7px;
+  box-sizing: border-box; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px;
   padding: 14px 15px 12px; background: ${T.card}; border: 1px solid ${T.line}; border-radius: 12px;
+  text-decoration: none; color: inherit;
+  transition: border-color .16s ease, box-shadow .16s ease;
 }
+.pw-case:hover { border-color: ${T.accent}; box-shadow: 0 10px 24px -18px rgba(125, 48, 59, .55); }
+.pw-case:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 2px; }
 .pw-case-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .pw-case-head h4 { margin: 0; color: ${T.ink}; font: 600 17px/1.45 ${T.sans}; }
 .pw-case-years { color: ${T.accent}; font: 12px/1.5 ${T.sans}; white-space: nowrap; }
 .pw-case-kind, .pw-case-result { color: ${T.muted}; font-size: 12px; line-height: 1.6; }
 .pw-case-line { margin: 0; color: ${T.ink}; font-size: 13px; line-height: 1.7; }
 .pw-case-result { border-top: 1px solid ${T.lineSoft}; margin: auto 0 0; padding-top: 7px; }
+.pw-case-more { color: ${T.accent}; font: 12px/1.6 ${T.sans}; }
+.pw-cases-rail { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; }
+.pw-cases-range {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0;
+  border-radius: 999px; cursor: pointer; background-color: transparent; background-repeat: no-repeat;
+  background-image: linear-gradient(to right, ${T.accent} 0 var(--pw-fill, 0%), #cfd3d8 var(--pw-fill, 0%) 100%);
+  background-size: 100% 8px; background-position: 0 50%;
+}
+.pw-cases-range:disabled { cursor: default; opacity: .45; }
+.pw-cases-range::-webkit-slider-runnable-track { height: 8px; background: transparent; border-radius: 999px; }
+.pw-cases-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 34px; height: 16px; margin-top: -4px; border-radius: 999px;
+  background: ${T.accent}; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .28); cursor: grab;
+}
+.pw-cases-range:active::-webkit-slider-thumb { cursor: grabbing; }
+.pw-cases-range::-moz-range-track { height: 8px; background: transparent; border-radius: 999px; }
+.pw-cases-range::-moz-range-thumb {
+  width: 34px; height: 16px; border-radius: 999px; background: ${T.accent}; border: 2px solid #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .28); cursor: grab;
+}
+.pw-cases-range:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 4px; border-radius: 999px; }
+.pw-cases-count { color: ${T.muted}; font: 11.5px/1.5 ${T.sans}; white-space: nowrap; }
 .pw-cases-footnote { margin: 9px 0 0; color: ${T.muted}; font-size: 11.5px; line-height: 1.7; }
 @media (max-width: 540px) {
   .pw-cases-heading h3 { font-size: 19px; }
@@ -2385,99 +2411,100 @@ function BridgeLane({ items }) {
   )
 }
 
-// 卡片摘要沿用案例库交付说明页预览。
+// 卡片摘要沿用案例库交付说明页预览；slug 对应 cases/reports/<slug>.html。
 const ABOUT_CASES = [
-  { name: '杉杉', years: '1989—2026', kind: '创始人突然离世 · 任职与继承脱节', line: '指定谁来任职，不等于说清谁来继承。', end: '上市公司控制权转入国资' },
-  { name: '镛记', years: '1942—2021', kind: '兄弟共同经营 · 合作基础破裂', line: '法院认定被破坏的，是一份没写进文件的共同理解。', end: '终审下令清盘控股公司，家族分流' },
-  { name: '海鑫', years: '1987—2016', kind: '创始人遇害 · 应急接班', line: '权力交到下一代，不等于经验、授权与风险应对也一起交接。', end: '停产重整，转入建龙体系后复产' },
-  { name: '正邦', years: '1985—2026', kind: '父子交接 · 周期高位扩张', line: '职位交接是一件事，控制权与治理能力的传承是长期过程。', end: '重整后家族失去上市公司控制权' },
-  { name: '李锦记', years: '1888—2026', kind: '三次分家后立家族宪法', line: '条文遇到没写到的情况，要回到当初为什么这样定。', end: '延续五代；酱料业务首任外姓主席' },
-  { name: 'SABIS', years: '1886 起', kind: '两个家族共有 · 用人政策制度化', line: '原则保留弹性，同时指定由谁来判断。', end: '政策十余稿获全体股东同意' },
-  { name: '新希望', years: '1982—2026', kind: '兄弟分业 · 父女组合式接班', line: '放权要拆成事项、额度和期限，才知道放到了哪一步。', end: '交接进行中' },
-  { name: '安踏', years: '1991—2026', kind: '兄弟共创 · 信托持股 · 下一代历练', line: '一次分配可以按贡献解释，下一代没参与那段创业。', end: '交接进行中' },
+  { slug: 'shanshan', name: '杉杉', years: '1989—2026', kind: '创始人突然离世 · 任职与继承脱节', line: '指定谁来任职，不等于说清谁来继承。', end: '上市公司控制权转入国资' },
+  { slug: 'yungkee', name: '镛记', years: '1942—2021', kind: '兄弟共同经营 · 合作基础破裂', line: '法院认定被破坏的，是一份没写进文件的共同理解。', end: '终审下令清盘控股公司，家族分流' },
+  { slug: 'haixin', name: '海鑫', years: '1987—2016', kind: '创始人遇害 · 应急接班', line: '权力交到下一代，不等于经验、授权与风险应对也一起交接。', end: '停产重整，转入建龙体系后复产' },
+  { slug: 'zhengbang', name: '正邦', years: '1985—2026', kind: '父子交接 · 周期高位扩张', line: '职位交接是一件事，控制权与治理能力的传承是长期过程。', end: '重整后家族失去上市公司控制权', pdf: true },
+  { slug: 'leekumkee', name: '李锦记', years: '1888—2026', kind: '三次分家后立家族宪法', line: '条文遇到没写到的情况，要回到当初为什么这样定。', end: '延续五代；酱料业务首任外姓主席' },
+  { slug: 'sabis', name: 'SABIS', years: '1886 起', kind: '两个家族共有 · 用人政策制度化', line: '原则保留弹性，同时指定由谁来判断。', end: '政策十余稿获全体股东同意' },
+  { slug: 'newhope', name: '新希望', years: '1982—2026', kind: '兄弟分业 · 父女组合式接班', line: '放权要拆成事项、额度和期限，才知道放到了哪一步。', end: '交接进行中' },
+  { slug: 'anta', name: '安踏', years: '1991—2026', kind: '兄弟共创 · 信托持股 · 下一代历练', line: '一次分配可以按贡献解释，下一代没参与那段创业。', end: '交接进行中' },
 ]
 
 function CaseStrip() {
   const track = useRef(null)
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [paused, setPaused] = useState(false)
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const [inView, setInView] = useState(false)
+  const frame = useRef(0)
+  const [progress, setProgress] = useState(0)
+  const [scrollable, setScrollable] = useState(false)
+
+  const sync = () => {
+    const node = track.current
+    if (!node) return
+    const max = node.scrollWidth - node.clientWidth
+    setScrollable(max > 4)
+    setProgress(max > 4 ? node.scrollLeft / max : 0)
+  }
 
   useEffect(() => {
     const node = track.current
-    const visibility = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.5), { threshold: 0.5 })
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onMotionChange = (event) => setReducedMotion(event.matches)
-    visibility.observe(node)
-    motion.addEventListener('change', onMotionChange)
+    if (!node) return
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(node)
+    const onScroll = () => {
+      cancelAnimationFrame(frame.current)
+      frame.current = requestAnimationFrame(sync)
+    }
+    node.addEventListener('scroll', onScroll, { passive: true })
     return () => {
-      visibility.disconnect()
-      motion.removeEventListener('change', onMotionChange)
+      observer.disconnect()
+      node.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame.current)
     }
   }, [])
 
-  useEffect(() => {
-    if (reducedMotion || paused || hovered || focused || !inView) return
+  // 拖动底部进度条：0–1000 映射到可滚动距离。
+  const seek = (event) => {
     const node = track.current
-    let period, frame, previousTime
-    let position = node.scrollLeft
-    let lastApplied = position
-    const measure = () => { period = node.children[ABOUT_CASES.length].offsetLeft - node.firstElementChild.offsetLeft }
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    measure()
-    const advance = (time) => {
-      const elapsed = Math.min(time - (previousTime ?? time), 40)
-      previousTime = time
-      if (!document.hidden && period > node.clientWidth) {
-        if (node.scrollLeft !== lastApplied) position = node.scrollLeft
-        // At the seam the same cards occupy the same positions in both runs.
-        position = (position + elapsed * 0.034) % period
-        node.scrollLeft = position
-        lastApplied = node.scrollLeft
-      }
-      frame = requestAnimationFrame(advance)
-    }
-    frame = requestAnimationFrame(advance)
-    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
-  }, [reducedMotion, paused, hovered, focused, inView])
+    if (!node) return
+    const max = node.scrollWidth - node.clientWidth
+    node.scrollLeft = (Number(event.target.value) / 1000) * max
+  }
 
   const navigate = (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.key === ' ' && !reducedMotion) {
-      event.preventDefault()
-      setPaused(value => !value)
-      return
-    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     const node = track.current
     const [first, second] = node.children
-    const direction = event.key === 'ArrowLeft' ? -1 : 1
-    node.scrollBy({ left: direction * (second.offsetLeft - first.offsetLeft), behavior: reducedMotion ? 'auto' : 'smooth' })
+    const stride = second ? second.offsetLeft - first.offsetLeft : node.clientWidth * 0.8
+    node.scrollBy({ left: (event.key === 'ArrowLeft' ? -1 : 1) * stride, behavior: 'smooth' })
   }
-  const cards = reducedMotion ? ABOUT_CASES : [...ABOUT_CASES, ...ABOUT_CASES]
 
   return h('section', { className: 'pw-about-sec pw-cases-section', 'aria-labelledby': 'pw-case-title' },
     h('div', { className: 'pw-cases-heading' },
       h('h3', { id: 'pw-case-title' }, '专业管理经验'),
-      h('p', null, '八个家族案例，呈现接班、放权和制度延续中的不同取舍。')),
-    h('p', { className: 'pw-cases-help', id: 'pw-cases-help' }, reducedMotion
-      ? '左右方向键浏览案例。'
-      : '聚焦时暂停。左右方向键浏览，空格键切换自动滚动。'),
-    h('ul', { id: 'pw-case-list', className: reducedMotion ? 'pw-cases-list is-static' : 'pw-cases-list', ref: track, tabIndex: 0,
-      'aria-label': '八个家族传承案例', 'aria-describedby': 'pw-cases-help',
-      onPointerEnter: (event) => { if (event.pointerType !== 'touch') setHovered(true) },
-      onPointerLeave: (event) => { if (event.pointerType !== 'touch') setHovered(false) },
-      onTouchStart: () => setHovered(true), onTouchEnd: () => setHovered(false), onTouchCancel: () => setHovered(false),
-      onFocus: () => setFocused(true), onBlur: () => setFocused(false), onKeyDown: navigate },
-      cards.map((item, index) => h('li', { key: item.name + index, 'aria-hidden': index >= ABOUT_CASES.length || undefined, className: 'pw-case' },
-        h('div', { className: 'pw-case-head' }, h('h4', null, item.name), h('span', { className: 'pw-case-years' }, item.years)),
-        h('div', { className: 'pw-case-kind' }, item.kind),
-        h('p', { className: 'pw-case-line' }, item.line),
-        h('p', { className: 'pw-case-result' }, item.end)))),
+      h('p', null, '八个家族案例，呈现接班、放权和制度延续中的不同取舍。点开卡片可看完整调研。')),
+    h('ul', { id: 'pw-case-list', className: 'pw-cases-list', ref: track, tabIndex: 0,
+      'aria-label': '八个家族传承案例', onKeyDown: navigate },
+      ABOUT_CASES.map((item) => h('li', { key: item.slug, className: 'pw-case-item' },
+        h('a', {
+          className: 'pw-case',
+          href: `/parable-api/cases/${item.slug}`,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          title: `在新标签页打开「${item.name}」完整调研`,
+        },
+          h('div', { className: 'pw-case-head' }, h('h4', null, item.name), h('span', { className: 'pw-case-years' }, item.years)),
+          h('div', { className: 'pw-case-kind' }, item.kind),
+          h('p', { className: 'pw-case-line' }, item.line),
+          h('p', { className: 'pw-case-result' }, item.end),
+          h('span', { className: 'pw-case-more' }, item.pdf ? '阅读完整调研（PDF）↗' : '阅读完整调研 ↗'))))),
+    h('div', { className: 'pw-cases-rail' },
+      h('input', {
+        className: 'pw-cases-range',
+        type: 'range',
+        min: 0,
+        max: 1000,
+        step: 1,
+        value: Math.round(progress * 1000),
+        style: { '--pw-fill': `${Math.round(progress * 100)}%` },
+        disabled: !scrollable,
+        'aria-label': '案例浏览进度',
+        onChange: seek,
+      }),
+      h('span', { className: 'pw-cases-count', 'aria-hidden': true }, '拖动浏览')),
     h('p', { className: 'pw-cases-footnote' }, '案例依据公开报道、公司公告与法院判决整理。卡片中的经验为研究归纳，末行记录案例整理时的进展。'),
   )
 }
