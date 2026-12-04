@@ -205,7 +205,9 @@ async function ensureAgent(ctx, store, interview, role) {
 
   const selection = ctx.agentDefaultModel.currentSelection()
   const options = { provider: selection.provider, model: selection.model }
-  if (selection.reasoningEffort) options.reasoningEffort = selection.reasoningEffort
+  // 访谈者固定 low：模拟访谈与真人访谈共用这一条创建路径，两种模式保持一致。
+  const effort = role === 'interviewer' ? 'low' : selection.reasoningEffort
+  if (effort) options.reasoningEffort = effort
   const agent = await ctx.agentLoop.create(
     `parable-${interview.id}-${role}-${randomUUID().slice(0, 8)}`,
     options,
