@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="镛记酒家家族传承研究：第一部分历史冲突还原，第二部分AI干预及可行性研究。" name="description"/>
+<title>镛记酒家｜家族传承研究（价值判断压力测试修订版）</title>
+<style>.history *{box-sizing:border-box}
+.history{margin:0;color:#263643;background:#f4f1e9;font-family:"Songti SC","Noto Serif CJK SC","STSong",serif;line-height:1.9}
+.history a{color:#a64b3a;text-decoration-thickness:1px;text-underline-offset:4px}
+.history aside{position:fixed;left:0;top:0;width:248px;height:100vh;background:#142c3b;color:#d9e1df;padding:38px 24px;overflow:auto;z-index:2}
+.history .mark{width:56px;height:56px;border:1px solid #b97e65;display:grid;place-items:center;font-size:24px;color:#e0ac8a;letter-spacing:3px}
+.history .brand{font-size:21px;line-height:1.5;margin:18px 0 30px}
+.history .brand small{display:block;font-family:"PingFang SC",sans-serif;font-size:11px;letter-spacing:2px;color:#8aabb8;margin-top:8px}
+.history nav a{display:block;font-family:"PingFang SC",sans-serif;text-decoration:none;color:#aebfc5;font-size:12px;line-height:1.65;padding:9px 0;border-bottom:1px solid #ffffff0d}
+.history nav a:hover, .history nav a.active{color:#edba93}
+.history nav a b{color:#768f9b;font-size:10px;margin-right:10px}
+.history .aside-foot{font:11px/1.8 "PingFang SC",sans-serif;color:#8399a2;margin-top:30px}
+.history header{background:#eae3d6;padding:75px 7.8% 62px;border-bottom:4px solid #a34c3a;position:relative;overflow:hidden}
+.history header:after{content:"鏞";position:absolute;right:4%;top:14px;font-size:250px;line-height:1;color:#142c3b06;pointer-events:none}
+.history .eyebrow{font-family:"PingFang SC",sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#9d5340}
+.history h1{font-weight:500;font-size:clamp(38px,4.5vw,66px);line-height:1.3;letter-spacing:1px;margin:24px 0}
+.history h1 span{display:block;font-size:.45em;line-height:1.6;margin-top:16px;color:#465b66}
+.history .dek{font-size:18px;max-width:780px;line-height:1.9}
+.history .meta{display:flex;flex-wrap:wrap;gap:10px 24px;font:11px/1.6 "PingFang SC",sans-serif;letter-spacing:1px;color:#6d746f;margin:26px 0}
+.history .hero-thesis{background:#142c3b;color:#e8ece5;padding:27px 32px;border-left:3px solid #bd7356;max-width:820px;font-size:18px;margin-top:30px}
+.history .toolbar{margin-top:20px;font:12px "PingFang SC",sans-serif;display:flex;gap:20px;align-items:center}
+.history button{background:none;border:1px solid #8b9b9c;padding:9px 14px;color:#304954;cursor:pointer;font-family:inherit}
+.history section{padding:62px 7.8%;border-bottom:1px solid #d7d3c8;scroll-margin-top:20px}
+.history section:nth-of-type(even){background:#faf8f2}
+.history h2{font-weight:500;font-size:30px;line-height:1.55;margin:0 0 30px;color:#183647}
+.history h2 .num{font-family:Georgia,serif;color:#ab6550;display:block;font-size:13px;letter-spacing:4px;margin-bottom:6px}
+.history h3{font-size:21px;font-weight:600;line-height:1.6;margin:33px 0 12px;color:#294b5d}
+.history p{font-size:16px;line-height:2;text-align:justify;margin:16px 0}
+.history .lead{font-size:20px;line-height:1.85;color:#415963}
+.history .cite{display:inline-block;font:11px/1.9 "PingFang SC",sans-serif;margin-left:6px;white-space:nowrap;text-decoration:none;color:#965044}
+.history .source-note{font:12px/1.9 "PingFang SC",sans-serif;color:#75817f;text-align:left}
+.history .tag{display:inline-block;font:10px/1.6 "PingFang SC",sans-serif;border:1px solid #cbc8bc;padding:2px 5px;white-space:nowrap;color:#6d7a76}
+.history .analysis{color:#996044;border-color:#d2b39b;margin-right:8px}
+.history .asset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:35px 0;border-top:1px solid #bfbfb2;border-bottom:1px solid #bfbfb2;padding:26px 0}
+.history .asset-grid em{font:italic 26px Georgia;color:#bb7458}
+.history .asset-grid h3{margin:10px 0;font-size:17px}
+.history .asset-grid p{font-size:13px;text-align:left}
+.history .table-wrap{overflow:auto;margin:27px 0;border:1px solid #d8dad2}
+.history table{width:100%;border-collapse:collapse;font:13px/1.85 "PingFang SC",sans-serif;min-width:610px}
+.history th{text-align:left;background:#1e3948;color:#e9ede8;font-weight:500;padding:14px 16px}
+.history td{vertical-align:top;padding:14px 16px;border-bottom:1px solid #dddcd3}
+.history tr:nth-child(even) td{background:#eceee6}
+.history td:first-child{color:#274657}
+.history td small{display:block;color:#738180;font-size:11px;margin-top:5px}
+.history .note{background:#eee9dd;border-left:3px solid #bd7859;padding:20px 25px;font-size:14px;line-height:1.95;margin:28px 0}
+.history .timeline{margin-top:40px}
+.history .timeline>div{position:relative;margin-left:24px;padding:0 0 30px 28px;border-left:1px solid #b6c0ba}
+.history .timeline>div:before{content:"";position:absolute;width:9px;height:9px;background:#a35e48;border:2px solid #eee8dd;left:-5px;top:9px;border-radius:50%}
+.history .timeline time{font:13px "PingFang SC",sans-serif;color:#a35e48;letter-spacing:1px}
+.history .timeline h3{margin:6px 0;font-size:21px}
+.history .timeline p{margin:7px 0;font-size:15px}
+.history .org{background:#e7ede8;margin:30px 0;padding:28px 25px;text-align:center}
+.history .node{border:1px solid #b4c2bd;background:#fffef8;padding:16px 14px;font:14px/1.7 "PingFang SC",sans-serif}
+.history .node.top{background:#193d4b;color:#f0eee4}
+.history .node small{display:block;font-size:11px;opacity:.8;margin:4px 0}
+.history .node b{display:block;font-size:25px;color:#a85c42}
+.history .arrow{font:16px/2 "PingFang SC",sans-serif;color:#9e5c46}
+.history .branches{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.history figcaption{font:11px/1.8 "PingFang SC",sans-serif;text-align:left;color:#677a78;margin-top:18px}
+.history .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.history .steps article{padding:20px;background:#eae9e1;border-top:2px solid #a56952}
+.history .steps span{font:13px Georgia;color:#a45f48}
+.history .steps h3{font-size:18px;margin:10px 0}
+.history .steps p{font-size:13px;text-align:left}
+.history .compare{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.history .compare article{padding:25px;background:#e6eae2;border-top:3px solid #365765}
+.history .compare h3{margin-top:10px}
+.history .compare p{font-size:15px}
+.history .plain{font-size:15px;padding-left:23px}
+.history .plain li{margin:10px 0}
+.history .actions{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:28px 0;font:13px "PingFang SC",sans-serif}
+.history .button{background:#183c4b;padding:13px 22px;color:#fff2df;text-decoration:none}
+.history .sources table{font-size:12px;min-width:770px}
+.history .sources td{padding:15px 12px}
+.history .sources th:first-child{width:10%}
+.history .sources th:nth-child(2){width:30%}
+.history .sources th:nth-child(3){width:20%}
+.history footer{padding:30px 7.8%;font:12px/1.9 "PingFang SC",sans-serif;color:#7a837c}
+.history #progress{position:fixed;top:0;height:3px;background:#b66a4c;left:248px;z-index:5;width:0}
+.history .badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.history .badge-row span{font:11px "PingFang SC",sans-serif;border:1px solid #b7bbae;padding:7px 10px;color:#49616a}
+@media (min-width:1600px){}
+@media (max-width:1100px){.history aside{width:210px;padding:30px 20px}
+.history #progress{left:210px}
+.history .asset-grid{grid-template-columns:1fr 1fr}
+.history header, .history section{padding-left:6%;padding-right:6%}
+.history .steps{gap:10px}
+.history .steps article{padding:14px}}
+@media (max-width:760px){.history aside{position:static;width:auto;height:auto;padding:20px 22px}
+.history .mark{display:none}
+.history .brand{margin:0;font-size:20px}
+.history .brand small{display:inline;margin-left:14px;font-size:9px}
+.history nav{display:flex;overflow:auto;gap:20px;padding:15px 0 0}
+.history nav a{flex:0 0 110px;font-size:11px;padding:0;border:0}
+.history .aside-foot{display:none}
+.history #progress{left:0}
+.history header{padding:40px 24px}
+.history header:after{font-size:180px}
+.history section{padding:40px 24px}
+.history h1{font-size:39px}
+.history h2{font-size:26px}
+.history p{font-size:15px}
+.history .lead{font-size:18px}
+.history .dek{font-size:16px}
+.history .hero-thesis{padding:20px;font-size:17px}
+.history .steps, .history .compare{grid-template-columns:1fr}
+.history .branches{grid-template-columns:1fr}
+.history .asset-grid{gap:17px}
+.history .source-note{font-size:11px}
+.history .timeline>div{margin-left:7px;padding-left:21px}
+.history .sources table{min-width:750px}
+.history footer{padding:25px}}
+@media print{.history aside, .history #progress, .history .toolbar, .history .actions{display:none}
+.history{background:white;color:#111;font-size:10pt}
+.history header{padding:15mm;background:white;border-bottom:1px solid #555}
+.history header:after{display:none}
+.history h1{font-size:28pt}
+.history section{padding:9mm 12mm;background:white!important;break-inside:auto}
+.history h2, .history h3{break-after:avoid}
+.history p{font-size:10pt;line-height:1.7}
+.history .lead{font-size:12pt}
+.history .hero-thesis{color:#111;background:white;border:1px solid #888}
+.history table{min-width:0!important;font-size:8pt}
+.history th{background:#ddd;color:#111}
+.history td, .history th{padding:7px}
+.history a{color:#333}
+.history .table-wrap{overflow:visible}
+.history .note{background:#f4f4f4}
+.history .timeline>div{break-inside:avoid}
+.history .asset-grid, .history .steps{break-inside:avoid}
+.history footer{padding:5mm 12mm}
+.history .sources td{padding:7px}
+.history .node{break-inside:avoid}}
+.history a, .history button, .history summary{-webkit-tap-highlight-color:transparent}
+.history a:focus-visible, .history button:focus-visible, .history summary:focus-visible{outline:2px solid #a64b3a;outline-offset:5px}
+.history .mobile-toc{display:none}
+@media (max-width:760px){.history .mobile-toc{display:block;position:fixed;right:16px;bottom:18px;z-index:6;background:#142c3b;color:#fff2df;border:1px solid #b97e65;padding:10px 14px;font:13px "PingFang SC",sans-serif;text-decoration:none;box-shadow:0 2px 8px #142c3b22}}
+.history aside{padding-top:26px;padding-bottom:25px}
+.history .brand{margin:14px 0 18px}
+.history nav a{padding:7px 0}
+.history .aside-foot{margin-top:18px}
+.history .reading-paths{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px;position:relative}
+.history .reading-paths a{display:block;border-top:1px solid #bcae99;padding:15px 0;text-decoration:none;color:#244453;font-family:"PingFang SC",sans-serif}
+.history .reading-paths strong{font-size:14px}
+.history .reading-paths span{display:block;font-size:12px;color:#687772;margin-top:8px}
+.history details{margin:18px 0;border:1px solid #bcc7c0;background:#fbfaf4}
+.history summary{cursor:pointer;padding:20px 24px;font-size:19px;line-height:1.7;color:#254757}
+.history .detail-body{padding:0 24px 18px}
+.history .detail-body p{font-size:15px}
+.history .detail-body .source-note{font-size:12px}
+.history details[open] summary{border-bottom:1px solid #d7ddd3;margin-bottom:18px}
+.history .resource-list li{overflow-wrap:anywhere}
+.history .source-note a{overflow-wrap:anywhere}
+.history .cite{white-space:normal}
+.history .toolbar{flex-wrap:wrap}
+.history td{overflow-wrap:anywhere}
+.history .sources a{overflow-wrap:anywhere}
+.history .source-note{color:#5c6e6d}
+.history .tag{font-size:11px}
+.history .skip-link{position:absolute;left:270px;top:-80px;z-index:10;background:#fff;padding:12px}
+.history .skip-link:focus{top:12px}
+@media (max-width:760px){.history .reading-paths{grid-template-columns:1fr;gap:0}
+.history .reading-paths a{padding:12px 0}
+.history .reading-paths span{display:inline;margin-left:12px}
+.history .detail-body{padding:0 16px 16px}
+.history summary{padding:16px;font-size:17px}
+.history .toolbar{gap:14px}
+.history nav a{flex-basis:130px}
+.history .skip-link{left:20px}
+.history .source-note{font-size:12px}}
+@media (prefers-reduced-motion:reduce){}
+@media print{.history .reading-paths, .history .skip-link, .history .mobile-toc{display:none}
+.history details{border:0}
+.history details::details-content{content-visibility:visible}
+.history details>summary{break-after:avoid}
+.history details .detail-body{display:block!important}
+.history .detail-body{padding:0}
+.history .table-wrap{border:0}
+.history tr{break-inside:avoid}
+.history .source-note{font-size:8pt}
+.history .compare{grid-template-columns:1fr 1fr}}
+.history figure{margin:30px 0}
+.history .figure-scroll{overflow-x:auto;border:1px solid #d6d8cc;background:#f5f2e9;padding:10px}
+.history .figure-scroll svg{display:block;width:100%;height:auto;min-width:830px}
+.history .original-figure{max-width:680px;margin:20px auto}
+.history .original-figure img{width:100%;height:auto}
+.history figcaption{font-size:12px;line-height:1.8;margin-top:12px}
+.history .evidence-label{font:12px "PingFang SC",sans-serif;color:#8b5b42}
+.history .summary-note{border-top:1px solid #c5c8bc;margin-top:28px;padding-top:20px}
+.history #governance details, .history #practice details{padding:0 20px 20px}
+.history #source-review details{padding:0 20px 20px}
+.history .num{letter-spacing:2px!important}
+.history .sources th:nth-child(3){width:18%}
+.history .sources th:nth-child(2){width:34%}
+.history nav a{padding:8px 0}
+.history h3{margin-top:30px}
+.history .figure-scroll:focus-visible{outline:2px solid #a64b3a}
+@media (max-width:760px){.history .figure-scroll svg{min-width:800px}
+.history .figure-scroll{padding:0}
+.history figcaption{font-size:12px}
+.history #governance details, .history #practice details, .history #source-review details{padding:0 12px 12px}
+.history .figure-scroll:after{content:"左右滑动查看完整架构图";display:block;font:12px "PingFang SC",sans-serif;color:#5c6e6d;padding:10px;position:sticky;left:0}
+.history nav a{padding:0}}
+@media print{.history .figure-scroll{overflow:visible;padding:0;break-inside:avoid}
+.history .figure-scroll svg{min-width:0}
+.history .original-figure{max-width:110mm}
+.history figure{break-inside:avoid}
+.history .figure-scroll:after{display:none}}
+.history .casequote{margin:22px 0;padding:20px 24px;border-left:3px solid #a35e48;background:#f0eae0;font-size:17px;line-height:1.8}
+.history .casequote small{display:block;font:12px/1.7 "PingFang SC",sans-serif;color:#65716d;margin-top:10px}
+.history .footnotes{font:12px "PingFang SC",sans-serif;white-space:nowrap}
+.history .footnotes a{margin:0 3px}
+.history .source-note{margin-top:14px}
+.history .node strong{display:block;margin-top:6px}
+.history .reading-paths a{cursor:pointer}
+.history .report-meta{color:#75817f;font:12px/1.8 "PingFang SC",sans-serif}
+.history .summary-note{background:#e8ede8;padding:20px 26px}
+.history .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.history .steps{grid-template-columns:1fr}}
+@media print{.history .casequote{background:white;border-left:2px solid #999}
+.history .footnotes{font-size:8pt}}
+.history{--report-sans:"Microsoft YaHei","微软雅黑","PingFang SC","Noto Sans CJK SC",Arial,sans-serif}
+.history, .history aside, .history header, .history section, .history footer, .history nav, .history h1, .history h2, .history h3, .history h4, .history p, .history li, .history span, .history div, .history small, .history figcaption, .history table, .history th, .history td, .history blockquote, .history a, .history button, .history strong, .history b, .history em{font-family:var(--report-sans)!important}
+.history svg text, .history svg tspan{font-family:var(--report-sans)!important}
+.history h1, .history h2, .history h3{font-weight:700!important;letter-spacing:0}
+.history{line-height:1.9}
+.history p{font-size:16px;line-height:2.05}
+.history h2{font-size:clamp(25px,3vw,33px)}
+.history h3{font-size:20px}
+.history .dek{font-size:17px}
+.history .lead{font-size:18px}
+.history .figure-scroll{overflow-x:auto;border:1px solid #d6d8cc;background:#f5f2e9;padding:12px;max-width:100%}
+.history .figure-scroll svg{display:block;width:100%;min-width:820px;height:auto}
+.history .report-figure{margin:30px 0}
+.history .report-figure figcaption{margin-top:9px;font-size:12px;line-height:1.8}
+.history .sequence-strip{display:flex;align-items:center;gap:9px;margin:27px 0;padding:18px 16px;background:#e9ece5;border:1px solid #d4d9d0;flex-wrap:wrap}
+.history .sequence-strip span{padding:8px 11px;background:#fffef8;border:1px solid #d2d7cd;font-size:14px;flex:1 1 160px;text-align:center}
+.history .sequence-strip>b{color:#945c42}
+.history .governance-table td:first-child, .history .salary-table td:first-child{font-weight:500}
+.history .governance-table th:first-child{width:20%}
+.history .governance-table th:nth-child(2){width:43%}
+.history blockquote.casequote{font-style:normal}
+.history .reading-paths{grid-template-columns:repeat(3,1fr)}
+@media (max-width:760px){.history .figure-scroll{padding:2px}
+.history .figure-scroll svg{min-width:780px}
+.history .reading-paths{grid-template-columns:1fr}
+.history .sequence-strip>b{display:none}}
+@media print{.history .figure-scroll{overflow:visible;break-inside:avoid}
+.history .figure-scroll svg{min-width:0}
+.history .sequence-strip{break-inside:avoid}}
+.analysis-part{--navy:#142c3b;--navy2:#244858;--paper:#f5f2ea;--paper2:#fcfaf4;--cream:#eae3d6;--ink:#253743;--sub:#56666e;--mute:#718086;--line:#d8d8cd;--brick:#aa5c47;--bricksoft:#efe1d7;--sage:#e5ebe5;--sageink:#48665d;--sans:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif}
+.analysis-part *{box-sizing:border-box}
+.analysis-part{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.85}
+.analysis-part a{color:#99503e;text-decoration-thickness:1px;text-underline-offset:3px}
+.analysis-part a:hover{color:#692d22}
+.analysis-part button{font-family:inherit;cursor:pointer}
+.analysis-part aside{position:fixed;inset:0 auto 0 0;width:238px;background:var(--navy);color:#dbe4e2;padding:28px 20px;overflow-y:auto;z-index:4}
+.analysis-part aside .mark{width:51px;height:51px;display:grid;place-items:center;border:1px solid #ac8067;color:#e9b798;font-size:22px;letter-spacing:2px}
+.analysis-part aside .brand{font-size:20px;line-height:1.5;margin:18px 0 3px;font-weight:700}
+.analysis-part aside .en{font-size:10px;letter-spacing:2px;color:#92a9b0;margin-bottom:25px}
+.analysis-part nav a{display:block;color:#b4c8ca;padding:11px 7px;border-bottom:1px solid #ffffff16;text-decoration:none;font-size:12.2px;line-height:1.5}
+.analysis-part nav a:hover, .analysis-part nav a.active{color:#f2c4a2;background:#ffffff0b}
+.analysis-part nav a .n{display:inline-block;width:29px;font:11px Georgia,serif;color:#879fab}
+.analysis-part aside .bottom{border-top:1px solid #ffffff24;padding-top:15px;margin-top:30px;color:#8ca8ae;font-size:11px;line-height:1.8}
+.analysis-part header{background:var(--cream);border-bottom:4px solid var(--brick);padding:49px 6.5% 39px;position:relative;overflow:hidden}
+.analysis-part header:after{content:"鏞";position:absolute;right:2.5%;top:-7px;font-size:220px;font-weight:800;opacity:.045;pointer-events:none}
+.analysis-part header .eyebrow{color:var(--brick);font-size:11px;font-weight:700;letter-spacing:2.2px}
+.analysis-part header h1{font-size:clamp(30px,3.3vw,46px);line-height:1.32;margin:14px 0 13px;letter-spacing:.4px;position:relative}
+.analysis-part header h1 span{display:block;font-size:.5em;color:#526675;margin-top:8px;font-weight:500}
+.analysis-part header .lede{max-width:930px;font-size:17px;line-height:1.84;margin:0 0 20px;color:#385160;position:relative}
+.analysis-part header .meta{display:flex;flex-wrap:wrap;gap:9px 22px;color:#65747a;font-size:11.5px}
+.analysis-part header .tools{display:flex;gap:9px;margin-top:22px;flex-wrap:wrap}
+.analysis-part header button, .analysis-part header .goto{border:1px solid #a9aba2;padding:7px 13px;background:#f8f4eb;color:#304956;text-decoration:none;font-size:12px}
+.analysis-part header .goto:hover, .analysis-part header button:hover{background:#e3e8e1}
+.analysis-part section{padding:40px 6.5% 45px;border-bottom:1px solid #d5d7cd;scroll-margin-top:16px}
+.analysis-part section:nth-of-type(even){background:#fbfaf6}
+.analysis-part .sec-num{font:700 11px var(--sans);letter-spacing:1.5px;color:var(--brick);margin-bottom:5px}
+.analysis-part h2{font-size:26px;margin:0 0 17px;line-height:1.48}
+.analysis-part h3{font-size:18px;margin:28px 0 9px;line-height:1.45}
+.analysis-part h4{font-size:15.5px;margin:15px 0 6px}
+.analysis-part p{margin:12px 0;font-size:15px;line-height:1.95;text-align:justify}
+.analysis-part strong{font-weight:700}
+.analysis-part sup{font-size:10px;vertical-align:super}
+.analysis-part sup a{color:#925847;text-decoration:none}
+.analysis-part .lead{font-size:16.5px;line-height:1.95;color:#3f5662}
+.analysis-part .small, .analysis-part .caption{font-size:12px;line-height:1.75;color:#687c80}
+.analysis-part .kicker{font-size:12px;letter-spacing:.6px;color:var(--brick);font-weight:700}
+.analysis-part .tight{margin-top:5px}
+.analysis-part .note{padding:12px 17px;border-left:3px solid #a77b68;background:#ece8dc;color:#425b65;margin:18px 0;font-size:13.5px;line-height:1.85}
+.analysis-part .note strong{color:#284453}
+.analysis-part .statstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.analysis-part .statstrip>div{padding:17px 18px;border:1px solid var(--line);background:var(--paper2)}
+.analysis-part .statstrip .no{color:#aa5c47;font-size:29px;font-weight:700;line-height:1.2}
+.analysis-part .statstrip b{display:block;font-size:14px;margin:7px 0 4px}
+.analysis-part .statstrip span{display:block;color:#62747c;font-size:12px;line-height:1.7}
+.analysis-part .tbl{overflow-x:auto;border:1px solid #d7dbd1;margin:20px 0}
+.analysis-part table{border-collapse:collapse;width:100%;min-width:670px;font-size:13px;line-height:1.75;background:#fffef9}
+.analysis-part th{background:var(--navy2);color:#eef0e7;text-align:left;padding:11px 13px;font-weight:600}
+.analysis-part td{padding:12px 13px;border-bottom:1px solid #dfe2d9;vertical-align:top}
+.analysis-part tr:nth-child(even) td{background:#f2f4ed}
+.analysis-part td:first-child{font-weight:600;color:#294855}
+.analysis-part table small{display:block;margin-top:4px;font-size:11px;color:#617981;line-height:1.65}
+.analysis-part .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:19px 0}
+.analysis-part .compare{border-top:3px solid #426b72;background:#eff1e9;padding:18px 20px}
+.analysis-part .compare.caution{border-top-color:#b57057;background:#f2e9df}
+.analysis-part .compare h3{margin:0 0 8px;font-size:16.5px}
+.analysis-part .compare p{font-size:13.5px;margin:6px 0}
+.analysis-part .compare .micro{font-size:11.5px;color:#708080;margin-bottom:6px}
+.analysis-part .figure{margin:20px 0 25px}
+.analysis-part .viz{overflow-x:auto;border:1px solid #d6d9cd;background:#f2f2eb;padding:14px}
+.analysis-part .viz svg{display:block;width:100%;height:auto;min-width:720px}
+.analysis-part .figure figcaption{margin:8px 1px 0;font-size:11.5px;color:#698080;line-height:1.75}
+.analysis-part .timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:21px 0 13px;border:1px solid var(--line)}
+.analysis-part .timeline .step{padding:15px 13px;background:#fffef9;border-right:1px solid var(--line);position:relative}
+.analysis-part .timeline .step:last-child{border-right:0}
+.analysis-part .timeline .yr{font-size:17px;font-weight:700;color:var(--brick)}
+.analysis-part .timeline .ev{font-size:13px;font-weight:700;margin-top:3px;line-height:1.55}
+.analysis-part .timeline .detail{font-size:11.5px;color:#687d80;margin-top:6px;line-height:1.6}
+.analysis-part .triangle{color:#b16d55;font-size:11px;font-weight:700;letter-spacing:.4px}
+.analysis-part .risk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:19px 0}
+.analysis-part .risk{border:1px solid #d6dcd3;background:#fffef9;padding:16px}
+.analysis-part .risk .index{font:700 20px Georgia,serif;color:var(--brick)}
+.analysis-part .risk h3{font-size:16px;margin:5px 0 7px}
+.analysis-part .risk p{font-size:12.3px;line-height:1.75;margin:4px 0;text-align:left}
+.analysis-part .risk .bound{border-top:1px solid var(--line);padding-top:9px;margin-top:11px;color:#5d747d}
+.analysis-part .flow4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+.analysis-part .flow4>div{border:1px solid #cdd6cb;background:#e8ede7;padding:14px}
+.analysis-part .flow4 .idx{font:700 11px Georgia,serif;color:#a75941}
+.analysis-part .flow4 h4{font-size:13.5px;margin:4px 0 5px}
+.analysis-part .flow4 p{font-size:11.5px;line-height:1.65;margin:0;text-align:left}
+.analysis-part .example{border:1px solid #cfd5cd;background:#fffef9;margin:20px 0;padding:19px 21px}
+.analysis-part .example .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #dfe3d9;padding-bottom:10px;margin-bottom:9px}
+.analysis-part .example h3{font-size:17px;margin:0}
+.analysis-part .example p{font-size:13.2px;margin:8px 0}
+.analysis-part .example .fbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 5px}
+.analysis-part .example .fbox div{border:1px solid var(--line);background:#f1f3ec;padding:12px}
+.analysis-part .example .fbox b{display:block;color:#2e4f5c;font-size:13.5px}
+.analysis-part .example .fbox span{display:block;font-size:12px;color:#536a70;margin-top:4px;line-height:1.7}
+.analysis-part .options{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:9px;margin:19px 0}
+.analysis-part .option{padding:15px 14px;border:1px solid #d9ded2;background:#fffef9}
+.analysis-part .option:first-child{background:#e9ede5;border-top:3px solid #466e68}
+.analysis-part .option:not(:first-child){border-top:3px solid #c0afa0}
+.analysis-part .option .code{font:700 24px Georgia,serif;color:#9a644e;line-height:1}
+.analysis-part .option h4{margin:9px 0 4px;font-size:14px}
+.analysis-part .option p{font-size:12px;line-height:1.7;margin:7px 0;text-align:left}
+.analysis-part .option .stage{color:#6b7e7e;font-size:11px;border-bottom:1px solid #d6ddd2;padding-bottom:8px}
+.analysis-part .tagline{display:inline-block;padding:2px 7px;background:#e3e9e2;color:#516b62;font-size:11px;margin-top:3px}
+.analysis-part .src-list{margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.analysis-part .src-list li{padding:12px 14px;background:#f3f2eb;border:1px solid var(--line);overflow-wrap:anywhere;font-size:12.5px;line-height:1.8}
+.analysis-part .src-list li b{display:block;margin-bottom:5px}
+.analysis-part .src-list li .type{color:#8a654f;font-size:11px}
+.analysis-part .src-list li a{font-size:11.5px}
+.analysis-part .bottomline{font-size:11.5px;color:#728080;padding:20px 6.5% 38px}
+.analysis-part #progress{position:fixed;left:238px;top:0;height:3px;width:0;background:var(--brick);z-index:9}
+.analysis-part .mono{font-variant-numeric:tabular-nums}
+.analysis-part .access{position:absolute;left:-9999px}
+.analysis-part .access:focus{left:12px;top:12px;z-index:20;background:white;padding:8px}
+@media (max-width:1050px){.analysis-part aside{width:210px}
+.analysis-part #progress{left:210px}
+.analysis-part header, .analysis-part section{padding-left:5%;padding-right:5%}
+.analysis-part .options{grid-template-columns:1fr 1fr}
+.analysis-part .risk-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:740px){.analysis-part aside{position:relative;width:auto;height:auto;padding:14px 19px}
+.analysis-part aside .mark, .analysis-part aside .bottom{display:none}
+.analysis-part aside .brand{font-size:17px;display:inline;margin:0}
+.analysis-part aside .en{display:inline;margin-left:10px;font-size:9px}
+.analysis-part nav{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
+.analysis-part nav a{flex:0 0 auto;padding:7px 10px;border:1px solid #ffffff26;white-space:nowrap}
+.analysis-part nav a .n{width:auto;margin-right:6px}
+.analysis-part #progress{left:0}
+.analysis-part header{padding:35px 21px}
+.analysis-part header:after{font-size:145px}
+.analysis-part section{padding:30px 19px}
+.analysis-part h2{font-size:23px}
+.analysis-part .statstrip, .analysis-part .risk-grid, .analysis-part .options{grid-template-columns:1fr 1fr}
+.analysis-part .twocol{grid-template-columns:1fr}
+.analysis-part .timeline{display:grid;grid-template-columns:1fr}
+.analysis-part .timeline .step{border-right:0;border-bottom:1px solid var(--line)}
+.analysis-part .timeline .step:last-child{border:0}
+.analysis-part .flow4{grid-template-columns:1fr 1fr}
+.analysis-part .example .fbox{grid-template-columns:1fr}
+.analysis-part .src-list{grid-template-columns:1fr}
+.analysis-part .viz{padding:2px}
+.analysis-part .viz svg{min-width:690px}}
+@media (max-width:470px){.analysis-part .statstrip, .analysis-part .risk-grid, .analysis-part .options, .analysis-part .flow4{grid-template-columns:1fr}
+.analysis-part header .meta{gap:6px 14px}
+.analysis-part p{text-align:left}}
+@media print{.analysis-part aside, .analysis-part #progress, .analysis-part header .tools{display:none}
+.analysis-part{background:white;color:#111;font-size:10pt}
+.analysis-part header{background:white;border-bottom:1pt solid black;padding:12mm 15mm}
+.analysis-part header:after{display:none}
+.analysis-part header h1{font-size:23pt}
+.analysis-part section{padding:8mm 15mm;break-inside:auto;background:white!important}
+.analysis-part p{font-size:10pt;line-height:1.75}
+.analysis-part h2{font-size:16pt;break-after:avoid}
+.analysis-part h3{break-after:avoid}
+.analysis-part table{min-width:0;font-size:8.4pt}
+.analysis-part th{background:#ddd;color:#111}
+.analysis-part td, .analysis-part th{padding:6pt 7pt}
+.analysis-part .tbl{overflow:visible}
+.analysis-part .risk, .analysis-part .timeline .step, .analysis-part .compare, .analysis-part .option, .analysis-part .example, .analysis-part .note, .analysis-part .figure{break-inside:avoid}
+.analysis-part .viz{overflow:visible}
+.analysis-part .viz svg{min-width:0}
+.analysis-part .src-list li{break-inside:avoid}
+.analysis-part a{color:#222}
+.analysis-part header .lede{font-size:12pt}
+.analysis-part .bottomline{padding:6mm 15mm}}
+
+:root { color-scheme: light; }
+* {box-sizing:border-box}
+html {scroll-behavior:smooth;scroll-padding-top:24px}
+body {margin:0;background:#f5f2ea;color:#253743;font-family:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif}
+.site-nav{position:fixed;top:0;left:0;bottom:0;width:248px;overflow-y:auto;z-index:30;padding:26px 18px 38px;background:#142c3b;color:#ecf0ed}
+.site-brand{display:flex;gap:13px;align-items:center;padding:2px 6px 13px;border-bottom:1px solid #ffffff25}
+.site-brand .seal{height:44px;width:44px;display:grid;place-items:center;border:1px solid #b78971;color:#efbf9e;font-size:24px}
+.site-brand strong{font-size:17px;display:block;line-height:1.45}
+.site-brand small{font-size:10px;color:#8da8b2;letter-spacing:1.1px;display:block;margin-top:3px}
+.site-nav .group{padding:17px 6px 7px;color:#e6b28c;font-size:11px;font-weight:700;letter-spacing:1.1px}
+.site-nav a{display:flex;align-items:baseline;gap:9px;padding:8px 6px;border-bottom:1px solid #ffffff12;color:#c1d0d3;text-decoration:none;font:12px/1.6 "Microsoft YaHei","微软雅黑",sans-serif}
+.site-nav a:hover,.site-nav a.active{color:#ffe0c1;background:#ffffff0d}
+.site-nav a b{color:#829ca5;min-width:27px;font:11px Georgia,serif}
+.site-nav .foot{font-size:11px;color:#8ba1a8;line-height:1.8;margin:19px 6px}
+.site-main{margin-left:248px;max-width:1600px;background:#f6f2e9;min-height:100vh}
+#reading-progress{position:fixed;height:3px;width:0;top:0;left:248px;background:#bd7356;z-index:40;pointer-events:none}
+.history,.analysis-part{font-family:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif!important;margin:0!important;max-width:initial!important}
+.history p,.analysis-part p,.history h1,.history h2,.history h3,.analysis-part h1,.analysis-part h2,.analysis-part h3{font-family:inherit}
+.history header,.analysis-part header{margin:0}
+.history section,.analysis-part section{scroll-margin-top:16px}
+.history{--report-sans:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif}
+.history svg text,.analysis-part svg text{font-family:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif!important}
+.history header h1,.analysis-part header h1{font-family:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif!important;font-weight:700}
+.history .figure-scroll svg,.analysis-part .viz svg{max-width:100%}
+.part-marker{padding:15px 6.5%;background:#142c3b;color:#f8eee2;border-top:1px solid #a46e53;border-bottom:1px solid #a46e53;font-size:13px;letter-spacing:.6px}
+.part-marker strong{font-size:15px;margin-right:15px;color:#e9be9c}
+.part-marker small{font-size:12px;color:#b5c6c6;letter-spacing:0}
+.part-separator{border:0;height:4px;background:#bd7454;margin:0}
+.history footer{font-family:inherit}
+.analysis-part{--navy:#142c3b;--navy2:#244858;--paper:#f5f2ea;--paper2:#fcfaf4;--cream:#eae3d6;--ink:#253743;--sub:#56666e;--mute:#718086;--line:#d8d8cd;--brick:#aa5c47;--bricksoft:#efe1d7;--sage:#e5ebe5;--sageink:#48665d;--sans:"Microsoft YaHei","微软雅黑","PingFang SC",Arial,sans-serif}
+.analysis-part .risk-grid{align-items:stretch}
+.analysis-part .risk{padding:17px 17px 15px;display:flex;flex-direction:column;border-top:4px solid #7f9c8c;background:#fdfcf8}
+.analysis-part .risk.feas-high{border-top-color:#43786c}
+.analysis-part .risk.feas-medium{border-top-color:#bb8a47}
+.analysis-part .risk.feas-low{border-top-color:#b5685a}
+.analysis-part .risk-top{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid #e1e1d6}
+.analysis-part .risk-label{font:700 21px Georgia,serif;color:#a76049}
+.analysis-part .feas-label{display:flex;gap:7px;align-items:center;background:#e5ebe5;padding:4px 8px;border:1px solid #d0d9cf;color:#2b5c52;line-height:1.6}
+.analysis-part .feas-medium .feas-label{background:#f6ecd9;border-color:#e5d1ab;color:#8b6328}
+.analysis-part .feas-low .feas-label{background:#f4e4df;border-color:#e5c9c1;color:#934a40}
+.analysis-part .feas-prefix{font-size:11px;color:inherit}
+.analysis-part .feas-label strong{font-size:14px;white-space:nowrap}
+.analysis-part .risk .feas-expl{font-size:12.2px;color:#435b5e;background:#f1f4ee;padding:9px 10px;border-left:2px solid #9dac9e;line-height:1.65;margin:5px 0 9px}
+.analysis-part .risk.feas-medium .feas-expl{background:#f9f2e5;border-left-color:#c7a671}
+.analysis-part .risk.feas-low .feas-expl{background:#f8ede9;border-left-color:#cf9e8f}
+.analysis-part .risk .bound{margin-top:auto}
+.analysis-part .feas-caveat{font-size:12.4px;background:#e8ede9;padding:10px 13px;border-left:3px solid #567d71;color:#435b59;margin:16px 0 5px;line-height:1.7;text-align:left}
+.analysis-part .feas-table-row td{background:#e8eee7!important;color:#254c45;font-weight:600}
+@media (min-width:1700px){.site-main{margin-right:auto}}
+@media (max-width:1100px){.site-nav{width:220px}.site-main{margin-left:220px}#reading-progress{left:220px}}
+@media (max-width:760px){
+  .site-nav{position:relative;width:auto;height:auto;padding:10px 12px 6px;display:block}
+  .site-brand{border:0;padding:1px 4px 8px}.site-brand .seal{height:32px;width:32px;font-size:18px}.site-brand strong{font-size:15px}.site-brand small{font-size:9px}
+  .site-nav nav{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding-bottom:4px}
+  .site-nav .group{display:none}.site-nav a{padding:8px 9px;white-space:nowrap;border:1px solid #ffffff1a;border-radius:3px;font-size:11px}
+  .site-nav .foot{display:none}.site-main{margin:0;width:100%}#reading-progress{left:0}
+  .analysis-part .risk-grid{grid-template-columns:1fr!important}
+  .history section,.analysis-part section{scroll-margin-top:12px}
+  .part-marker{padding:12px 20px}
+}
+@media print{
+  .site-nav,#reading-progress,.history .toolbar,.analysis-part .tools{display:none!important}
+  .site-main{margin:0;max-width:none;background:#fff}
+  .part-marker{background:#fff;color:#111;border-top:1px solid #555;border-bottom:1px solid #555}
+  .part-marker strong,.part-marker small{color:#222}
+  .history,.analysis-part{background:#fff!important}
+  .analysis-part .risk{break-inside:avoid}
+}
+</style>
+<style>
+/* Value-judgment stress testing, 2026 revision */
+.analysis-part .values-figure{margin:22px 0 25px;border:1px solid #d8d7ca;background:#f7f6f1;padding:23px 20px 14px}
+.analysis-part .values-flow{display:flex;align-items:stretch;gap:7px}
+.analysis-part .values-node{flex:1;min-width:0;background:#fffefa;border:1px solid #c8d1c9;border-top:4px solid #31586a;padding:15px 13px}
+.analysis-part .values-node.accent{background:#edf0e9;border-top-color:#ac674f}
+.analysis-part .values-node span{display:block;font-size:11px;letter-spacing:.06em;color:#9c5a43;font-weight:700;margin-bottom:8px}
+.analysis-part .values-node strong{display:block;font-size:17px;line-height:1.5;color:#19394a;font-weight:700}
+.analysis-part .values-node small{display:block;color:#627572;line-height:1.6;margin-top:10px;font-size:12px}
+.analysis-part .values-connector{align-self:center;color:#a86653;font-size:21px;font-weight:700}
+.analysis-part .values-figure figcaption{font-size:12px;line-height:1.75;color:#64756f;margin:14px 0 0}
+.analysis-part .values-scenarios{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0 9px;align-items:stretch}
+.analysis-part .value-case{background:#fffdfa;border:1px solid #d8d8cd;min-width:0;display:flex;flex-direction:column}
+.analysis-part .value-case-top{padding:17px 18px;background:#193e4d;color:white}
+.analysis-part .value-case-top span{display:block;color:#e1b399;font-size:11px;letter-spacing:.08em;font-weight:700}
+.analysis-part .value-case-top h4{font-size:19px;font-weight:700;line-height:1.45;margin:7px 0 0;color:white}
+.analysis-part .value-case-line{display:grid;grid-template-columns:82px 1fr;gap:12px;padding:15px 17px;border-bottom:1px solid #e1e3dc;align-items:start}
+.analysis-part .value-case-line b{font-size:12px;color:#96533d;margin-top:2px}
+.analysis-part .value-case-line p{font-size:14px;line-height:1.8;margin:0}
+.analysis-part .value-case-out{padding:16px 18px;background:#edf0e9;margin-top:auto;border-top:2px solid #d9dfd4}
+.analysis-part .value-case-out b{font-size:13px;color:#234e4f}
+.analysis-part .value-case-out p{font-size:14px;line-height:1.8;margin:5px 0 0}
+.analysis-part .value-results{margin:20px 0 25px;font-size:13.5px;width:100%}
+.analysis-part .value-results td,.analysis-part .value-results th{padding:13px 14px;line-height:1.8;vertical-align:top}
+.analysis-part .value-results td:first-child{min-width:100px;white-space:nowrap}
+@media (max-width:950px){.analysis-part .values-flow{flex-wrap:wrap}.analysis-part .values-node{flex:1 1 40%}.analysis-part .values-connector{display:none}}
+@media (max-width:700px){.analysis-part .values-scenarios{grid-template-columns:1fr}.analysis-part .values-figure{padding:12px}.analysis-part .values-node{flex:1 1 43%;padding:12px}.analysis-part .values-node strong{font-size:15px}.analysis-part .value-case-line{grid-template-columns:74px 1fr}.analysis-part .value-results td:first-child{min-width:0;white-space:normal}}
+@media print{.analysis-part .value-case{break-inside:avoid}.analysis-part .values-figure{break-inside:avoid}.analysis-part .values-scenarios{display:block}.analysis-part .value-case{margin-bottom:16px}.analysis-part .values-flow{display:flex;flex-wrap:nowrap}}
+</style><style>.analysis-part .value-table-scroll{width:100%;max-width:100%;overflow-x:auto}.analysis-part .value-results{min-width:620px}@media(max-width:700px){.analysis-part .value-results{font-size:12.5px}}</style></head>
+<body>
+<div aria-hidden="true" id="reading-progress"></div>
+<aside aria-label="完整报告导航" class="site-nav">
+<div class="site-brand"><div class="seal">鏞</div><div><strong>镛记酒家<br/>家族传承研究</strong><small>YUNG KEE · FULL REPORT</small></div></div>
+<nav aria-label="章节目录">
+<div class="group">PART I · 家族冲突发展史</div><a href="#one"><b>01</b><span>镛记酒家简介</span></a><a href="#two"><b>02</b><span>人物关系与分家</span></a><a href="#three"><b>03</b><span>合作与股权重排</span></a><a href="#control"><b>04</b><span>持续控制三步调整</span></a><a href="#benefits"><b>05</b><span>物业与薪酬争议</span></a><a href="#six"><b>06</b><span>打官司与结局</span></a><a href="#sources"><b>文献</b><span>第一部分来源</span></a>
+<div class="group">PART II · AI干预的可能性</div>
+<a href="#s21"><b>2.1</b><span>核心价值假设</span></a><a href="#s22"><b>2.2</b><span>镛记传承痛点</span></a><a href="#s23"><b>2.3</b><span>冲突类型与可行性</span></a><a href="#s24"><b>2.4</b><span>AI干预方向</span></a><a href="#s25"><b>2.5</b><span>可行性与验证</span></a><a href="#source"><b>文献</b><span>第二部分来源</span></a>
+</nav>
+<div class="foot">两部分完整合并 · 离线可读<br/>史料事实、当事人主张与研究推论分别标注</div>
+</aside>
+<main class="site-main" id="whole-report">
+<div class="part-marker"><strong>PART I / 第一部分</strong><span>镛记家族冲突的发展与结局</span></div>
+<div class="history" id="history-part"><header><div class="eyebrow">FAMILY SUCCESSION / HISTORICAL ACCOUNT</div><h1>镛记酒家<span>从分家安排到兄弟对立：<br>家族冲突的发展与结局</br></span></h1><p class="dek">从第一代安排不同房支的经营空间，到第二代兄弟分工、股权重排、董事会控制与利益争议，最后追踪家族如何走向司法与分流。</p><div class="meta"><span>第一部分 · 历史还原</span><span>1930年代—2021年</span><span>6节历史叙述 + 原始资料索引</span></div><div class="hero-thesis">历史主线：房支分业 → 长期合作 → 2004—2009年股权重排 → 三步控制权调整 → 柴湾物业与子女薪酬冲突 → 诉讼、清盘与第三代分流。</div><div class="toolbar"><button onclick="window.print()" type="button">打印 / 保存 PDF</button><a href="#two">从家族关系开始阅读</a></div></header>
+<section id="one"><h2><span class="num">01 / CASE HISTORY</span>一家酒家何以成为庞大的家族资产</h2><p class="lead">先说明创办人、酒家与物业的关系；创业史只交代理解后来冲突所需的背景。</p><h3>从一间烧鹅店，到拥有物业的家族集团</h3><p>镛记酒家位于香港中环威灵顿街，创办人甘穗煇（亦写甘穗辉）从1930年代的熟食摊做起，酒家一般以1942年作为创立年份。1964年迁至威灵顿街，随着业务发展，家族逐渐购入周边物业，并于1970年代兴建镛记大厦。它不仅依靠烧鹅的口碑积累声誉，也把餐饮收入转化成物业和公司资产。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-22" title="查看来源 22">[22]</a><a href="#ref-26" title="查看来源 26">[26]</a></sup></p><p>这一点决定了后来的继承难题：子女所继承的并非一家可由某位经理单独打理的餐厅，而是由酒家经营公司、物业和控股公司连接起来的一整套家族资产。管理厨房与顾客，和处理物业、资金及公司决议，并不属于完全相同的工作。2004年创办人去世时，这两种工作已由不同儿子长期分担。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-19" title="查看来源 19">[19]</a></sup></p></section>
+<section id="two"><h2><span class="num">02 / CASE HISTORY</span>人物关系与分家安排：创办人怎样维持平衡</h2><p class="lead">在兄弟争产之前，创办人已试图安排不同房支的经营空间与持股关系。</p><h3>一、先分辨家族：同一姓氏下的不同房支</h3><p>甘穗煇家庭成员众多，各房子女的职业、参与经营的程度不同。郑宏泰、高皓的研究把这段家族史放在多个房支之间观察：二房的甘琨华长期与钻石酒家有关，四房的甘琨廉后来也参与这一业务；三房的甘健成、甘琨礼和另一兄弟 Kam Kwan Ki 则与镛记经营联系更紧密。到1990年代，不同房支与不同企业的对应关系逐渐清晰。这里的“分家”，首先是分配经营和经济利益的方向，并不是宣称父亲在某一天把所有家产一次分完。<sup class="footnotes"><a href="#ref-22" title="查看来源 22">[22]</a></sup></p><figure class="family-figure report-figure" id="origin-v4-003"><div class="figure-scroll"><svg aria-label="甘氏家族房支与业务分配" role="img" viewbox="0 0 1160 640" xmlns="http://www.w3.org/2000/svg"><title>甘氏家族房支与业务分配</title><defs><marker id="arrow1" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="8" refy="5" viewbox="0 0 10 10"><path d="M0 0L10 5L0 10Z" fill="#58736e"></path></marker></defs><style>text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#233e4b}.title{font-size:25px;font-weight:600}.label{font-size:18px;font-weight:600}.small{font-size:15px;fill:#566b6a}.line{stroke:#58736e;stroke-width:2;fill:none;marker-end:url(#arrow1)}.hint{font-size:14px;fill:#835b47}</style><rect fill="#f5f2e9" height="640" width="1160"></rect><text class="title" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="25" text-anchor="start" x="35" y="42">房支分业：协调范围从整个家族转向各业务内部</text><rect fill="#173b49" height="90" rx="5" stroke="#173b49" width="400" x="380" y="70"></rect><text class="label" fill="#fff8e9" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#fff8e9" text-anchor="middle" x="580.0" y="101">甘穗煇（文章亦作甘穗辉）</text><text class="small" fill="#e2e8df" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" style="fill:#e2e8df" text-anchor="middle" x="580.0" y="127">创始人：控制、分工与财产安排</text><path class="line" d="M580 160V192H220V220" fill="none" marker-end="url(#arrow1)" stroke="#58736e" stroke-width="2"></path><path class="line" d="M580 192V220" fill="none" marker-end="url(#arrow1)" stroke="#58736e" stroke-width="2"></path><path class="line" d="M580 192H940V220" fill="none" marker-end="url(#arrow1)" stroke="#58736e" stroke-width="2"></path><rect fill="#fffef9" height="116" rx="5" stroke="#b9c6bc" width="340" x="50" y="220"></rect><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="middle" x="220.0" y="251">二房：麦玉珍一支</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="220.0" y="277">甘琨华（文章称全家长子）</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="220.0" y="301">其他成员发展专业事业</text><rect fill="#fffef9" height="116" rx="5" stroke="#b9c6bc" width="340" x="410" y="220"></rect><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="middle" x="580.0" y="251">三房：麦少珍一支</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="580.0" y="277">甘健成、甘琨礼、Kam Kwan Ki</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="580.0" y="301">本案兄弟属于这一支</text><rect fill="#fffef9" height="116" rx="5" stroke="#b9c6bc" width="340" x="770" y="220"></rect><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="middle" x="940.0" y="251">四房：何雪莹一支</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="940.0" y="277">以甘琨廉等为代表</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="940.0" y="301">与二房联系于钻石酒家</text><path class="line" d="M220 336V377H400V420" fill="none" marker-end="url(#arrow1)" stroke="#58736e" stroke-width="2"></path><path class="line" d="M940 336V377H590M570 377H400" fill="none" marker-end="url(#arrow1)" stroke="#58736e" stroke-width="2"></path><path class="line" d="M580 336V397H835V420" fill="none" marker-end="url(#arrow1)" stroke="#58736e" stroke-width="2"></path><rect fill="#fffef9" height="120" rx="5" stroke="#b9c6bc" width="500" x="150" y="420"></rect><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="middle" x="400.0" y="451">钻石酒家：二、四房的业务安排</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="400.0" y="477">文章记载2002年结束餐饮、转向物业出租</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="400.0" y="501">收益形式改变；完整长期回报仍缺资料</text><rect fill="#fffef9" height="120" rx="5" stroke="#b9c6bc" width="410" x="700" y="420"></rect><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="middle" x="905.0" y="451">镛记：三房继续共同经营</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="905.0" y="477">兄弟分工 → 第三代进入 → 争议与重组</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="middle" x="905.0" y="501">同一房支仍有各自的家庭及参与期待</text><text class="hint" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="14" text-anchor="start" x="35" y="585">资料：郑宏泰、高皓《家族企业》2015年3月刊（用户提供文本）。房支编号沿用该文。</text><text class="hint" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="14" text-anchor="start" x="35" y="612">图示表示业务安排与家族关系，不表示每位成员的法定继承份额；司法材料的部分亲属称谓另有口径。</text></svg></div><figcaption>图1｜创始人不同房支与两项餐饮事业的经营安排。线条仅表示家族关系和业务联系，非股份继承比例。依据郑宏泰、高皓（2015）；详见来源[22]。</figcaption></figure><p>不同房支分业，减少了每项经营决定必须由整个大家族共同协商的范围。钻石酒家后来于2002年结束餐饮经营、转向物业出租；镛记则继续保留餐饮品牌和日常经营。两种路径分别依靠物业收益或持续经营能力。这种安排也留下一个更小、但并未消失的问题：同在三房、共同经营镛记的兄弟，未来又如何分配权力？<sup class="footnotes"><a href="#ref-22" title="查看来源 22">[22]</a></sup></p><h3>二、1973年前后的分配方案：早期已经出现不同意见</h3><p>2015年《家族企业》文章记载，1973年前后曾有把镛记股份分为五份、创办人与四名儿子各20%的构想；甘健成对父亲控制权提出意见后，方案出现调整。与这一回顾叙述不同，2012年原讼法庭判决能够直接确认的历史持股状态是：1974至1990年间，父亲持有70%，甘健成、甘琨礼与 Kam Kwan Wah 各持10%。二者应作为“曾讨论的构想”和“后来登记的安排”分别呈现，不能把构想当成曾真正生效的股权结构。<sup class="footnotes"><a href="#ref-22" title="查看来源 22">[22]</a><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>这个插曲至少表明，创办人生前已有关于股份分配的讨论和方案调整。但现存公开材料未充分保留其他子女的完整意见，也不能证明父亲当时进行了一场有明确规则的调解。能够确定的是，他在继续让子女承担工作时，仍把最终股权控制留在自己手中。换言之，经营责任可以逐步交给儿子，而最后的协调权尚未完全交出。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-22" title="查看来源 22">[22]</a></sup></p><div class="note"><strong>概念旁注</strong>　股权是对公司的所有权份额，董事或总经理职位是经营治理身份。一个子女即使担任总经理，也未必拥有决定公司股权转让、修改章程或更换董事的权力。</div><h3>三、为什么当时的分歧没有发展成公开对抗？</h3><p>在父亲掌握大多数股份和重要决定权时，几位子女可以各司其职，遇到争议仍有一位被普遍承认的家长作最后协调。它有助于维持日常合作，却不必然形成一套“父亲不在时，兄弟之间由谁裁决”的持久制度。这里的区别不是道德评价，而是日后能否继续共同经营的关键伏笔：父亲生前作出过安排，但某些安排的执行仍依赖父亲本人。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-19" title="查看来源 19">[19]</a></sup></p></section>
+<section id="three"><h2><span class="num">03 / CASE HISTORY</span>从共同经营到股权重排：合作基础为什么松动</h2><p class="lead">兄弟各自擅长不同工作；真正的转折是创办人离世、三弟去世，以及家族投票联盟变化。</p><h3>一、从1970年代到2004年：两兄弟原来如何合作</h3><p>甘健成较早进入酒家，从采购、厨房、前厅等工作逐步做起，1973年出任总经理，负责餐厅日常经营、员工、顾客关系和市场；甘琨礼在完成学业后加入家业，更多负责物业建设、财务、公司事务与投资。原讼及终审材料均显示两兄弟长期合作，并非自始敌对。对外看得见的是餐厅的产品与顾客，对内支撑它的则还有物业、资本和公司管理。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><p>二仔后来受到部分兄弟姐妹赞许，被认为在商业判断、长期规划和下一代培养方面较强；但这是其亲属在争议时期给出的评价，不能倒过来证明他在每一个时期、每一个业务领域都优于大仔。更可核查的事实是：大仔长期主管餐厅，二仔在物业和公司事务上负有重要责任；他们的能力具有互补性，不能简单通过“谁更会做生意”一言定论。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-21" title="查看来源 21">[21]</a></sup></p><h3>二、2004—2009年：原有权力平衡逐步改变</h3><p>2004年12月，甘穗煇去世。随后集团的单位信托和上层控股安排逐步体现出兄弟、母亲以及其他家族成员的权益。2006年前后的最终控股层分配为兄弟各35%，母亲10%，另有与三弟及妹妹有关的两个10%。2007年，三弟 Kam Kwan Ki 去世，其所持 Legco 权益归于甘琨礼，令二仔合计可掌握45%的相关权益。2009年5月，母亲将自己的10%转给甘健成，使两人各形成45%的权益，剩余10%由 Everway 持有。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><div class="table-wrap"><table><thead><tr><th>时点</th><th>家族权力的变化</th><th>需要区别的概念</th></tr></thead><tbody><tr><td>2006年前后</td><td>大仔35%、二仔35%、母亲10%、Legco10%、Everway10%</td><td>这是最终控股层面，不是酒家门店的直接股份</td></tr><tr><td>2007年</td><td>三弟去世后，二仔连同Legco有关权益合计45%</td><td>继承或取得权益不能自动证明三弟生前的全部政治与经营倾向</td></tr><tr><td>2009年5月</td><td>母亲把10%转给大仔；两兄弟各45%，Everway仍持10%</td><td>母亲恢复兄弟份额对称，并未消除剩余投票的影响</td></tr><tr><td>2009年7月</td><td>二仔以本人及有关公司身份取得合计55%的投票支持</td><td>登记所有权、实益权属与表决权并非同一回事</td></tr></tbody></table></div><figure class="report-figure" id="shares-v4-003"><div class="figure-scroll"><svg aria-label="2006至2009年镛记控股股权和表决变化" role="img" viewbox="0 0 1120 730" xmlns="http://www.w3.org/2000/svg"><title>2006至2009年镛记控股股权和表决变化</title><defs><marker id="arrow2" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="8" refy="5" viewbox="0 0 10 10"><path d="M0 0L10 5L0 10Z" fill="#58736e"></path></marker></defs><style>text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#233e4b}.title{font-size:25px;font-weight:600}.label{font-size:18px;font-weight:600}.small{font-size:15px;fill:#566b6a}.line{stroke:#58736e;stroke-width:2;fill:none;marker-end:url(#arrow2)}.hint{font-size:14px;fill:#835b47}</style><rect fill="#f5f2e9" height="730" width="1120"></rect><text class="title" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="25" text-anchor="start" x="34" y="40">股权与投票：同一控股公司的不同时点</text><rect fill="#24495b" height="16" width="16" x="34" y="61"></rect><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="58" y="75">甘健成</text><rect fill="#b25e43" height="16" width="16" x="248" y="61"></rect><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="272" y="75">甘琨礼直接</text><rect fill="#758e72" height="16" width="16" x="462" y="61"></rect><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="486" y="75">Legco</text><rect fill="#c3ac72" height="16" width="16" x="676" y="61"></rect><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="700" y="75">母亲</text><rect fill="#8e7d9e" height="16" width="16" x="890" y="61"></rect><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="914" y="75">Everway</text><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="start" x="34" y="120">2006年安排</text><rect fill="#24495b" height="48" width="367.5" x="34" y="138"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="217.75" y="169">35%</text><rect fill="#b25e43" height="48" width="367.5" x="401.5" y="138"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="585.25" y="169">35%</text><rect fill="#758e72" height="48" width="105.0" x="769.0" y="138"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="821.5" y="169">10%</text><rect fill="#c3ac72" height="48" width="105.0" x="874.0" y="138"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="926.5" y="169">10%</text><rect fill="#8e7d9e" height="48" width="105.0" x="979.0" y="138"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="1031.5" y="169">10%</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="34" y="214">Legco当时与Kam Kwan Ki相关；2007年其遗赠使甘琨礼可控制的本人及Legco权益合计45%。</text><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="start" x="34" y="255">2009年4月</text><rect fill="#24495b" height="48" width="367.5" x="34" y="273"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="217.75" y="304">35%</text><rect fill="#b25e43" height="48" width="367.5" x="401.5" y="273"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="585.25" y="304">35%</text><rect fill="#758e72" height="48" width="105.0" x="769.0" y="273"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="821.5" y="304">10%</text><rect fill="#c3ac72" height="48" width="105.0" x="874.0" y="273"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="926.5" y="304">10%</text><rect fill="#8e7d9e" height="48" width="105.0" x="979.0" y="273"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="1031.5" y="304">10%</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="34" y="349">单位信托结束时的快照：甘健成35%；甘琨礼直接及经Legco合计45%；母亲10%；Everway10%。</text><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="start" x="34" y="390">2009年5月以后</text><rect fill="#24495b" height="48" width="472.5" x="34" y="408"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="270.25" y="439">45%</text><rect fill="#b25e43" height="48" width="367.5" x="506.5" y="408"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="690.25" y="439">35%</text><rect fill="#758e72" height="48" width="105.0" x="874.0" y="408"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="926.5" y="439">10%</text><rect fill="#8e7d9e" height="48" width="105.0" x="979.0" y="408"></rect><text class="label" fill="#ffffff" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" style="fill:#ffffff" text-anchor="middle" x="1031.5" y="439">10%</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="34" y="484">母亲转让10%给甘健成；登记层面继续分列甘琨礼35%、Legco10%和Everway10%。</text><rect fill="#e7e9df" height="104" width="1050" x="34" y="535"></rect><text class="label" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="18" text-anchor="start" x="56" y="566">2009年7月实际表决支持</text><text class="small" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="15" text-anchor="start" x="56" y="600">甘琨礼本人35% + Legco10% + Everway10% = 55%；甘健成45%。</text><text class="hint" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="14" text-anchor="start" x="34" y="677">Everway：登记持有10%。一审记载甘琨礼与Kelly主张甘琨礼享有实益，甘健成主张Kelly享有实益。</text><text class="hint" fill="#233e4b" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="14" text-anchor="start" x="34" y="703">股份登记、实益主张与实际投票分别记录。来源：一审第6、17—22段；终审第8—9、16段。</text></svg></div><figcaption>图2｜2006—2009年最终控股公司的股份与投票格局。2009年7月55%指实际投票支持，非二仔直接登记持股55%。依据2012年原审与2015年终审判决。</figcaption></figure><p>妹妹 Kelly 对二仔的商业能力评价较高，Everway 的10%成为后来决议能否获得多数的关键。不过，法院记录双方对 Everway 的实益所有权存在争议，不能轻率写成“妹妹无条件将自己的10%股份送给二仔”。比较准确的是：在重要公司决议中，二仔能够以本人、Legco及Everway相关身份形成55%的实际投票支持。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-21" title="查看来源 21">[21]</a></sup></p><div class="note"><strong>概念旁注</strong>　登记股东是公司股东名册上的主体；实益权益是经济上最终归谁享有；投票权是特定决定由谁投票。三者可能因为代持、控股公司或信托而分开。55%多数票通常有利于通过普通决议，但并不意味着一方可以合法或公平地做任何事情。</div><p>值得注意的不是二仔在2007年取得三弟所留权益时，双方就立即走向法庭，而是此后母亲再度转股、妹妹所持公司参与表决，最终使不同家族成员的支持成为控制权的决定性条件。母亲希望通过分配恢复对称的安排，在表决权层面仍保留关键少数。家族成员后来在法庭中谈到两兄弟的性格和经营才能，却不能直接将这些评价倒推为2004年前每一次股权决定的动机。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-21" title="查看来源 21">[21]</a></sup></p></section>
+<section id="control"><h2><span class="num">04 / CASE HISTORY</span>三步治理调整：二仔怎样形成持续控制</h2><p class="lead">2009年7—8月，谁必须出席、谁能代表上层公司、谁能任命下层董事，相继发生变化。</p><h3>一、2009年7月之前：为什么“能够作决定”开始比“谁负责生意”更重要</h3><p>2009年春，兄弟各自都认为自己仍是共同经营者；但在最终控股公司层面，大仔拥有45%的权益，二仔则获得本人、Legco与Everway合计55%的实际表决支持。这里存在一处结构性变化：餐厅由谁日常管理，与谁能够改变董事会规则，已经不再完全重合。大仔的工作重心仍是厨房、员工、顾客及酒家行政；二仔熟悉公司文件、投资与集团物业。只要双方相互信任，两种职责可以配合；一旦出现分歧，两种职责对应的正式权力就变得格外重要。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>7月3日，大仔透过律师要求先召开股东会议，讨论拟议的公司治理重大变化。终审法院记载，这项请求没有得到回应。四天后，一份由二仔分别以本人、Legco和Everway身份签署的书面决议，开始改变各层公司控制权的形成方式。整个过程不是一场突然发生的口角，而是由一组前后衔接的程序动作组成。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><h3>二、三步治理调整：决定权如何逐层传递</h3><div class="table-wrap governance-table"><table><thead><tr><th>节点</th><th>原有条件与本次变化</th><th>为什么改变下一步局面</th></tr></thead><tbody>
+<tr><td><b>① 7月7日</b><br>会议门槛与第三代董事</br></td><td>原先上层董事会开会须全体董事出席；股东书面决议将<strong>法定人数改为董事总数的一半</strong>，同时任命二仔的儿子 Carrel 进入董事会。</td><td>董事会从大仔、二仔两人的组合，扩展至包括 Carrel 的三人组合。二仔父子两人可在不依赖大仔出席的情况下形成满足门槛的会议与多数表决。</td></tr>
+<tr><td><b>② 8月3日</b><br/>上层股东代表</td><td>在二仔与 Carrel 赞成、大仔反对的2:1表决中，二仔获授权代表 Yung Kee Holdings 行使其下层子公司 Long Yau 的股东权利。</td><td>董事会取得的优势不再限于本层会议：它能转为另一家公司的股东投票与书面决议。</td></tr>
+<tr><td><b>③ 8月12—31日</b><br/>权力向营运公司传导</td><td>二仔利用新的代表身份签署下层决议，继续推进 Carrel 的董事任命与代表安排；8月31日 Long Yau 董事会又出现2:1的主席表决。</td><td>上层授权改变了下层公司的人事与决策组合。大仔继续负责餐厅日常工作，但不再掌握与此前相同的治理影响力。</td></tr>
+</tbody></table></div><p>判决对7月7日的安排作出十分直接的描述：法定人数修改是一项“significant change”（重大变化）；法院也注意到，大仔曾要求事先协商却未获回应。由于这项决议同时涉及会议门槛、董事增补和下层公司任命，其效果不能被简化成“让儿子帮忙管理企业”。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><div class="note"><strong>概念旁注</strong>　董事会“法定人数”（quorum）是会议有效召开所需的最低出席人数，不等于通过某项决定所需的赞成票数。“股东书面决议”允许符合条件的股东以签署文件的方式作出决定，不一定需要所有人坐在同一间会议室。“授权代表”则可以代表某一公司，去行使它在下一层子公司拥有的股东权利。</div><h3>三、为什么说这是一个能够持续发挥作用的控制结构</h3><p>三步调整具有连锁性：如果只增加 Carrel 的董事席位而仍需所有董事出席，大仔至少还能影响会议是否成立；如果只放宽法定人数但没有形成稳定多数，二仔也未必每次都能通过决定；如果上层多数并未转为股东代表授权，影响力仍需等待下层公司的独立决议。事实是，这几种动作在短时间内相继发生，让原来依赖相互参与的合作结构，转变为其中一方可以持续推进决策的结构。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><p>这里不能把所有程序动作一概称为违法。真正使争议尖锐的是，在兄弟数十年共同经营的背景下，一方利用正式表决机制改变另一方的参与条件。终审法院强调，两兄弟以往的共同理解包含充分参与和适当咨询，<strong>但并不意味着任一方对所有事项都有否决权</strong>。也就是说，能够反对一项决定，与有机会在决定形成前讨论并提出意见，是不同的权利。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><p>因此，“三步调整”是事件叙述的转折点，却不是全部矛盾的起点。它前面已有物业使用引起的摩擦，后面又紧接着涉及二仔子女利益的薪酬决定。读者只有将这几次行动连在一起，才能理解大仔后来为何把具体不满上升为对整个共同经营关系的否定。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-19" title="查看来源 19">[19]</a></sup></p></section>
+<section id="benefits"><h2><span class="num">05 / CASE HISTORY</span>两起具体争议：柴湾物业与子女薪酬</h2><p class="lead">4月物业用途之争先露出裂痕，7—8月权力结构变化，11月加薪把矛盾带到利益分配和尊严层面。</p><p>若说2009年7—8月的董事会动作改变了“今后谁能作决定”，柴湾物业和下一代薪酬两起争议则让权力变化进入最具体的利益分配层面。它们分别发生于当年4月和11月：前者在治理调整之前，后者在调整之后。把两件事并读，可以看到，兄弟之间的不信任并非仅由一纸董事决议突然造成，而是从具体业务边界逐渐蔓延到家族成员的待遇。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><div class="sequence-strip"><span><strong>2009年4月</strong> 物业用途争议</span><b>→</b><span><strong>7—8月</strong> 三步治理调整</span><b>→</b><span><strong>11月</strong> 子女薪酬争议</span></div><h3>一、2009年4月：柴湾物业是谁的经营资源？</h3><p>镛记旗下的 Yung Kee Properties 持有一处柴湾工业物业，自2008年末租给餐厅经营公司使用。2009年春节前，餐厅曾在那里包装腊肠等产品；节后场地暂时空置，等待兄弟决定新的用途。大仔后来表示，他在4月发现二仔的儿子 Carrel 和女儿 Yvonne 已把该场地用于自己的包装业务 CT-Ease。4月23日，他写信要求停止这一安排。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>二仔拒绝了。他的解释是，物业事务向来由自己负责，他已与子女约定：他们管理场地，作为交换可以免费使用部分空间。这一解释并非完全没有经营逻辑——如果原本闲置的场地确有管理需要，交换管理服务与场地使用在商业上可以讨论。问题是，集团资源不只属于二仔一个人，他是否应在作出这类涉及自己子女的安排之前，先征询另一位共同经营者？<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>2012年原审判决特别指出，材料没有证明集团因这次使用遭受实际金钱损失；考虑到场地闲置、家族成员以往也曾存放私人物品，若事先妥善沟通，大仔并非一定会反对。法官真正重视的，是这件事反映出大仔对自己意见应获尊重的合理期待遭到忽视。这种判断让一场“是否收租”的争议，变成对双方既有合作方式的检验。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><div class="note"><strong>概念旁注</strong>　此处涉及“关联交易”：公司资源由与董事、股东或其近亲有关的个人业务使用。关联交易本身并非当然不合法，但应关注利益披露、批准程序、对价是否合理，以及决策人是否存在利益冲突。本案原审对尊重和咨询的分析，不等于已认定某个具体租金损失金额。</div><h3>二、2009年11月30日：为什么子女加薪引发更强烈的反弹？</h3><p>同年11月30日，酒家经营公司的董事会讨论薪酬。二仔与 Carrel 提议 Carrel 每月董事费为45,000港元；大仔提出32,500港元，并以已故三弟 Kwan Ki 的20,880港元待遇作比较。同次会议又提出把 Yvonne 的月薪从4,400港元增加至45,000港元。判决所载的工作安排为周六半天及其他有需要的时间。大仔两名全职在集团工作的儿子，当时每人月薪则不足20,000港元。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><div class="table-wrap salary-table"><table><thead><tr><th>对象</th><th>提议／原有待遇</th><th>为何成为争点</th></tr></thead><tbody><tr><td><b>Carrel</b><br/>二仔之子</td><td>二仔父子提议每月<strong>45,000港元</strong>董事费；大仔提议32,500港元。</td><td>与已故三弟约20,880港元的待遇相比较，调薪依据和职位价值存在分歧。</td></tr><tr><td><b>Yvonne</b><br/>二仔之女</td><td>月薪拟由<strong>4,400港元增加至45,000港元</strong>，工作安排为周六半天及需要时协助。</td><td>工作时间、劳动贡献与报酬之间如何比较，成为原审关注的重点。</td></tr><tr><td><b>大仔两个儿子</b></td><td>当时在集团全职工作，每人<strong>不足20,000港元／月</strong>。</td><td>若一支子女获得大幅调整，另一支的待遇是否需要按同一标准检讨？</td></tr><tr><td><b>追溯支付</b></td><td>Carrel 追溯至2009年9月24日；Yvonne 追溯至2008年5月1日。</td><td>讨论日期、正式批准日期与追溯起算时间必须分开。</td></tr></tbody></table></div><p>一审法官并没有断言“在盈利丰厚的集团内，下一代绝对不可以获得高薪”。他的逻辑更细致：如果以往对家族成员支付的工资普遍偏低，完全可以对所有人重新评估；但二仔并没有提出一套统一修订薪酬的原则，而是首先大幅提高自己的子女待遇。这种做法加深了大仔认为对方已经掌握控制权、无需再重视自己意见的印象。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>此处还需要把薪酬和分红分开。工资与董事费通常对应工作或职务；股东分红对应所有权。两兄弟各有股份，并不意味着各自子女当然应领取相同工资；但当工资由一方控制的董事会决定，且直接受益者是控制方的子女时，所谓“市场化薪酬”就必须有更可核查的职责、比较标准和程序。否则，分配本身可能重新定义家族谁更受重视。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><h3>三、从“具体不满”到“我不再被当作合作者”</h3><p>柴湾物业事件与薪酬事件并不相同：第一起发生时，正式治理结构尚未完成7—8月的重组；第二起发生时，二仔父子已拥有明显的董事会优势。它们串起了一个变化：大仔最初还能提出反对和要求讨论，后来发现即使自己反对，涉及下一代的重大决定仍可能继续通过。诉讼材料中出现的互相指责，以及叔侄在员工面前的公开冲突，便是在这种长期积累的不满中展开的。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-28" title="查看来源 28">[28]</a></sup></p><p>到这一阶段，股份、薪酬和董事席位已经不再只是经济事项。对大仔而言，它们与自己几十年来作为兄长和餐厅经理人的地位相连；对二仔而言，股份优势及子女参与经营，也被其支持者视为能力和接班安排的体现。这些都是基于当事人公开陈述的立场重建，不能当作对各人内心意图的独立证明。<sup class="footnotes"><a href="#ref-21" title="查看来源 21">[21]</a><a href="#ref-28" title="查看来源 28">[28]</a></sup></p></section>
+<section id="six"><h2><span class="num">06 / CASE HISTORY</span>打官司与结局：从买断失败到家族分流</h2><p class="lead">诉讼不是冲突的起点，而是合作与协商失效后的解决路径；第三代分别承接了不同的家业。</p><h3>一、2010年：由无法共同治理转向请求股份买断</h3><p>2010年，甘健成向法院提出呈请，要求采取包括股份买断和清盘在内的救济；后来文件还提出在不同条件下由谁买谁股份的选择。双方曾原则上接受通过股份交易结束共同持有，却没有就交易价格达成一致，调解也未成功。对于握有大量股份却无法再相信共同治理的大仔，出售股份是一条退出路径；对于希望继续保有企业的二仔，如何定价、能否支付、企业是否继续经营同样重要。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><div class="note"><strong>概念旁注</strong>　“买断”是由一方按约定或法院命令购买另一方股份，使双方不再共同持有；“清盘”是由清盘人处理公司资产与负债、依法分配权益。清盘控股公司不等于酒家当日关门。“公正公平清盘”在特定法律条件下可用于共同经营基础破裂的公司，并不是一方只要不满就能启动。</div><h3>二、谈不拢的买断：酒家、物业与退出价格</h3><p>最难的并不只有双方愿不愿意分开。原审估值讨论表明，酒店和物业价值可以基于不同假设而出现分歧：如果镛记继续在大厦营业，餐厅作为持续经营企业有一套收益价值；如果物业按空置、可以改建或收取更高租金的条件估价，又是另一套结果。两种假设能否同时使用，直接影响买断价。原审还讨论现金流折现、物业估值方法以及少数股权折让等事项，但由于法院当时对有关救济的管辖问题，相关讨论没有成为已经执行的收购价格。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>所谓“少数股权折让”，是因为少数股份通常难以单独控制企业，且可能不易出售，估值时是否因此降低价格。它听来是技术细节，实际上决定一个退出者能带走多少利益；在家族互不信任时，估值方法本身也容易成为新的争议。<sup class="footnotes"><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><h3>三、2012—2015年：大仔去世，诉讼仍然继续</h3><p>2012年10月5日，大仔甘健成去世，遗孀梁瑞群以遗产代表身份接续案件。2012年10月31日，原讼法庭因管辖问题驳回呈请，同时对行为及假设的买断价格作了较详尽的分析。2014年上诉仍未使请求成功。2015年11月11日，终审法院最终认为，就公正公平清盘而言，香港与相关境外控股公司有足够联系，而兄弟长期合作、充分参与及适当咨询的共同理解已被破坏，遂下令清盘 Yung Kee Holdings Limited。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a><a href="#ref-19" title="查看来源 19">[19]</a></sup></p><p>此案牵涉在英属维尔京群岛（BVI）注册的上层控股公司。公司注册地、经营地和资产所在地不同，法院必须先判断自己能否给予某种救济；这就是“管辖权”。2015年终审法院允许清盘，不表示它同时批准了此前旧法条下的买股救济。报告重点是它对家族的实际意义：原本可以在企业内部解决的退出问题，最后必须交给司法和清盘程序。<sup class="footnotes"><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><h3>四、2015年最后的买断窗口：为什么仍未达成协议？</h3><p>终审法院并未立即让清盘工作毫无缓冲地展开，而是将命令暂缓28天，让双方谈判买断条款及定价方式。协商期后来延至12月16日午夜，双方仍未达成协议；进一步要求改变或延缓清盘的申请被驳回。这不是法官强令酒家停业，而是说：原来的共同持有结构在法律上已无法继续依赖双方自愿合作维持。<sup class="footnotes"><a href="#ref-20" title="查看来源 20">[20]</a><a href="#ref-01" title="查看来源 01">[01]</a></sup></p><h3>五、2014—2021年：两个家族分支的不同延续道路</h3><p>大仔去世后，他的儿子 Hardy、Kevin 转而在2014年开展自己的餐饮业务，甘牌烧鹅等品牌承继了部分烹饪技术、厨师经验与他们对于父亲、祖父餐饮事业的理解。Hardy 在2015年的具名采访中谈到，自己希望沿着祖父、父亲的经验继续做餐饮。创业早于2015年终审清盘令，不能写成清盘后才发生的转向。<sup class="footnotes"><a href="#ref-17" title="查看来源 17">[17]</a></sup></p><p>另一方面，镛记并未因控股公司清盘而立即停止营业。2017年法院正式委任清盘人。甘琨礼的女儿甘蕎因（Yvonne）在2022年《东周刊》访谈中回忆，她于2019年参与相关资产竞投；报道提到约22亿港元的交易、她的报价并非最高、较短的成交时间等因素。上述过程应保留为受访者及报道陈述，精确标的、融资和最终各方分配尚需交易文件核验。之后镛记继续经营并于2021年前后进行大规模翻新。<sup class="footnotes"><a href="#ref-25" title="查看来源 25">[25]</a><a href="#ref-24" title="查看来源 24">[24]</a><a href="#ref-15" title="查看来源 15">[15]</a></sup></p><p>这场争夺的结局并非某一个儿子完全继承了所有家业，也不是老字号就此灭亡。原来集中于一个家庭合作结构中的财产、职业经验与情感认同，分散到了不同主体：有人继续守住镛记的建筑、名称和经营；另一些人凭借旧日技能另开餐厅。股份可以由交易重新分配，几十年的亲属信任却不能随一份买卖文件自动复原。关于后来各支是否真正和解，公开资料不足以作定论。<sup class="footnotes"><a href="#ref-17" title="查看来源 17">[17]</a><a href="#ref-24" title="查看来源 24">[24]</a></sup></p><div class="summary-note"><h3>本部分结束处的历史问题</h3><p>创始人早年通过分业、持股和个人裁决维持家族的合作；2004年后，股权变动与下一代参与把隐含的合作规则推到台前。冲突真正升级，并非在某个单一判决日，而在一次又一次股权、董事、资源与待遇决定里：各方逐渐不再承认对方作出决定的正当性。第二部分将检验：这些争端中，哪些原可预见，哪些只能降低伤害，哪些即使有完善安排仍难避免。</p></div></section>
+<section id="sources"><h2><span class="num">REFERENCE NOTES</span>引注、资料来源与证据边界</h2><p>每一个方括号编号可点击跳转到本处。法院判词用于核对会议、股份与裁决；媒体及具名采访用于还原当事人说法；杂志研究用于补充早期家族史；概念说明为本研究所作的通俗解释。此处的摘录、引证与结论仍须保留其各自证据性质。</p><div class="table-wrap"><table><thead><tr><th>编号</th><th>来源</th><th>可供核查的用途</th></tr></thead><tbody><tr id="ref-01"><td>[01]</td><td><b>香港终审法院</b><br/><a href="https://www.gallhk.com/Publications/Judgement.pdf" rel="noopener" target="_blank">Kam Leung Sui Kwan v Kam Kwan Lai, FACV 4/2015，2015-11-11</a></td><td>一手司法记录</td></tr><tr id="ref-19"><td>[19]</td><td><b>香港高等法院原讼法庭</b><br/><a href="https://babelcite.com/case/84102" rel="noopener" target="_blank">Kam Kwan Sing v Kam Kwan Lai, HCCW 154/2010，2012-10-31</a></td><td>一手司法记录</td></tr><tr id="ref-20"><td>[20]</td><td><b>香港终审法院</b><br/><a href="https://babelcite.com/case/101967" rel="noopener" target="_blank">2015年12月后续申请判决理由，2015-12-24</a></td><td>一手司法记录</td></tr><tr id="ref-22"><td>[22]</td><td><b>郑宏泰、高皓</b><br/>〈“烧鹅名肆”镛记争产记〉，《家族企业》，2015年3月（用户资料PDF及V4.1整理）（请参阅用户所附研究材料）</td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-24"><td>[24]</td><td><b>《东周刊》</b><br/><a href="https://eastweek.stheadline.com/interview/1982/火鳳凰重生-鏞記掌舵人甘蕎因" rel="noopener" target="_blank">〈火鳳凰重生 鏞記掌舵人甘蕎因〉，2022-02-02</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-25"><td>[25]</td><td><b>香港01</b><br/><a href="https://www.hk01.com/社會新聞/91914/鏞記清盤-安永會計師事務所委任作清盤人-甘蕎因-業務無影響" rel="noopener" target="_blank">〈鏞記清盤：安永會計師事務所委任作清盤人〉，2017-05-18</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-17"><td>[17]</td><td><b>Miss Tam Chiak</b><br/><a href="https://www.misstamchiak.com/kams-roast-goose/" rel="noopener" target="_blank">Hardy Kam 专访，2015-12-21</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-15"><td>[15]</td><td><b>CNA Luxury</b><br/><a href="https://cnaluxury.channelnewsasia.com/experiences/yung-kee-restaurant-hong-kong-193261" rel="noopener" target="_blank">Yvonne Kam 访谈与镛记翻新，2021-12-20</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-21"><td>[21]</td><td><b>Winston &amp; Strawn / Conventus Law</b><br/><a href="https://conventuslaw.com/report/hong-kong-wealth-and-succession-planning-lessons/" rel="noopener" target="_blank">Mabel Lui：Lessons from winding up Yung Kee，2016-04-04</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-26"><td>[26]</td><td><b>《财经》/新浪财经</b><br/><a href="https://finance.sina.cn/china/gncj/2023-04-29/detail-imyrzpwx9696499.d.html" rel="noopener" target="_blank">赵莎莎：〈烧鹅老字号兄弟内斗，家族企业如何未雨绸缪？〉，2023-04-29</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-27"><td>[27]</td><td><b>《南华早报》</b><br/><a href="https://www.scmp.com/article/483759/restaurateur-put-chinese-cuisine-international-map" rel="noopener" target="_blank">Restaurateur put Chinese cuisine on international map，2004-12-31</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr><tr id="ref-28"><td>[28]</td><td><b>《南华早报》</b><br/><a href="https://www.scmp.com/news/hong-kong/article/1074054/yung-kee-restaurant-dispute-what-next-kams-golden-goose" rel="noopener" target="_blank">Yung Kee restaurant dispute: What next for Kams’ golden goose?，2012-11-01</a></td><td>研究／媒体／访谈材料；人物立场需与其他来源交叉核对</td></tr></tbody></table></div><p class="source-note">研究基于用户提供的 V4.1、详版 HTML 和同期公开资料整理。特别需要独立补证：1973年的私人谈话原始记录、2004年前两兄弟具体调解事例、Everway最终实益安排、2019年交易合同及其后最新股权结构。</p></section>
+<footer>镛记酒家｜家族传承历史报告 · 第一部分（修订版）　　法院、媒体与用户提供的史料交叉参照；未公开的私人动机与交易条件不作确定性推断。</footer></div>
+<div class="part-marker" id="part-two"><strong>PART II / 第二部分</strong><span>家族传承冲突与AI干预的可能性</span><small>　·　干预可行性定性比较</small></div>
+<div class="analysis-part" id="analysis-part"><header id="start">
+<div class="eyebrow">PART II / CONFLICTS &amp; AI INTERVENTION</div>
+<h1>家族传承的冲突<br/>与AI干预的可能性<span>从镛记酒家的历史，走向可检验的产品假设</span></h1>
+<p class="lede">第一部分还原冲突如何发生；第二部分进一步追问：哪些风险原本能够提前发现，哪些矛盾只能缓解，以及人工智能是否能够在既有法律、信托与家族治理服务之外提供增量价值。</p>
+<div class="meta"><span>研究属性：案例分析 / 假设探索</span><span>章节：2.1—2.5</span><span>分析时点：2026年10月</span><span>不构成法律、税务或信托意见</span></div>
+<div class="tools"><button onclick="window.print()" type="button">打印 / 保存为 PDF</button><a class="goto" href="#s23">查看干预矩阵 ↗</a><a class="goto" href="#s24">查看 2.4 · AI干预方向 ↗</a></div>
+</header>
+<section id="s21">
+<div class="sec-num">02.1 / CORE HYPOTHESIS</div><h2>核心价值假设：AI能否帮助家族企业实现更好的传承？</h2>
+<p class="lead">家族企业的代际交接并不只是资产的法律转移。股东、经营者和亲属身份往往由同一批人承担；当人员、能力与利益关系发生变化时，原本合理的安排也可能产生新的争议。</p>
+<p>遗嘱、信托、公司章程和家族宪章等制度分别处理遗产处分、财产持有、公司权力与家族共识，但一份文件的存在并不能保证所有文件能够协调运作，更不能保证未来的继承人始终合作。镛记的经历说明，专业的持股和信托安排可以与严重的治理争议同时存在。<sup><a href="#r1">[1]</a></sup></p>
+<div aria-label="核心假设的三项检验" class="statstrip" role="group">
+<div><div class="no">01</div><b>风险是否可预先识别？</b><span>能否在冲突发生前，用当时可知的信息识别制度缺口，而非事后解释结果。</span></div>
+<div><div class="no">02</div><b>识别是否能够转化为行动？</b><span>是否存在现实可行的修订、协商或退出方案；各方是否愿意采纳。</span></div>
+<div><div class="no">03</div><b>AI是否具有增量价值？</b><span>相较人工顾问，是否提高覆盖范围、一致性、速度或证据可追溯性。</span></div>
+</div>
+<p>因此，“AI能够改善家族传承”仍是一项待检验的价值假设。它既涉及制度与股权安排，也涉及创始人对公平、接班与家族关系的理解。报告先分析冲突类型，再提出不同的AI介入方式与验证标准。</p>
+</section>
+<section id="s22">
+<div class="sec-num">02.2 / CASE INTERPRETATION</div><h2>从镛记酒家的冲突，看传承安排的难题</h2>
+<p class="lead">镛记的最终分裂是否必然发生？一个容易出现的事后判断是：创始人对两名主要经营者采取相近的利益安排，却没有让其中一人始终拥有稳定的绝对控制权，因此为争产埋下隐患。但问题并不能被简化为“均分股权就是错误”。</p>
+<h3>均分继承：经营效率与家族公平的不同评价标准</h3>
+<div class="twocol">
+<div class="compare"><div class="micro">解释路径 A / 维持统一控制</div><h3>相对平等的股份，可能增加决策摩擦</h3><p>2013年的镛记研究借助产权理论、能力理论与儒家家族价值讨论了创始人去世之后共同资产控制及家族规范约束力的问题。按照这一视角，若同一企业中存在多个权力基础相近的继承人，而缺乏清晰的分歧处理机制，争议可能难以终止。<sup><a href="#r2">[2]</a></sup></p><p class="small">该论文的解释强调共同持有时的协调成本；不等于证明某一特定比例必然造成清盘。</p></div>
+<div class="compare caution"><div class="micro">解释路径 B / 为成员创造发展空间</div><h3>平等与分业，也可能激发不同分支的经营活力</h3><p>郑宏泰等学者2016年以镛记为例指出，均分继承及家族分业不仅有利益争夺的一面，也可能促使成员发展潜能、竞争与自主创业。若评价目标不只是维持原企业不分裂，那么不同分支独立经营也可能有积极意义。<sup><a href="#r3">[3]</a></sup></p><p class="small">这是对家族传承效果的另一种评价口径，不意味着争议带来的损害可以忽略。</p></div>
+</div>
+<p>两种解释并不互斥：一种侧重<strong>企业统一控制与运营效率</strong>，另一种侧重<strong>成员机会与家族财富的多样化延续</strong>。在没有先确定目标的情况下，无法简单宣布“均分”或“集中”哪一种制度绝对更好。</p>
+<h3>镛记真正发生了什么变化？</h3>
+<p>根据第一部分所引法院判决，2006年的上层持股安排包括两兄弟各35%，以及其他三个10%权益；2007年另一兄弟去世、2009年母亲转股和相关持股主体的投票安排，使原来的利益对称逐步变化。随后，董事任命、会议法定人数、下层公司授权、关联物业使用与子女薪酬等问题相继进入争议。<sup><a href="#r1">[1]</a></sup><sup><a href="#r4">[4]</a></sup></p>
+<figure class="figure"><div class="viz">
+<svg aria-label="镛记传承中的目标分离示意：分股、控制、经营与家庭公平" role="img" viewbox="0 0 980 250" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#f2f2eb" height="250" width="980"></rect>
+<text fill="#3f5962" font-size="17" font-weight="bold" x="24" y="31">四种不同的问题，不能由一项股权比例同时回答</text>
+<g font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" text-anchor="middle">
+<rect fill="#e5eae3" height="90" rx="4" stroke="#b6c7bf" width="218" x="24" y="60"></rect><text fill="#243e4a" font-weight="bold" x="133" y="94">经济所有权</text><text fill="#5f7177" font-size="13" x="133" y="122">谁享有收益 / 何时继承</text>
+<rect fill="#e5eae3" height="90" rx="4" stroke="#b6c7bf" width="218" x="263" y="60"></rect><text fill="#243e4a" font-weight="bold" x="372" y="94">决策控制权</text><text fill="#5f7177" font-size="13" x="372" y="122">谁能任命董事 / 修改规则</text>
+<rect fill="#e5eae3" height="90" rx="4" stroke="#b6c7bf" width="218" x="502" y="60"></rect><text fill="#243e4a" font-weight="bold" x="611" y="94">经营管理权</text><text fill="#5f7177" font-size="13" x="611" y="122">谁负责餐饮 / 财务 / 投资</text>
+<rect fill="#e5eae3" height="90" rx="4" stroke="#b6c7bf" width="215" x="741" y="60"></rect><text fill="#243e4a" font-weight="bold" x="849" y="94">家庭公平感</text><text fill="#5f7177" font-size="13" x="849" y="122">谁的贡献与尊严被承认</text>
+</g>
+<path d="M133 156V182 H849 V156" fill="none" stroke="#af6650" stroke-dasharray="6 5" stroke-width="2"></path>
+<rect fill="#f5e7df" height="47" rx="4" stroke="#cdac9b" width="444" x="268" y="181"></rect><text fill="#8e5140" font-size="13" font-weight="bold" text-anchor="middle" x="490" y="201">制度协调难题：目标可能冲突、权利可能脱节</text><text fill="#8e6b5f" font-size="11" text-anchor="middle" x="490" y="218">属于本研究的分析框架，不是法院给出的四分法</text>
+</svg></div><figcaption>图1｜把“继承公平”与“企业控制”拆开，才能讨论一项制度究竟要实现什么目标；四项之间没有预设的优先级。</figcaption></figure>
+<div class="note"><strong>本节证据边界：</strong>法院文件可以证实具体股权、会议及争议经过；“均分是否合理”属于目标不同的分析判断。文献对均分继承的积极与消极影响有不同侧重，但不足以推导出镛记的结果在反事实情境中必然改变。</div>
+</section>
+<section id="s23">
+<div class="sec-num">02.3 / CONFLICT TYPOLOGY</div><h2>家族传承冲突的类型：AI能否干预？</h2>
+<p class="lead">制度问题、利益分歧与信任破裂，对AI的依赖条件完全不同。下面根据问题能否形式化、是否必须取得各方同意、是否需要正式授权，分别判断其干预可行性。</p>
+<p class="feas-caveat">判定口径：<strong>较高／中等／有限是定性的技术与执行可行性，不是成功率、冲突发生概率或经过实证测量的效果。</strong> 即使AI能够准确提出风险，也不意味着家族成员愿意采取行动。</p><div class="risk-grid">
+<div class="risk feas-high"><div class="risk-top"><div class="risk-label">I</div><div aria-label="AI干预可行性：较高" class="feas-label"><span class="feas-prefix">AI干预可行性</span><strong>较高</strong></div></div><h3>制度性冲突</h3><p class="feas-expl"><strong>主要是可形式化的规则分析：</strong>规则文本、持股比例、表决门槛和触发条件可以结构化、复算，并由专业人士逐项核验。</p><p>规则缺失、文件相互矛盾、权限不清或未覆盖未来变化。例如共同经营的意愿与多数表决机制之间存在张力。</p><p><strong>AI切入：</strong>跨文件比对、规则建模、极端情境模拟、遗漏识别。</p><p class="bound"><strong>边界：</strong>可以提示制度漏洞，不等于判断条款最终法律效力或保证修改落地。</p></div>
+<div class="risk feas-medium"><div class="risk-top"><div class="risk-label">II</div><div aria-label="AI干预可行性：中等" class="feas-label"><span class="feas-prefix">AI干预可行性</span><strong>中等</strong></div></div><h3>利益与认知冲突</h3><p class="feas-expl"><strong>可澄清分歧，效果依赖当事人参与：</strong>偏好和方案后果可以被梳理，但利益取舍、解释是否被接受，仍依赖当事人的真实意愿。</p><p>对公平、经营能力、投入、下一代机会和家族责任存在不同理解。即使信息完整，也可能意见相左。</p><p><strong>AI切入：</strong>独立访谈、需求梳理、对同一规则的不同解释、方案后果比较。</p><p class="bound"><strong>边界：</strong>无法替家族决定何为公平，不能把一方偏好当作全体共同利益。</p></div>
+<div class="risk feas-low"><div class="risk-top"><div class="risk-label">III</div><div aria-label="AI干预可行性：有限" class="feas-label"><span class="feas-prefix">AI干预可行性</span><strong>有限</strong></div></div><h3>关系与权力冲突</h3><p class="feas-expl"><strong>更适于损害控制与专业介入：</strong>在拒绝合作或权力不对等时，AI不具备约束力，无法替代调解人、律师和有权机构。</p><p>长期不信任、公开羞辱、拒绝合作，以及一方掌握的权力足以绕开内部共识。</p><p><strong>AI切入：</strong>整理事实与决策记录、标记利益冲突、支持专业调解与退出讨论。</p><p class="bound"><strong>边界：</strong>不能修复关系或强迫合作，也不能代替法律上的授权与裁决。</p></div>
+</div>
+<h3>冲突会升级：分类不是彼此隔离的盒子</h3>
+<figure class="figure"><div class="viz"><svg aria-label="冲突可能从制度缺口发展到利益争议再到关系破裂，AI参与时机各有不同" role="img" viewbox="0 0 980 217" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="arr" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#9b6551" stroke-width="1.2"></path></marker></defs>
+<rect fill="#f2f2eb" height="217" width="980"></rect>
+<g font-family="Microsoft YaHei,Arial,sans-serif">
+<rect fill="#e0eae3" height="93" rx="4" stroke="#a9c4b4" width="260" x="26" y="40"></rect><text fill="#284b4c" font-size="16" font-weight="bold" text-anchor="middle" x="156" y="70">制度缺口与未约定情境</text><text fill="#4d6a62" font-size="13" text-anchor="middle" x="156" y="96">可识别规则、缺口与失效路径</text>
+<path d="M296 86 H354" marker-end="url(#arr)" stroke="#a06855" stroke-width="2"></path>
+<rect fill="#efe7da" height="93" rx="4" stroke="#d1ba9d" width="260" x="365" y="40"></rect><text fill="#735338" font-size="16" font-weight="bold" text-anchor="middle" x="495" y="70">利益争议与不同解释</text><text fill="#795d45" font-size="13" text-anchor="middle" x="495" y="96">可以澄清分歧，不保证共识</text>
+<path d="M635 86 H693" marker-end="url(#arr)" stroke="#a06855" stroke-width="2"></path>
+<rect fill="#f1e1d9" height="93" rx="4" stroke="#d8aa99" width="250" x="704" y="40"></rect><text fill="#835243" font-size="16" font-weight="bold" text-anchor="middle" x="829" y="70">关系破裂与持续对抗</text><text fill="#87685c" font-size="13" text-anchor="middle" x="829" y="96">侧重损害控制与专业介入</text>
+<path d="M156 135 V167 H829 V135" fill="none" stroke="#91a7a3" stroke-dasharray="5 5" stroke-width="1.5"></path>
+<text fill="#586c71" font-size="13" text-anchor="middle" x="490" y="188">实际演变可能反复、交错，也可能由利益冲突直接爆发；此图只表示一种可能的升级路径</text>
+</g></svg></div><figcaption>图｜冲突可能的升级路径及干预重心。制度性问题相对易于结构化；利益冲突需要当事人参与；关系破裂主要依靠人的协调与正式机制。该图为概念模型，不代表AI效果已获验证。</figcaption></figure>
+<div class="tbl"><table><thead><tr><th>判断维度</th><th>制度性冲突</th><th>利益与认知冲突</th><th>关系与权力冲突</th></tr></thead><tbody><tr class="feas-table-row"><td><strong>AI干预可行性（定性）</strong></td><td>较高：可被编码和检验的制度问题</td><td>中等：可提高透明度，不保证共识</td><td>有限：主要辅助专业介入与损害控制</td></tr>
+<tr><td>较早的可观察信号</td><td>文件冲突、投票门槛未约定、死亡后权力转移无预案</td><td>公平标准不一致、能力评价不同、报酬预期不一致</td><td>拒绝沟通、单方变更程序、持续对抗与羞辱</td></tr>
+<tr><td>可行的干预目标</td><td>事前发现与澄清规则</td><td>提高信息和偏好可见性、改善协商</td><td>防止持续损害、安排专业调解或退出</td></tr>
+<tr><td>AI的合适角色</td><td>分析工具 / 情境测试器</td><td>辅助研究 / 沟通整理工具</td><td>证据整理 / 专业服务助手</td></tr>
+<tr><td>必须依赖人的部分</td><td>选定规则、签署生效、合法性审查</td><td>利益取舍、知情同意、信任建立</td><td>真正的授权、和解、执行与法律裁判</td></tr>
+</tbody></table></div>
+<p>这种三分法是本研究为了判断干预方式所采用的<strong>工作性分类</strong>，并非声称学界对冲突只有三种公认类别。相关研究表明，家族宪章、任职资格、股份转让条款及家族治理机构可以帮助管理某些代理冲突，但效果受实际执行和利益相关方参与程度影响。<sup><a href="#r5">[5]</a></sup></p>
+</section>
+<section id="s24">
+<div class="sec-num">02.4 / POSSIBLE AI DIRECTIONS</div>
+<h2>AI参与家族传承：四种可能的产品方向</h2>
+<p class="lead">四种方向分别作用于创始人的传承判断、家族成员的分歧、治理角色与既成争议。其中A方案不以预测谁会争斗为目的，而以<strong>情境挑战和反复追问</strong>帮助创始人厘清价值目标，再考虑目标如何落到可执行的安排上。</p>
+<div class="options">
+<div class="option"><div class="code">A</div><h4>价值判断与制度压力测试</h4><p class="stage">主要阶段：创始人思考传承时 / 方案制定及修订前</p><p>利用公平、接班与家族冲突等取舍情境，追问创始人的优先原则，再核对制度是否承载这些原则。</p><span class="tagline">输出：经本人确认的意愿与待决取舍</span></div>
+<div class="option"><div class="code">B</div><h4>家族分歧提前识别</h4><p class="stage">主要阶段：家族成员共同讨论时</p><p>在成员知情授权下，比较不同人的价值理解与利益预期，而非仅追问创始人自己的判断。</p><span class="tagline">输出：成员分歧地图</span></div>
+<div class="option"><div class="code">C</div><h4>角色与利益协调</h4><p class="stage">主要阶段：治理制度设计时</p><p>区分股东、董事、经营者和亲属身份对应的权利及潜在冲突。</p><span class="tagline">输出：权责关系图</span></div>
+<div class="option"><div class="code">D</div><h4>争议协商与调解支持</h4><p class="stage">主要阶段：争议发生后</p><p>协助梳理事实、诉求和方案，交由有授权的专业人士推进。</p><span class="tagline">输出：协商与处置材料</span></div>
+</div>
+<h3>方向A：先挑战价值判断，再检验制度安排</h3>
+<p>这里的“压力测试”不是让模型依据性格或股权比例预测家庭未来会不会争产，而是让创始人面对若干<strong>无法同时满足所有愿望的假设情境</strong>。创始人说“我要公平”，AI继续追问公平具体指向股份、经营权、机会还是回报；创始人说“希望家人团结”，AI再问当团结与经营连续性发生冲突时，该如何取舍。追问结果应作为创始人<strong>可以确认、撤回和修订的意愿记录</strong>，而不是机器宣称读懂了其“真正内心”。</p>
+<figure aria-label="价值判断到制度安排的双层压力测试示意图" class="values-figure">
+<div class="values-flow">
+<div class="values-node"><span>01 · 初始意愿</span><strong>“公平继承”<br/>“家庭团结”</strong><small>允许含糊、允许尚未决定</small></div>
+<div aria-hidden="true" class="values-connector">→</div>
+<div class="values-node accent"><span>02 · 情境挑战</span><strong>当两个目标<br/>不能兼得时？</strong><small>公平、对立、退出、经营风险</small></div>
+<div aria-hidden="true" class="values-connector">→</div>
+<div class="values-node"><span>03 · 交叉检验</span><strong>调整条件<br/>核对回答</strong><small>检验措辞、顺序、角色替换</small></div>
+<div aria-hidden="true" class="values-connector">→</div>
+<div class="values-node"><span>04 · 确认与落实</span><strong>优先原则<br/>待决问题</strong><small>本人确认后交专业顾问审查</small></div>
+</div>
+<figcaption>图｜A方案中的两层工作：先通过价值情境澄清意愿，再由专业顾问检验股权、任职、信托和退出安排能否贯彻这些意愿。流程不是心理测量，也不推断未来具体人物的行为。</figcaption>
+</figure>
+<div class="values-scenarios">
+<article class="value-case">
+<div class="value-case-top"><span>情境 01 / FAIRNESS</span><h4>“公平继承”到底是什么意思？</h4></div>
+<div class="value-case-line"><b>初始回答</b><p>“两个儿子应该公平地继承家业。”</p></div>
+<div class="value-case-line"><b>第一轮挑战</b><p>如果一人长期管理酒家，另一人不参与经营，公平是<strong>股份相同</strong>，还是<strong>报酬、控制权与贡献相匹配</strong>？</p></div>
+<div class="value-case-line"><b>进一步挑战</b><p>如果等额股份使重大投资长期僵持，但给予一方最终决定权会使另一方感到不公，你希望优先维护哪项原则？是否接受用分红、退出权或独立董事作为补偿？</p></div>
+<div class="value-case-out"><b>AI应记录的问题</b><p>“平等”的对象是什么；何时可以例外；由谁证明能力差异；谁承担例外决定的后果。</p></div>
+</article>
+<article class="value-case">
+<div class="value-case-top"><span>情境 02 / FAMILY CONFLICT</span><h4>如果两方已经开始争斗呢？</h4></div>
+<div class="value-case-line"><b>初始回答</b><p>“希望两个家庭共同经营，大家以和为贵。”</p></div>
+<div class="value-case-line"><b>第一轮挑战</b><p>如果双方都声称自己更适合经营，并拒绝另一方提出的接班方案，你会坚持共同决定，还是允许独立第三方或一方作最终决定？</p></div>
+<div class="value-case-line"><b>进一步挑战</b><p>如果继续共同经营将损害品牌和员工利益，而分家会伤害家庭完整性，你是否接受<strong>有序分业或股份买断</strong>？谁有权触发、如何定价？</p></div>
+<div class="value-case-out"><b>AI应记录的问题</b><p>家庭和睦与企业存续谁优先；僵局持续多久应启动退出；各方最低限度的程序公平是什么。</p></div>
+</article>
+</div>
+<p class="source-note">上述两组对话为产品情境设计示例，并非甘穗辉或镛记成员的真实访谈记录。为了避免“后见之明”，正式测试应使用创始人在相应时点能够合理了解的条件，不能用后来的争产结局诱导其作答。</p>
+<h3>从回答到可执行安排：AI应交付什么？</h3>
+<div class="value-table-scroll"><table class="value-results"><thead><tr><th>记录层次</th><th>示例</th><th>需要怎样确认</th></tr></thead><tbody>
+<tr><td><b>明确声明</b></td><td>“两个分支应分享企业经济收益。”</td><td>保留创始人原话与情境、允许修改</td></tr>
+<tr><td><b>出现取舍</b></td><td>同意平等分红，但希望经营权由有能力者承担。</td><td>换用等价反向情境再次提问，不把第一次回答当永久意愿</td></tr>
+<tr><td><b>尚未确定</b></td><td>当两方僵持时，应优先保护经营连续性还是维持共同否决权？</td><td>标记“未决”，不得由AI自行填空</td></tr>
+<tr><td><b>制度映射</b></td><td>股权与投票权、董事提名、绩效评价、退出机制能否分别承载上述选择？</td><td>交由律师、信托顾问和有权家族成员核对合法性及可执行性</td></tr>
+</tbody></table></div>
+<p>与单纯的“制度漏洞扫描”相比，这一路径先问<strong>创始人想要什么</strong>，再问<strong>现有制度能否实现</strong>。它也有自身的风险：提问方式、场景顺序、模型暗示和创始人当下的情绪都可能改变答案。因此系统必须提出对称情境、允许反驳AI的问题、记录原始回答与修订版本，并把稳定偏好、条件性偏好和未决定事项清楚区分。AI不能保证发现不可改变的“真实意图”，其价值在于帮助当事人形成更清楚、经本人确认的意愿表达。</p>
+<h3>方向B、C、D：分别面向成员差异、角色安排与争议处理</h3>
+<p>方向A主要追问<strong>同一位创始人自身的传承目标及其相互取舍</strong>；方向B则在各成员自愿参与且允许适当共享结果的前提下，比较<strong>不同人的理解与诉求</strong>，两者不能混为一谈。方向C将经过讨论的原则转化为角色与权限安排；方向D用于已发生争议的事实整理和专业调解支持。这些环节可以衔接，但AI不能自动代表任何家族成员授权、同意或让渡权利。</p>
+</section>
+<section id="s25">
+<div class="sec-num">02.5 / FEASIBILITY &amp; VALIDATION</div><h2>产品可行性：谁需要它，怎样证明它有用？</h2>
+<p class="lead">风险审查、情境规划和家族调解并不是AI出现之后才有的服务。产品成立的关键，不是“AI能提出更多问题”，而是能否在真实业务中发现专业人士认可的重要遗漏、减少重复劳动，或使审查能够在家族结构变化后持续更新。</p>
+<div class="tbl"><table><thead><tr><th>潜在参与者</th><th>最可能关心的问题</th><th>适宜的介入方式</th><th>待验证的商业事实</th></tr></thead><tbody>
+<tr><td>家族企业创始人</td><td>自己对公平、经营能力、家族团结与分支退出的优先选择能否说清？</td><td>以连续情境挑战澄清意愿，再由顾问检验安排</td><td>是否愿意反复回答、确认记录并为专业后续服务付费</td></tr>
+<tr><td>家族办公室</td><td>成员、资产和治理结构变化后，旧安排是否仍有效？</td><td>持续的版本核对、事件触发复测</td><td>是否具有定期审查需求与内部审批预算</td></tr>
+<tr><td>律师事务所</td><td>文件缺口、法域冲突、治理程序遗漏与审查效率</td><td>由律师确定法律判断标准、复核输出</td><td>是否提升案件审查质量而非增加复核负担</td></tr>
+<tr><td>信托机构</td><td>受益安排、分配触发、受托人权限和后续执行</td><td>在获授权范围内进行情境检查</td><td>数据合规、客户接受度和与现有系统的兼容性</td></tr>
+</tbody></table></div>
+<h3>一个可行的初步验证方法</h3>
+<p>选取若干份经过授权且充分脱敏的家族传承材料，先由专业人员按照常规流程审查，再由AI独立进行相同范围的规则检验和压力测试。对两组发现采用统一标准进行复核，区分“已知的常规提醒”“有依据但并无实质影响的提示”“具有实际修订价值的新发现”以及“错误提示”。</p>
+<div class="tbl"><table><thead><tr><th>验证指标</th><th>如何观察</th><th>为何重要</th></tr></thead><tbody>
+<tr><td>有效问题发现</td><td>经顾问复核，能够定位具体条款或决策缺口的发现数</td><td>区别真实风险和笼统建议</td></tr>
+<tr><td>增量发现率</td><td>人工初查未提出、AI提出且被确认有价值的比例</td><td>证明相较既有服务的新增价值</td></tr>
+<tr><td>误报与证据完整性</td><td>错误提示、缺失依据、跨文件引用错误的数量</td><td>防止模型制造不存在的风险</td></tr>
+<tr><td>专业复核用时</td><td>从收到材料到完成可交付意见的总耗时</td><td>检验效率而非只看模型运行速度</td></tr>
+<tr><td>实际决策影响</td><td>客户是否修改条款、补充流程、安排进一步协商</td><td>判断发现能否转化为行动</td></tr>
+</tbody></table></div>
+<div class="note"><strong>产品边界：</strong>任何需要法律解释、税务判断、有效授权或家族成员真实同意的步骤，都不能仅凭模型输出完成。对家族成员的访谈信息还须设置独立授权、可撤回权限、来源标注与保密机制；如涉及信托、遗嘱和跨境资产，应由具备相应资格的专业人士复核。</div>
+<p><strong>价值判断测试还需单独验证：</strong>在明确征得同意的条件下，比较同一人在间隔时间、相反措辞及角色互换情境下的回答是否具有可解释的一致性；由本人审核“初始原则—追问—例外—未决问题”的记录，评估它是否真正帮助澄清选择。回答发生变化不必视为错误，也可能表示当事人经过思考修订了立场；系统不得使用暗示性问题将某种治理方案包装成用户的原始意愿。</p><p>现阶段的结论是：AI介入家族传承存在多个可讨论的工作场景，但需要通过真实案例与专业流程证明其效果。镛记能够帮助我们提出有解释力的压力情境，却不足以单独证明整个行业存在某种统一、尚未被满足的需求。</p>
+</section>
+<section id="source">
+<div class="sec-num">SOURCES / EVIDENCE</div><h2>文献、判决与资料边界</h2>
+<p>以下来源分为原始裁判资料与学术研究。法院判决用于核实镛记股权及争议发生经过；学术文献用于支持对传承机制的讨论。反事实测试、冲突三分法与产品设计均为本报告的分析与假设，不能归属于法院或研究论文的原始结论。</p>
+<ol class="src-list">
+<li id="r1"><span class="type">[1] 一手裁判资料</span><b>香港终审法院，Kam Leung Sui Kwan v Kam Kwan Lai，FACV 4/2015（2015）</b>用于核实共同经营、上层持股变化、终审清盘争议与合作基础。<a href="https://www.gallhk.com/Publications/Judgement.pdf" rel="noopener" target="_blank">判决 PDF（公开转载）↗</a></li>
+<li id="r2"><span class="type">[2] 学术论文</span><b>Fu-Lai Tony Yu &amp; Diana S. Kwan, “Family Business Succession in Hong Kong: The Case of Yung Kee” （2013）</b>从企业能力、产权与家族文化角度分析继承困境；此处依据期刊公开摘要介绍其研究主张。<a href="https://academic.hep.com.cn/fbr/CN/10.3868/s070-002-013-0019-3" rel="noopener" target="_blank">期刊页面与摘要 ↗</a></li>
+<li id="r3"><span class="type">[3] 学术论文</span><b>Zheng, Wan &amp; Wong (2016), “Succession, division, and the drive for self-employment: The case of ... Yung Kee”</b><em>International Journal of Management Practice</em> 9(4):344–364. DOI: 10.1504/IJMP.2016.079614。<a href="https://research.cuhk.edu.hk/en/publications/succession-division-and-the-drive-for-self-employment-the-case-of-2/" rel="noopener" target="_blank">香港中文大学研究存档 ↗</a></li>
+<li id="r4"><span class="type">[4] 一手裁判资料</span><b>香港高等法院，Kam Kwan Sing v Kam Kwan Lai，HCCW 154/2010（2012）</b>用于核实股份、董事任命、柴湾物业与下一代薪酬等事实、主张与争议。<a href="https://babelcite.com/case/84102" rel="noopener" target="_blank">判决公开页面 ↗</a></li>
+<li id="r5"><span class="type">[5] 同行评审家族治理研究</span><b>Rodriguez-Garcia &amp; Menéndez-Requejo, “Family constitution to manage family firms’ agency conflicts”</b><em>Business Research Quarterly</em> 26(2):150–166（2023；2020年先行发表）。研究家族宪章与家族企业代理冲突；其结论基于案例研究，不能推广为普遍保证。<a href="https://doi.org/10.1177/2340944420980444" rel="noopener" target="_blank">DOI 与文章摘要 ↗</a></li>
+<li id="r6"><span class="type">[6] 用户提供的研究模板</span><b>《镛记酒家｜家族传承深度案例 V4.1》与《镛记酒家｜家族冲突历史报告·第一部分》</b>用于对接第一部分的事件顺序、法律概念和资料编号。该模板为综合整理稿，应继续以其中所引判决及原始报道核验重要事实。</li>
+</ol>
+<div class="note"><strong>阅读提示：</strong>参考来源中部分网页可能受到访问限制。报告未把摘要当作论文全文，也未将假设中的情境安排写作镛记家族真实曾签署的规则。若投入正式发布，建议取得相关判决的官方版本，结合完整论文核查引用语境，并由专业人士复核具体法律用语。</div>
+</section>
+<div class="bottomline">镛记酒家 · 家族传承研究 / 第二部分 · 内部研究稿<br/>版式配套第一部分；内容用于案例讨论与产品假设探索，非针对任何特定家族的专业建议。</div></div>
+</main>
+<script>
+(function(){
+ const links=[...document.querySelectorAll('.site-nav a[href^="#"]')];
+ const refs=links.map(a=>[a,document.getElementById(a.getAttribute('href').slice(1))]).filter(x=>x[1]);
+ const progress=document.getElementById('reading-progress');
+ let pending=false;
+ function frame(){
+   pending=false;
+   let active=refs[0] ? refs[0][0] : null;
+   for(const [a,el] of refs){ if(el.getBoundingClientRect().top < window.innerHeight*.36) active=a; }
+   links.forEach(a=>a.classList.toggle('active',a===active));
+   const max=document.documentElement.scrollHeight-innerHeight;
+   progress.style.width=(max? Math.max(0,scrollY/max)*100:0)+'%';
+ }
+ function onscroll(){if(!pending){requestAnimationFrame(frame);pending=true;}}
+ addEventListener('scroll',onscroll,{passive:true});addEventListener('resize',onscroll);frame();
+})();
+</script>
+</body>
+</html>
