@@ -45,9 +45,9 @@ install.cmd desktop "D:\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
 
 ## 首次使用语音输入
 
-在有插件管理权限的 Harness 窗口中，进入真人访谈，点击「语音输入」。模型就绪时会直接打开麦克风。需要准备时，点击「启用并下载」，可在当前页查看进度。默认 SenseVoice 模型约 241 MB，模型由 Harness 校验并保存在运行宿主的电脑上。律师面板的「按角色听写」共用这份模型。
+在有插件管理权限的 Harness 窗口中，进入真人访谈，点击「语音输入」。模型就绪时会直接打开麦克风。需要准备时，点击「启用并下载」，可在当前页查看进度。默认 SenseVoice 模型约 241 MB，模型由 Harness 校验并保存在运行宿主的电脑上。
 
-In a Harness window with plugin management access, open a human interview and select Voice Input. A ready model opens the microphone immediately. Otherwise, select Enable and Download and follow progress in the workbench. Harness verifies and caches the default SenseVoice model (about 241 MB) on the host computer. Role-based dictation in the lawyer panel shares the same model.
+In a Harness window with plugin management access, open a human interview and select Voice Input. A ready model opens the microphone immediately. Otherwise, select Enable and Download and follow progress in the workbench. Harness verifies and caches the default SenseVoice model (about 241 MB) on the host computer.
 
 ## 验证
 

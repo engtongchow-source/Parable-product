@@ -2,15 +2,21 @@
 
 ## 文档资料与访谈
 
-在「文档」上传资料，查看带出处的总结，或选择资料开始真人访谈。可以由 AI 或律师主持。真人访谈和律师按角色听写共用 DSH 本地 SenseVoice。首次使用时，在 DSH 插件管理启用「语音输入」并准备 SenseVoice 模型。转写文字进入草稿，真人访谈可以手动润色和还原，律师可以核对发言内容和角色后统一保存。
+在「文档」上传资料，查看带出处的总结。新建真人访谈时点「引用文件」，可一次带入本次要用的文件或过往访谈。真人访谈由 AI 主持：开场取自所选资料的要点，之后按本场回答继续追问。首次使用时，在 DSH 插件管理启用「语音输入」并准备 SenseVoice 模型；转写文字进入草稿，可以手动润色和还原。
 
-Upload source files under Documents to review summaries with citations or to prepare an interview. Select an AI or lawyer host. Both interview modes use local SenseVoice in DSH. Enable the voice-input plugin and prepare the SenseVoice model before recording. Transcription goes into an editable draft. A respondent can polish or restore a draft manually, and a lawyer can review roles and text before saving.
+Upload source files under Documents to review summaries with citations. When starting a human interview, select References (引用文件) to bring in the files or past interviews for this session. The AI hosts the interview: it opens from a point in the selected sources and follows up from what the respondent says. Enable the voice-input plugin and prepare the SenseVoice model; transcription goes into a draft you can polish or restore.
+
+## 0.7.9 · 访谈改为单一 AI 主持
+
+新建真人访谈只保留 AI 主持；原来的「当事人与 AI 对话 / 律师主持 · AI 辅助」选择、律师现场面板、主持交接与现场追问建议一并移除。「用已有资料开始访谈」勾选框改为「引用文件」按钮，点开后仍从「选择文件」和「选择已有记录」多选本次要用的材料。
+
+Human interviews now use a single AI host. The host selector, the in-session lawyer desk, host handover and live suggested questions are removed. The old “用已有资料开始访谈” checkbox is now a References (引用文件) button that opens the same document and past-record pickers.
 
 ## 0.6.0 · 访谈开场与简报
 
-用已有资料开始访谈时，工作台会优先读取所选文档已完成的总结，逐条核对引文与原文位置。全部文档都可复用时，简报取每份文档的一个要点，首问取自已有主题，启动阶段无需调用模型。选中访谈记录、总结尚未完成或引文不匹配时，页面会显示正在核对的文件和分析块。开始后，完整问答和输入框显示在同一对话区。点击页头的「访前简报」可展开简报，点击出处可查看高亮原文。
+引用文件开始访谈时，工作台会优先读取所选文档已完成的总结，逐条核对引文与原文位置。全部文档都可复用时，简报取每份文档的一个要点，首问取自已有主题，启动阶段无需调用模型。选中访谈记录、总结尚未完成或引文不匹配时，页面会显示正在核对的文件和分析块。开始后，完整问答和输入框显示在同一对话区。点击页头的「访前简报」可展开简报，点击出处可查看高亮原文。
 
-When starting an interview, the workbench first checks completed document summaries and verifies their citations against the source text. If all selected documents qualify, it assembles one brief point per document and opens with a question based on an existing topic, with no model call during startup. For interview records, unfinished summaries or invalid citations, progress identifies the source and chunk being checked. The conversation shows the full timeline and reply box. Open the collapsible briefing from the interview header to view highlighted source passages.
+When starting an interview with references, the workbench first checks completed document summaries and verifies their citations against the source text. If all selected documents qualify, it assembles one brief point per document and opens with a question based on an existing topic, with no model call during startup. For interview records, unfinished summaries or invalid citations, progress identifies the source and chunk being checked. The conversation shows the full timeline and reply box. Open the collapsible briefing from the interview header to view highlighted source passages.
 
 
 ## 0.5.0 · 回收站
@@ -74,10 +80,10 @@ parable-product/
 
 **中文**　在「文档」上传 DOCX、带文字层的 PDF、UTF-8 TXT 或 Markdown（每份最多 15 MB）。上传成功后，DSH 当前模型在后台逐段生成总结。打开文档并点击总结下的引用，可在旁边查看带高亮的原文；PDF 同时显示页码。支持按名称搜索，组合筛选用户命名的家族、内容种类和文件格式。单份文档可修改归档信息，也可导入为访谈记录。历史上传件可手动生成首份总结，旧版标为私阅的资料保留在原访谈准备中。
 
-真人访谈勾选「用已有资料开始访谈」，通过「选择文件」和「选择已有记录」打开右侧窗口，按名称搜索并多选。点击「开始访谈」后，模型根据所选资料准备开场。 [使用与配置](packages/dsh-workbench/README.md)
+真人访谈点「引用文件」，通过「选择文件」和「选择已有记录」打开右侧窗口，按名称搜索并多选。选好后点「开始访谈」，模型根据所选资料准备开场。 [使用与配置](packages/dsh-workbench/README.md)
 
 **English**　Upload DOCX, text-layer PDF, UTF-8 TXT or Markdown files (up to 15 MB each) in Documents. The configured DSH model summarizes each new upload in the background. Open a summary and select a citation to highlight the exact passage in the adjacent reader. PDF citations include page numbers. Search by filename and combine family, content category and format filters. Open a document to edit its labels or convert it into an interview record. Previously uploaded documents can be analyzed on demand. Legacy private sources retain their restricted preparation view.
 
-For a human interview, enable “用已有资料开始访谈”. Open either picker on the right to search and select multiple archived documents or records. Start the interview to prepare an opening from the selected sources. [Usage and setup](packages/dsh-workbench/README.md)
+For a human interview, select “引用文件” (References). Open either picker to search and select multiple archived documents or records, then start the interview to prepare an opening from the selected sources. [Usage and setup](packages/dsh-workbench/README.md)
 
 见 [docs/roadmap.md](docs/roadmap.md)。下一步是 P5 愿景上下文：先把 `applyVisionDelta` / `validateVisionState` 抽到 `domain/vision.js`，插件与网站共同引用。

@@ -297,7 +297,7 @@ export async function deleteInterview(store, id) {
 /**
  * 新建一条访谈记录（含固定开场）。
  * @param {{interviewDir: string}} store
- * @param {{config: any, title?: string, mode?: 'human'|'simulation', respondentId?: string}} input
+ * @param {{config: any, title?: string, mode?: 'human'|'simulation', respondentId?: string, preparationId?: string, person?: string, opening?: string}} input
  */
 export async function createInterview(store, input) {
   const { config } = input
@@ -311,14 +311,13 @@ export async function createInterview(store, input) {
     title: (input.title ?? '').trim() || '一次关于传承的对话',
     mode,
     status: 'active',
-    ...(input.host ? { host: input.host, respondentName: input.person || '', preparationId: input.preparationId,
-      ...(input.host === 'lawyer' && input.opening ? { proposedOpening: input.opening } : {}) } : {}),
+    ...(input.preparationId ? { respondentName: input.person || '', preparationId: input.preparationId } : {}),
     createdAt: now,
     snapshot: {
       interviewer: { name: config.interviewer.name, version: config.interviewer.version, persona: config.interviewer.persona, skills: config.interviewer.skills },
       respondent: respondent ? { id: respondent.id, name: respondent.name, persona: respondent.persona, skills: respondent.skills, corpus: respondent.corpus } : null,
     },
-    messages: input.host === 'lawyer' ? [] : [
+    messages: [
       { id: randomUUID(), actor: 'interviewer', content: input.opening || FIXED_OPENING, at: new Date(Date.now() + 1).toISOString() },
     ],
   }
@@ -359,7 +358,7 @@ export function toMarkdown(interview) {
   for (const message of interview.messages) {
     if (message.actor === 'interviewer') {
       round += 1
-      lines.push(`## 第 ${round} 轮 · ${message.host === 'lawyer' ? '律师' : '采访者'}`, '', message.content, '')
+      lines.push(`## 第 ${round} 轮 · 采访者`, '', message.content, '')
     } else if (message.actor === 'unknown') {
       lines.push('**原始记录**', '', message.content, '')
     } else {

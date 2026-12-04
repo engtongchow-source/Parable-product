@@ -11,7 +11,6 @@ import { basename, extname, join } from 'node:path'
 
 import {
   createInterview,
-  appendMessage,
   listInterviews,
   listTrash,
   requireActive,
@@ -29,14 +28,14 @@ import {
 } from './store.js'
 import { appendAnswer, polishText, releaseAgent, runInterviewerTurn, runRespondentTurn, runSummary, SUMMARY_TYPES, withInterviewLock } from './interview.js'
 import { MAX_IMPORT_BYTES, parseDocument, transcriptFromText } from './import.js'
-import { askModel, invalid, prepare, readPreparation, readSourceParagraphs, retrieveBackground, uploadSource } from './materials.js'
+import { invalid, prepare, readPreparation, readSourceParagraphs, uploadSource } from './materials.js'
 
 import { documentArchive } from './documents.js'
 
 export const name = 'parable-workbench'
 
 /** 与 package.json 保持一致；改动时同步两处。 */
-export const VERSION = '0.7.8'
+export const VERSION = '0.7.9'
 
 /** 需要的 Cordis 服务。 */
 export const inject = ['webServer', 'agentLoop', 'agentDefaultModel', 'llm']
@@ -444,14 +443,13 @@ export function apply(ctx, config = {}) {
               const clue = prep.evidence[Number(body.topic) || 0]
               const opening = body.freeOpening ? '' : clue?.question
               return createInterview(root, { config, preparationId: prep.id, person: prep.person, opening,
-                host: body.host === 'lawyer' ? 'lawyer' : 'ai', title: body.title || prep.person + '的传承访谈' })
+                title: body.title || prep.person + '的传承访谈' })
             })
             reply(res, 201, created)
             return
           }
           const interview = await createInterview(root, {
             config,
-            host: body.mode === 'human' && body.host === 'lawyer' ? 'lawyer' : undefined,
             title: body?.title,
             mode: body?.mode,
             respondentId: body?.respondentId,
@@ -460,7 +458,7 @@ export function apply(ctx, config = {}) {
           return
         }
 
-        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder|host|live|suggest))?$/)
+        const match = route.match(/^\/interviews\/([a-zA-Z0-9-]+)(?:\/(answer|step|simulate|finish|export|debug|summary|folder))?$/)
         if (!match) {
           reply(res, 404, { error: '接口不存在', code: 'NOT_FOUND' })
           return
@@ -550,48 +548,6 @@ export function apply(ctx, config = {}) {
 
         if (method !== 'POST') {
           reply(res, 405, { error: '方法不支持', code: 'METHOD_NOT_ALLOWED' })
-          return
-        }
-
-        if (['host', 'live', 'suggest'].includes(action)) {
-          if (interview.status !== 'active' || interview.mode !== 'human') throw invalid('需要进行中的真人访谈', 409)
-          const body = await readBody(req)
-          if (action === 'suggest') {
-            if (interview.host !== 'lawyer') throw invalid('仅律师主持可请求现场建议', 409)
-            const prep = interview.preparationId ? await readPreparation(root, interview.preparationId) : null
-            const turns = interview.messages.slice(-8).map(m => ({ actor: m.actor, text: m.content.slice(-1800) }))
-            for (const item of (Array.isArray(body.draft) ? body.draft.slice(-8) : [])) {
-              if (typeof item.text === 'string' && ['interviewer','respondent'].includes(item.actor)) turns.push({actor:item.actor, text:item.text.slice(-1800)})
-            }
-            const background = retrieveBackground(prep, turns.at(-1)?.text || '')
-            await modelOutput(req, res, async notify => {
-              const question = await askModel(ctx, '你是律师的访谈助手。根据最新实际回答和获准材料给出一个适合当面的中文开放式追问，仅返回问句。保留归属，接纳更正，不重复已答问题。', {
-                turns, background,
-              }, { onText:notify })
-              return { question, references: background ? JSON.parse(background).sources : [], after: interview.messages.at(-1)?.id || '' }
-            })
-            return
-          }
-          const updated = await withInterviewLock(id, async () => {
-            const fresh = await readInterview(root, id)
-            if (fresh?.status !== 'active') throw invalid('访谈已结束', 409)
-            if (action === 'host') {
-              if (!['lawyer', 'ai'].includes(body.host)) throw invalid('无效主持方式')
-              fresh.host = body.host
-              if (body.host === 'ai' && !fresh.messages.length) appendMessage(fresh, 'interviewer', '您今天最想从哪件事讲起？')
-              releaseAgent(id)
-            } else {
-              if (fresh.host !== 'lawyer') throw invalid('主持方式已经改变', 409)
-              if (!Array.isArray(body.segments) || !body.segments.length) throw invalid('没有要保存的发言')
-              for (const s of body.segments) {
-                if (!/^[a-zA-Z0-9-]{8,80}$/.test(s.id || '') || !['interviewer', 'respondent'].includes(s.actor) || typeof s.content !== 'string' || !s.content.trim()) throw invalid('请核对每段文字和说话人')
-                if (fresh.messages.some(m => m.id === s.id)) continue
-                appendMessage(fresh, s.actor, s.content, { id: s.id, host: 'lawyer', rawText: String(s.rawText || ''), capturedAt: s.at || null })
-              }
-            }
-            return writeInterview(root, fresh)
-          })
-          reply(res, 200, updated)
           return
         }
 

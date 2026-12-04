@@ -5,8 +5,13 @@ const React = require('react')
 const h = React.createElement
 const { useCallback, useEffect, useMemo, useRef, useState } = React
 
+/* 弹层挂到 body：插件页面容器的入场动画会形成包含块，就地渲染的 fixed 遮罩会被关在内容区里，
+ * 盖不住页头、导航和页脚。宿主没有 react-dom 时退回就地渲染。 */
+let createPortal = null
+try { createPortal = require('react-dom').createPortal ?? null } catch { /* 老宿主没有 react-dom */ }
+
 /** 与 package.json / lib/index.js 保持一致；用于发现“页面新、服务端旧”。 */
-const CLIENT_VERSION = '0.7.8'
+const CLIENT_VERSION = '0.7.9'
 
 /* ------------------------------------------------------------------ *
  * 设计令牌
@@ -65,17 +70,15 @@ const CSS = `
 .pw-card:hover { border-color: #bc858f; box-shadow: 0 10px 30px -18px rgba(27,29,33,.45); }
 .pw-row { transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .pw-row:hover { background: #f7f8f9; border-color: #dee1e5; box-shadow: inset 3px 0 0 #bc858f; }
-.pw-btn { transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease, box-shadow .18s ease; }
+.pw-btn { transition: background .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease, transform .12s ease, box-shadow .18s ease; }
 .pw-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .pw-btn:active:not(:disabled) { transform: translateY(0); }
 .pw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .pw-link { text-decoration: none; }
 .pw-link:hover { color: #7d303b !important; }
 .pw-materials { border: 1px solid #dee1e5; background: #ffffff; border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; margin: 12px 0; max-height: 60vh; overflow: auto; }
-.pw-material-row,.pw-tools { display: flex; flex-wrap: wrap; align-items:center; gap:8px; }
-.pw-material-row strong { flex-basis: 100%; overflow-wrap:anywhere; }
+.pw-tools { display: flex; flex-wrap: wrap; align-items:center; gap:8px; }
 .pw-materials select,.pw-tools select,.pw-materials textarea,.pw-materials input:not([type=checkbox]) { padding:7px; max-width:100%; border:1px solid #dee1e5; border-radius:6px; color:#1b1d21; background:#FFF; }
-.pw-materials textarea { flex:1 1 14rem; }
 .pw-field,.pw-prep-review { display:grid; gap:8px; }
 .pw-excerpt { white-space:pre-wrap; overflow-wrap:anywhere; max-height:12rem; overflow:auto; }
 .pw-textarea { resize: vertical; }
@@ -99,7 +102,7 @@ const CSS = `
 .pw-end-chip:hover .pw-end-chip-idle { opacity: 0; }
 .pw-end-chip:hover .pw-end-chip-hover { opacity: 1; }
 .pw-overlay {
-  position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
   background: rgba(27, 29, 33, .32); backdrop-filter: blur(2px);
   animation: pwOverlayIn .2s ease both;
 }
@@ -110,6 +113,13 @@ const CSS = `
 }
 @keyframes pwOverlayIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pwDialogIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* 遮罩挂在 body 上，不在 .pw-root 里，字体、盒模型和焦点圈要单独补一份。 */
+.pw-overlay, .pw-source-overlay { font-family: ${T.sans}; color: ${T.ink}; }
+.pw-overlay *, .pw-source-overlay * { box-sizing: border-box; }
+.pw-overlay :is(button,a,summary):focus-visible, .pw-source-overlay :is(button,a,summary):focus-visible {
+  outline: 2px solid ${T.accent}; outline-offset: 2px;
+}
 
 /* ---- 装饰层 ---- */
 .pw-root {
@@ -292,8 +302,7 @@ const CSS = `
 .pw-citation[aria-pressed=true] { background:#f3e0e3 }
 .pw-doc-error { white-space:pre-line; color:#9e3b22 }
 .pw-prep-picks { margin-top:16px }
-.pw-landing:has(.pw-source-picker) { animation:none }
-.pw-source-overlay { position:fixed; inset:0; z-index:80; display:flex; justify-content:flex-end; align-items:center; padding:16px; background:#18233735 }
+.pw-source-overlay { position:fixed; inset:0; z-index:1000; display:flex; justify-content:flex-end; align-items:center; padding:16px; background:#18233735 }
 .pw-source-picker { width:min(360px,100%); max-height:80vh; display:flex; flex-direction:column; gap:12px; box-shadow:0 12px 40px #26324633; animation:pw-slide-in .16s ease-out }
 @keyframes pw-slide-in { from { transform:translateX(30px); opacity:0 } }
 .pw-pick-list { overflow:auto; max-height:50vh }
@@ -526,6 +535,12 @@ function Button({ children, variant = 'ghost', size = 'md', disabled, onClick, t
     ...attributes, ref:buttonRef, type: 'button', className: 'pw-btn', disabled, title, onClick,
     style: { ...base, ...variants[variant], ...style },
   }, children)
+}
+
+/** 全屏遮罩：能挂 body 就挂 body，保证盖住页头、导航和页脚。 */
+function Overlay({ className, onClick, children }) {
+  const layer = h('div', { className, onClick }, children)
+  return createPortal ? createPortal(layer, document.body) : layer
 }
 
 function Pill({ children, tone = 'neutral', style }) {
@@ -816,8 +831,8 @@ function SourcePicker({ title, rows, selected, toggle, onClose, loading, error, 
   const panel = useRef(null)
   useEffect(()=>{
     const previous=document.activeElement
-    panel.current.querySelector('input').focus()
-    return ()=>previous?.focus()
+    panel.current.querySelector('input').focus({preventScroll:true})
+    return ()=>previous?.focus({preventScroll:true})
   },[])
   const visible = rows.filter(row=>matchingName(row.name,query))
   function keydown(event) {
@@ -828,7 +843,7 @@ function SourcePicker({ title, rows, selected, toggle, onClose, loading, error, 
     if (event.shiftKey && document.activeElement===first) {event.preventDefault(); last.focus()}
     if (!event.shiftKey && document.activeElement===last) {event.preventDefault(); first.focus()}
   }
-  return h('div',{className:'pw-source-overlay',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
+  return h(Overlay,{className:'pw-source-overlay',onClick:e=>{if(e.target===e.currentTarget)onClose()}},
     h('section',{className:'pw-source-picker',ref:panel,role:'dialog','aria-modal':true,'aria-label':title,onKeyDown:keydown},
       h('h3',null,title),h('input',{type:'search','aria-label':'搜索名称',placeholder:'按名称搜索',value:query,onChange:e=>setQuery(e.target.value)}),
       h('div',{className:'pw-pick-list'},visible.map(row=>h('label',{key:row.id},
@@ -889,22 +904,19 @@ function preparationProgress(event) {
   return prefix + (event.stage === 'reuse' ? ' · 已复用文档总结' : ' · 正在核对第 '+event.chunk+' 块')
 }
 
-function PreparationForm({ interviews, onStart, busy, title, host }) {
+function PreparationForm({ interviews, busy, sources, setSources }) {
   const { rows, loading, error, reload } = useDocuments()
   const [picker,setPicker] = useState('')
-  const [sources,setSources] = useState([])
-  const [progress,setProgress] = useState(null)
   const toggle = row => setSources(prev => prev.some(s=>s.id===row.id && s.archive===row.archive)
     ? prev.filter(s=>s.id!==row.id || s.archive!==row.archive) : [...prev,row])
   const records = interviews.filter(r=>r.mode!=='simulation').map(r=>({id:r.id,name:r.title,archive:true,kind:'旧访谈',info:fmtTime(r.createdAt)}))
   const files = rows.map(r=>({id:r.id,name:r.name,archive:false,kind:r.kind || '文档',info:[r.family,r.kind,formatName(r.format)].filter(Boolean).join(' · ')}))
   return h('div',{className:'pw-prep-picks'},
     h('div',{className:'pw-tools'},...['file','record'].map(type=>h(Button,{key:type,disabled:busy,onClick:()=>setPicker(type)},
-      (type==='file'?'选择文件':'选择已有记录')+'（'+sources.filter(s=>s.archive===(type==='record')).length+'）')),
-      h(Button,{variant:'primary',disabled:busy || !sources.length,onClick:()=>{setProgress(null);onStart({title,host,mode:'human',sources:sources.map(({id,archive,kind})=>({id,archive,kind,access:'use'}))},setProgress)}},busy?'正在准备访谈…':'开始访谈')),
-    busy && h('p',{role:'status',className:'pw-doc-hint'},preparationProgress(progress)),
-    busy && progress?.stage === 'brief' && progress.text && h('p',{style:{whiteSpace:'pre-wrap'}},progress.text),
-    sources.length>0 && h('p',{className:'pw-doc-hint'},sources.map(s=>s.name).join('、')),
+      (type==='file'?'选择文件':'选择已有记录')+'（'+sources.filter(s=>s.archive===(type==='record')).length+'）'))),
+    sources.length>0
+      ? h('p',{className:'pw-doc-hint'},sources.map(s=>s.name).join('、'))
+      : h('p',{className:'pw-doc-hint'},'选择要引用的文件或记录后，再点「开始访谈」。'),
     picker && h(SourcePicker,{title:picker==='file'?'选择文件':'选择已有记录',rows:picker==='file'?files:records,selected:sources,toggle,onClose:()=>setPicker(''),
       loading:picker==='file' && loading,error:picker==='file' && error,retry:reload}))
 }
@@ -912,9 +924,36 @@ function PreparationForm({ interviews, onStart, busy, title, host }) {
 function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }) {
   const [title, setTitle] = useState('')
   const [mode, setMode] = useState('human')
-  const [materials, setMaterials] = useState(false)
-  const [host, setHost] = useState('ai')
+  const [references, setReferences] = useState(false)
+  // 已选资料由新建页持有：反复开合「引用文件」不会丢选择。
+  const [sources, setSources] = useState([])
+  const [progress, setProgress] = useState(null)
+  // 第一次展开后才挂载资料面板，首页初始不多打一次文档列表请求。
+  const [panelReady, setPanelReady] = useState(false)
   const [respondentId, setRespondentId] = useState(respondents[0]?.id ?? '')
+  const panelRef = useRef(null)
+
+  React.useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.inert = !references
+  }, [references, panelReady])
+
+  const toggleReferences = () => {
+    setPanelReady(true)
+    setReferences(open => !open)
+  }
+
+  /* 引用资料和直接开场共用这一个按钮，位置不随面板开合移动。 */
+  const start = () => {
+    if (mode === 'human' && sources.length) {
+      setProgress(null)
+      onStart({ title, mode:'human', sources: sources.map(({id,archive,kind}) => ({id,archive,kind,access:'use'})) }, setProgress)
+      return
+    }
+    onStart({ title, mode, respondentId })
+  }
+  const startingWithSources = mode === 'human' && sources.length > 0 && busy
+  /* 展开面板却没选资料时按钮置灰：此时没有资料可带，也避免误开一场空访谈。 */
+  const missingSources = mode === 'human' && references && !sources.length
 
   const modeCard = (value, index, name, desc, disabled) => {
     const active = mode === value
@@ -1048,14 +1087,25 @@ function InterviewLanding({ onStart, busy, modelLabel, respondents, interviews }
           }),
         ),
         h('div', { className:'pw-start-actions' },
-          mode === 'human' ? h('div', {className:'pw-tools'},
-            h('select', { 'aria-label':'真人访谈主持方式', value:host, onChange:e=>setHost(e.target.value) }, h('option',{value:'ai'},'当事人与 AI 对话'), h('option',{value:'lawyer'},'律师主持 · AI 辅助')),
-            h('label',null,h('input',{ type:'checkbox', checked:materials, onChange:e=>setMaterials(e.target.checked) }),'用已有资料开始访谈'))
+          mode === 'human' ? h(Button, {
+            variant: references ? 'accent' : 'ghost',
+            'aria-expanded': references, 'aria-controls': 'pw-references',
+            title: '引用文档库里的文件或过往访谈，作为这次访前的材料',
+            onClick: toggleReferences,
+          }, sources.length ? `引用文件（${sources.length}）` : '引用文件')
             : h('span',null,modelLabel),
-          !(mode === 'human' && materials) && h(Button, { variant: 'primary', disabled: busy, onClick: () => onStart({ title, mode, respondentId, host }) },
-            busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
+          h(Button, {
+            variant: 'primary', disabled: busy || missingSources, onClick: start,
+            title: missingSources ? '先选择要引用的文件或记录' : undefined,
+          },
+            startingWithSources ? '正在准备访谈…' : busy ? '正在创建…' : '开始访谈', h('span', { 'aria-hidden': true }, '↗')),
         ),
-        mode === 'human' && materials && h(PreparationForm, { interviews, busy, onStart, title, host }),
+        startingWithSources && h('p', { role:'status', className:'pw-doc-hint' }, preparationProgress(progress)),
+        startingWithSources && progress?.stage === 'brief' && progress.text && h('p', { style:{ whiteSpace:'pre-wrap' } }, progress.text),
+        mode === 'human' && h('div', {
+          id: 'pw-references', ref: panelRef, 'aria-hidden': !references,
+          className: 'pw-reveal' + (references ? ' is-open' : ''),
+        }, h('div', null, panelReady && h(PreparationForm, { interviews, busy, sources, setSources }))),
       ),
       guide,
     ),
@@ -1095,7 +1145,7 @@ function MessageBubble({ message, animate, streaming, index, questionNo, respond
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 7 } },
         h('span', { style: { fontFamily: T.sans, fontSize: 12.5, fontWeight: 600, color: T.inkSoft } },
-          isUnknown ? '原始记录' : isInterviewer ? `${message.host === 'lawyer' ? '律师' : '采访者'} · 第 ${questionNo} 轮` : (respondentName || '受访者')),
+          isUnknown ? '原始记录' : isInterviewer ? `采访者 · 第 ${questionNo} 轮` : (respondentName || '受访者')),
         h('span', { style: { fontFamily: T.sans, fontSize: 11.5, color: T.faint } }, streaming ? '正在生成…' : fmtTime(message.at)),
       ),
       h('div', {
@@ -1471,103 +1521,6 @@ function LocalVoiceButton({voice, disabled, label = '语音输入'}) {
   }, listening ? '停止并转写' : voicePhase === 'starting' ? '准备录音…' : voicePhase === 'finishing' ? '转写中…' : label)
 }
 
-function LawyerDesk({ interview, onSaved, onFinish, changeHost }) {
-  const key = 'parable-lawyer:' + interview.id
-  const [rows, setRows] = useState(() => { try { return JSON.parse(sessionStorage.getItem(key) || '[]') } catch { return [] } })
-  const [actor, setActor] = useState('interviewer')
-  const [error, setError] = useState('')
-  const [suggestion, setSuggestion] = useState('')
-  const [references, setReferences] = useState([])
-  const [voice, setVoice] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [auto, setAuto] = useState(true)
-  const inFlight = useRef(false)
-  const latestRequest = useRef(0)
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => { mounted.current = false; window.speechSynthesis?.cancel() }
-  }, [])
-  useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(rows)) } catch {} }, [key, rows])
-  const append = (content, role) => {
-    const segment = { id: crypto.randomUUID(), at: new Date().toISOString(), actor: role, rawText: content, content }
-    setRows(prev => [...prev, segment])
-  }
-  const localVoice = useLocalVoice(text => append(text, actor), interview.id)
-  const localMic = Boolean(localVoice.voicePhase)
-  const lastSaved = interview.messages.at(-1)
-  const request = async () => {
-    const revision = ++latestRequest.current
-    try {
-      setReferences([])
-      const data = await generate('/interviews/' + interview.id + '/suggest', {}, text => {
-        if (mounted.current && revision === latestRequest.current) setSuggestion(text)
-      })
-      if (mounted.current && revision === latestRequest.current) {
-        setSuggestion(data.question); setReferences(data.references || [])
-      }
-    } catch (e) { if (mounted.current && revision === latestRequest.current) { setSuggestion(''); setError(e.message) } }
-  }
-  // Only saved speech can be used for suggestions. Dictation stays in the local draft until reviewed.
-  useEffect(() => {
-    latestRequest.current++
-    setSuggestion(!lastSaved ? interview.proposedOpening || '' : '')
-    setReferences([])
-    if (!auto || lastSaved?.actor !== 'respondent') return
-    const timer = setTimeout(request, 1600)
-    return () => clearTimeout(timer)
-  }, [auto, lastSaved?.id, interview.proposedOpening])
-  const save = async () => {
-    if (inFlight.current) return
-    const batch = rows
-    inFlight.current = true; setSaving(true); setError('')
-    try {
-      const result = await api('/interviews/' + interview.id + '/live', {method:'POST',body:JSON.stringify({segments:batch})})
-      if (!mounted.current) return
-      const ids = new Set(batch.map(s=>s.id))
-      setRows(prev=>prev.filter(s=>!ids.has(s.id))); onSaved(result)
-    } catch (e) { if (mounted.current) setError(e.message) }
-    finally { inFlight.current = false; if (mounted.current) setSaving(false) }
-  }
-  const speak = text => {
-    if (!text) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'zh-CN'; window.speechSynthesis.speak(utterance)
-  }
-  const chooseRole = (row, value) => {
-    setRows(prev => prev.map(s => s.id === row.id ? { ...s, actor:value } : s))
-  }
-  return h('section', { className:'pw-materials' },
-    h('strong', null, '律师现场辅助'),
-    h('div', { className:'pw-tools' },
-      h('select', { 'aria-label':'当前听写角色', disabled:localMic || saving, value:actor, onChange:e=>setActor(e.target.value) }, h('option',{value:'interviewer'},'律师'), h('option',{value:'respondent'},'当事人')),
-      h(LocalVoiceButton,{label:'按角色听写',disabled:saving,voice:{...localVoice,startListening:() => {
-        window.speechSynthesis?.cancel()
-        return localVoice.startListening()
-      }}}),
-      h(Button, { size:'sm', disabled:saving, onClick:()=>append('',actor) }, '键入发言')),
-    localVoice.voiceNote && h('p', {role:'status'}, localVoice.voiceNote),
-    rows.map(row=>h('div',{ key:row.id, className:'pw-material-row' },
-      h('select',{ value:row.actor, disabled:saving, 'aria-label':'核对说话人', onChange:e=>chooseRole(row,e.target.value) },
-        h('option',{value:'unknown'},'请指定说话人 '+row.speaker), h('option',{value:'interviewer'},'律师'), h('option',{value:'respondent'},'当事人')),
-      h('textarea',{ 'aria-label':'实际发言', value:row.content, disabled:saving, onChange:e=>setRows(prev=>prev.map(s=>s.id===row.id?{...s,content:e.target.value}:s)) }),
-      h(Button,{size:'sm',disabled:saving,onClick:()=>setRows(prev=>prev.filter(s=>s.id!==row.id))},'移除此段'))),
-    h('div',{ className:'pw-tools' },
-      h(Button,{disabled:saving || localMic || !rows.length || rows.some(s=>s.actor==='unknown'||!s.content.trim()),onClick:save},'保存实际发言'),
-      h('label',null,h('input',{ type:'checkbox', checked:auto, onChange:e=>setAuto(e.target.checked) }),'保存发言后建议追问'),
-      h(Button,{disabled:localMic || saving,onClick:request},'给我一个追问'),
-      h('label',null,h('input',{type:'checkbox',checked:voice,disabled:!window.speechSynthesis,onChange:e=>{setVoice(e.target.checked);window.speechSynthesis?.cancel()}}),'启用语音播报')),
-    suggestion && h('div',{className:'pw-prep-review'},h('strong',null,'建议问法'),h('p',null,suggestion),
-      references.length > 0 && h('details',null,h('summary',null,'本轮参考材料'),references.map((r,i)=>h('p',{key:i},r.name+' §'+r.p+' · '+r.speaker+'：'+r.quote))),
-      voice && h(Button,{disabled:localMic,title:localMic?'转写完成后可以播报':'朗读所选问题',onClick:()=>speak(suggestion)},'朗读这道问题'),
-      voice && h(Button,{onClick:()=>window.speechSynthesis.cancel()},'停止播报')),
-    error && h('p',{role:'alert'},error),
-    h('div',{className:'pw-tools'},
-      h(Button,{disabled:localMic||saving||rows.length>0,onClick:()=>changeHost('ai')},'交给 AI 主持'),
-      h(Button,{disabled:localMic||saving||rows.length>0,onClick:onFinish},'结束访谈')))
-}
-
 /** 每个原文片段紧跟对应按钮。切换引文或访谈时丢弃过期响应，防止出处串行显示错误。 */
 function Passage({ id, item, onClose }) {
   const [lines,setLines] = useState(null)
@@ -1692,7 +1645,7 @@ function InterviewDock({ available, resizable, children }) {
     }), children)
 }
 
-function Conversation({ interview, preview, animation, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary, onSaved, changeHost }) {
+function Conversation({ interview, preview, animation, busy, running, onAnswer, onSimulate, onStop, onFinish, onExport, onBack, onSummary }) {
   const draftKey = `parable-draft:${interview.id}`
   const [draft, setDraft] = useState(() => {
     try { return localStorage.getItem(draftKey) ?? '' } catch { return '' }
@@ -1769,7 +1722,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   const respondentName = interview.respondentName || interview.snapshot?.respondent?.name || ''
   const [readAloud, setReadAloud] = useState(false)
   const waiting = !ended && last?.actor === 'interviewer'
-  const showAnswer = !ended && !simulation && interview.host !== 'lawyer' && (waiting || busy)
+  const showAnswer = !ended && !simulation && (waiting || busy)
 
   const questionNumbers = useMemo(() => {
     let n = 0
@@ -1780,14 +1733,14 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     if (interview.source === 'import') return new Map()
     return new Map(interview.messages.flatMap((message,index) => {
       const round = questionNumbers[index]
-      if (message.actor !== 'interviewer' || !message.id || message.host === 'lawyer') return []
+      if (message.actor !== 'interviewer' || !message.id) return []
       if (round === 1 && !message.trace && !message.visionState) return []
       return [[message.id,{message,round,trace:message.trace}]]
     }))
   }, [interview.messages,interview.source,questionNumbers])
   const roundItems = [...rounds.values()].reverse()
   const selectedRound = rounds.get(roundSelection?.id) ?? roundItems[0]
-  const showProgress = rounds.size > 0 || simulation || (interview.source !== 'import' && interview.host !== 'lawyer')
+  const showProgress = rounds.size > 0 || simulation || interview.source !== 'import'
   const visibleSidebarTab = sidebarTab === 'progress' && !showProgress ? null : sidebarTab
   useEffect(() => {
     if (sidebarTab && !visibleSidebarTab) setSidebarTab(null)
@@ -1848,7 +1801,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   const voice = useLocalVoice(text => {
     updateDraft([draftRef.current.trimEnd(), text].filter(Boolean).join(' '))
     setPolished(false)
-  }, ended || interview.host === 'lawyer')
+  }, ended)
   const {recorder, voicePhase, voiceNote, setVoiceNote} = voice
   const listening = voicePhase === 'recording'
   useEffect(() => () => {
@@ -1890,12 +1843,12 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
   }
 
   useEffect(() => {
-    if (voicePhase || !readAloud || ended || interview.host === 'lawyer' || last?.actor !== 'interviewer' || !window.speechSynthesis) return
+    if (voicePhase || !readAloud || ended || last?.actor !== 'interviewer' || !window.speechSynthesis) return
     const utterance = new SpeechSynthesisUtterance(last.content)
     utterance.lang = 'zh-CN'
     window.speechSynthesis.speak(utterance)
     return () => window.speechSynthesis.cancel()
-  }, [readAloud, last?.id, ended, interview.host])
+  }, [readAloud, last?.id, ended])
 
   const pending = preview?.text ? {actor:preview.action === 'simulate' ? 'respondent' : 'interviewer', content:preview.text} : null
   const displayMessages = pending ? [...interview.messages, pending] : interview.messages
@@ -1952,8 +1905,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
         }, '新建访谈'),
       ),
     )
-  const hostControls = !ended && interview.mode === 'human' && interview.host !== 'lawyer' && h('div',{className:'pw-tools pw-session-tools'},
-      h(Button,{size:'sm',disabled:busy || Boolean(voicePhase) || polishing || Boolean(draft.trim()),onClick:()=>changeHost('lawyer')},'由律师接手'),
+  const sessionTools = !ended && interview.mode === 'human' && h('div',{className:'pw-tools pw-session-tools'},
       h('label',null,h('input',{type:'checkbox',checked:readAloud,disabled:!window.speechSynthesis,onChange:e=>setReadAloud(e.target.checked)}),'朗读 AI 问题'))
   const history = h('div', {className:'pw-session-history',role:'region','aria-label':'访谈对话'},
     h('div', { className: 'pw-thread' }),
@@ -2009,7 +1961,6 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
       }, interview.source === 'import'
         ? '这是一份导入的访谈记录，只读；可以在「记录」里查看或导出。'
         : '这场访谈已经结束。你可以在「访谈记录」里回看或导出。')
-      : interview.host === 'lawyer' ? h(LawyerDesk,{key:interview.id,interview,onSaved,onFinish,changeHost})
       : h('div', showAnswer ? {className:'pw-answer-pane',id:'pw-answer-pane'} : null,
         simulation && waiting
           ? h('div', null,
@@ -2087,7 +2038,7 @@ function Conversation({ interview, preview, animation, busy, running, onAnswer, 
     h('div',{className:'pw-session-body pw-scroll',ref:bodyRef},
       header,
       h('div',{className:visibleSidebarTab ? 'pw-session-grid has-sidebar' : 'pw-session-grid'},
-        h('div',{className:'pw-session-main'},hostControls,history),
+        h('div',{className:'pw-session-main'},sessionTools,history),
         tabs.length>0 && h(InterviewSidebar,{tabs,active:visibleSidebarTab,onTab:setSidebarTab,onClose:closeSidebar,panelRef:sidebar}))),
     h(InterviewDock,{available,resizable:showAnswer},composer))
 }
@@ -2141,7 +2092,7 @@ function RecycleDialog({ type, item, onClose, onChanged }) {
     if (event.shiftKey && [buttons[0], panel.current].includes(document.activeElement)) { event.preventDefault(); buttons.at(-1).focus() }
     if (!event.shiftKey && document.activeElement === buttons.at(-1)) { event.preventDefault(); buttons[0].focus() }
   }
-  return h('div',{className:'pw-overlay',onClick:e=>{if(e.target===e.currentTarget)close()}},
+  return h(Overlay,{className:'pw-overlay',onClick:e=>{if(e.target===e.currentTarget)close()}},
     h('section',{className:'pw-dialog pw-bin',role:'dialog','aria-modal':true,'aria-label':title,ref:panel,tabIndex:-1,onKeyDown:keydown},
       h('h3',null,title),
       item ? h('p',null,'「'+(item.name || item.title)+'」将从'+noun+'列表移除，可在回收站恢复。')
@@ -2160,7 +2111,7 @@ function RecycleDialog({ type, item, onClose, onChanged }) {
 
 function ConfirmDialog({ open, title, body, confirmLabel = '确认', busy, onCancel, onConfirm }) {
   if (!open) return null
-  return h('div', { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onCancel() } },
+  return h(Overlay, { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onCancel() } },
     h('div', { className: 'pw-dialog', role: 'dialog', 'aria-modal': 'true' },
       h('div', { style: { fontFamily: T.sans, fontSize: 18, fontWeight: 600, color: T.ink, marginBottom: 10 } }, title),
       h('div', { style: { fontFamily: T.sans, fontSize: 13, color: T.muted, lineHeight: 1.8 } }, body),
@@ -3094,7 +3045,7 @@ function ImportDialog({ document, folders, onClose, onDone }) {
     },
   })
 
-  return h('div', { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
+  return h(Overlay, { className: 'pw-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
     h('div', {
       style: {
         width: 640, maxWidth: '92vw', maxHeight: '86vh', overflow: 'auto',
@@ -3287,7 +3238,7 @@ function WorkbenchPage() {
     if (input.sources?.length) {
       const preparationId = await requestPreparation(input.sources,onProgress)
       onProgress({stage:'start'})
-      input = { mode: input.mode, host: input.host, title: input.title || '一次关于传承的对话', preparationId }
+      input = { mode: input.mode, title: input.title || '一次关于传承的对话', preparationId }
     }
     const interview = await api('/interviews', { method: 'POST', body: JSON.stringify(input) })
     setCurrent(interview)
@@ -3521,12 +3472,6 @@ function WorkbenchPage() {
         key: current.id, interview: current, busy, running,
         preview:turnPreview?.id === current.id && turnPreview.epoch === epochRef.current ? turnPreview : null,
         animation:animatedQuestion?.id === current.id && animatedQuestion.epoch === epochRef.current ? animatedQuestion : null,
-        onSaved: item => { setCurrent(prev => prev?.id === item.id ? item : prev); void refresh() },
-        changeHost: host => guard(async () => {
-          const epoch = epochRef.current
-          const next = await api('/interviews/' + current.id + '/host', { method:'POST', body:JSON.stringify({host}) })
-          if (epoch === epochRef.current) setCurrent(next)
-        }),
         onAnswer: answer,
         onSimulate: simulate,
         onStop: () => { stopRef.current = true },
